@@ -3006,6 +3006,30 @@ html[dir=rtl] .dsec-d{text-align:right}
 .pr-hl li b{flex:1;min-width:0;font-weight:600;color:var(--ink)}
 .pr-hl li em{font-style:normal;font-size:12px;color:var(--mute);white-space:nowrap}
 @media (max-width:600px){.top [data-calc-btn],.top [data-theme-btn]{display:none}}
+.t td b.vx.ap{color:var(--mute);text-decoration:underline dotted}
+.ops-g tr.hand td{background:var(--warn-bg)} .ops-g input.man{font-weight:700} .ops-g input::placeholder{color:var(--grey);opacity:1} .ops-st{align-self:center}
+.boot-tag{display:inline-block;margin-inline-end:8px;padding:2px 9px;border-radius:999px;background:rgba(94,162,255,.16);color:#2F6FE0;font-size:.78em;font-weight:700;vertical-align:2px}
+/* ---------- route planner (v2) ---------- */
+.rt-se{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:end}.rt-se .fld{margin:0}.rt-swap{height:40px;margin-bottom:1px}
+.rt-plant{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--ok-bg);font-size:12.5px;font-weight:600}
+.rt-plant.off{background:var(--warn-bg)} .rt-plant span{flex:1;min-width:0} .rt-plant small{color:var(--mute);font-weight:500}
+.rt-sitebox{display:flex;flex-direction:column;gap:6px;padding:8px 10px;border:1px dashed var(--info);border-radius:10px;background:var(--info-bg)}
+.rt-sb{display:flex;gap:6px}.rt-sb .inp{flex:1;min-width:0}
+.rt-side h4 .seg{font-size:12px}
+.rt-ln{font-size:12.5px}
+.rt-bus span{display:flex;flex-direction:column}.rt-bus span small{font-weight:500;color:var(--mute);font-size:11.5px}
+.rt-pg{border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+.rt-pgh{font-size:12px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.rt-p{display:flex;align-items:center;gap:8px;padding:3px 2px;font-size:13px;cursor:pointer}
+.rt-map{position:relative}
+.rt-base{position:absolute;top:10px;right:10px;z-index:500;display:flex;background:#fff;border-radius:10px;box-shadow:0 2px 10px rgba(0,0,0,.18);overflow:hidden}
+.rt-base button{border:0;background:#fff;color:#1C2A4A;font:inherit;font-size:12.5px;font-weight:700;padding:7px 12px;cursor:pointer}
+.rt-base button.on{background:#16408F;color:#fff}
+.rt-dist{font-size:12.5px;color:var(--mute);margin-top:2px}
+.rt-ol li{display:list-item}.rt-ol li .rt-li{display:inline}.rt-mv{float:inline-end;display:inline-flex;gap:4px}
+.rt-mv button{border:1px solid var(--line);background:var(--white);border-radius:6px;width:24px;height:22px;cursor:pointer;color:var(--ink);font-size:12px;line-height:1}
+.rt-mv button:disabled{opacity:.35;cursor:default}
+.rt-ol .rt-st{list-style:'▶ ';font-weight:700}
 
 /* ============ Report pages (A4) — same look as the Excel statements ============ */
 .rp{width:210mm;min-height:297mm;background:#fff;margin:0 auto 16px;padding:10mm 9mm;box-shadow:0 2px 10px rgba(0,0,0,.08);
@@ -3519,13 +3543,13 @@ var Calc = (function () {
     ctx._vdx = ctx._vdx || {};
     if (!ctx._vdx[mk]) {
       ctx._vlr = ctx._vlr || ctx.T('veh_log').map(function (r) { return vehLogRow(ctx, r); });
-      var one = vehOne(ctx, l.vehicle, key, ctx._vlr), m = { allow: one.allow, rows: {} }, cum = 0;
+      var one = vehOne(ctx, l.vehicle, key, ctx._vlr), m = { allow: one.allow, rows: {}, ap: one.approval }, cum = 0;
       one.logs.filter(function (x) { return !x.row.deduction; }).sort(function (a, b) { return a.row.date < b.row.date ? -1 : a.row.date > b.row.date ? 1 : String(a.row.time_in || '') < String(b.row.time_in || '') ? -1 : 1; })
         .forEach(function (x) { var before = cum; cum += x.km || 0; m.rows[x.row.id] = { cum: cum, xkm: m.allow > 0 ? Math.max(0, cum - m.allow) - Math.max(0, before - m.allow) : 0 }; });
       ctx._vdx[mk] = m;
     }
     var e = ctx._vdx[mk].rows[row.id];
-    out.allow = ctx._vdx[mk].allow;
+    out.allow = ctx._vdx[mk].allow; out.approval = ctx._vdx[mk].ap || null;
     if (e) { out.xkm = e.xkm; out.cum = e.cum; }
     return out;
   }
@@ -4668,18 +4692,49 @@ var Calc = (function () {
   var OPS_GROUPS = { 'Diesel': 'Diesel', 'Housing rent': 'Staff housing', 'Housing maintenance': 'Staff housing', 'Rented vehicles': 'Rented vehicles' };
   var OPS_LOCS = ['Site', 'Port', 'Staff housing', 'Head office'];
   var OPS_DRIVERS = { 'Diesel': ['Litres', 'diesel_litres'], 'Housing rent': ['Housing units', 'housing_units'], 'Staff buses': ['Trips', 'bus_trips'], 'Meals': ['Meals', 'meals_total'] };
-  function opsServices(ctx) { return (ctx.lists && ctx.lists.rpt_services) || ['Diesel', 'Housing rent', 'Rented vehicles', 'Meals', 'Staff buses', 'Buffet', 'Service water', 'Cleaning', 'Housing maintenance', 'Company vehicles fuel', 'Other']; }
+  var OPS_SVC_DEF = ['Diesel', 'Housing rent', 'Rented vehicles', 'Meals', 'Staff buses', 'Buffet', 'Service water', 'Cleaning', 'Housing maintenance', 'Company vehicles fuel', 'Company vehicles upkeep', 'Office supplies', 'Other'];
+  function opsServices(ctx) { var l = (ctx.lists && ctx.lists.rpt_services) || []; return l.concat(OPS_SVC_DEF.filter(function (x) { return l.indexOf(x) < 0; })); }
+  /* the report is live: every figure comes from the sections' data, like the dashboard, unless
+     • it was typed by hand (source «manual») — that figure wins, or
+     • the month was approved and fixed («اعتماد وتثبيت») — then the stored figures are the report. */
+  /* fixed when approved; months before the report month that already have saved figures keep them as they were sent
+     (they become live only if asked: «__live») */
+  function opsLocked(ctx, key) {
+    if (opsText(ctx, key, '__live')) return false;
+    if (opsText(ctx, key, '__locked')) return true;
+    var cur = ctx.currentPeriod ? ctx.currentPeriod('gen') : null;
+    return !!(cur && key < periodShift(cur, -1) && ctx.T('rpt_spend').some(function (x) { return x.period === key; }));
+  }
+  function opsLive(ctx, key) {
+    ctx._opsL = ctx._opsL || {};
+    if (!ctx._opsL[key]) {
+      var P; try { P = opsAutofill(ctx, key); } catch (e) { P = { spend: [], kpis: [] }; }
+      var by = {}, sp = []; P.spend.forEach(function (x) { var k = x.service + '|' + x.location; if (by[k]) { by[k].amount = r0(by[k].amount + x.amount); by[k].detail = [by[k].detail, x.detail].filter(Boolean).join(' · '); } else { by[k] = Object.assign({}, x); sp.push(by[k]); } }); // one figure per service and location
+      ctx._opsL[key] = { spend: sp, kpis: P.kpis };
+    }
+    return ctx._opsL[key];
+  }
+  function isManual(r) { return !r.source || r.source === 'manual'; }
   function opsKpi(ctx, key, k) {
     if (k === 'diesel_litres') { var a = opsKpi(ctx, key, 'diesel_litres_port'), b = opsKpi(ctx, key, 'diesel_litres_site'); return a === null && b === null ? null : num(a) + num(b); }
-    var r = ctx.T('rpt_kpi').filter(function (x) { return x.period === key && x.key === k; })[0];
-    return r && isNum(r.value) ? num(r.value) : null;
+    var rows = ctx.T('rpt_kpi').filter(function (x) { return x.period === key && x.key === k && isNum(x.value); });
+    var man = rows.filter(isManual)[0]; if (man) return num(man.value);
+    if (!opsLocked(ctx, key)) { var lv = opsLive(ctx, key).kpis.filter(function (x) { return x.key === k; })[0]; if (lv) return num(lv.value); }
+    return rows[0] ? num(rows[0].value) : null;
   }
   function opsText(ctx, key, slot) { var r = ctx.T('rpt_text').filter(function (x) { return x.period === key && x.slot === slot; })[0]; return r && r.text ? String(r.text) : ''; }
   function opsMonth(ctx, key) {
-    var lines = ctx.T('rpt_spend').filter(function (x) { return x.period === key; });
+    var stored = ctx.T('rpt_spend').filter(function (x) { return x.period === key; }), lines, live = false;
+    if (opsLocked(ctx, key)) lines = stored;
+    else {
+      // a service typed by hand stays as typed (all its locations); every other service is live from the data
+      var man = stored.filter(isManual), manS = {}; man.forEach(function (m) { manS[m.service] = 1; });
+      lines = man.concat(opsLive(ctx, key).spend.filter(function (l) { return !manS[l.service]; }).map(function (l) { return { service: l.service, location: l.location, amount: l.amount, detail: l.detail, source: 'live' }; }));
+      live = true;
+    }
     var svc = {}, loc = {}, mat = {}, total = 0;
     lines.forEach(function (l) { var a = num(l.amount); total += a; svc[l.service] = (svc[l.service] || 0) + a; loc[l.location] = (loc[l.location] || 0) + a; mat[l.service + '|' + l.location] = (mat[l.service + '|' + l.location] || 0) + a; });
-    return { key: key, lines: lines, total: total, svc: svc, loc: loc, mat: mat, has: lines.length > 0 };
+    return { key: key, lines: lines, total: total, svc: svc, loc: loc, mat: mat, has: lines.length > 0, live: live, locked: !live };
   }
   function opsSavings(ctx, key) {
     var all = ctx.T('gen_savings').filter(function (x) { return x.period <= key; });
@@ -4729,6 +4784,13 @@ var Calc = (function () {
     var wt = function (l) { return wr.rows.filter(function (x) { return x.kind === 'مياه خدمة' && (x.row.location || 'Site') === l; }).length; };
     kp.push(['diesel_litres_site', dl('Site')], ['diesel_litres_port', dl('Port')], ['diesel_deliveries', fs.rows.filter(function (x) { return x.kind === 'سولار'; }).length], ['water_trips_site', wt('Site')], ['water_trips_port', wt('Port')]);
     var fl = fwFleetReport(ctx, frg); add('Company vehicles fuel', 'Head office', fl.taxes.gross);
+    var orgO = periodRange(key, ctx.cycle('ofs')), om = ctx.T('ofs_moves').filter(function (x) { return x.move === 'استلام' && inRange(x.date, orgO.from, orgO.to); }), ol = {};
+    om.forEach(function (x) { var a = num(x.qty) * (isNum(x.price_override) ? num(x.price_override) : panPrice(ctx, x.item_id, x.date, 'ofs')); var l = x.location || 'Head office'; ol[l] = (ol[l] || 0) + gross('ofs', [{ date: x.date, amount: a }]); });
+    Object.keys(ol).forEach(function (l) { add('Office supplies', l, ol[l]); });
+    var crg = periodRange(key, ctx.cycle('car')), cm = 0;
+    ctx.T('car_maint').forEach(function (r) { if (inRange(r.date, crg.from, crg.to)) cm += carMaintAmount(ctx, r); });
+    ctx.T('car_purchases').forEach(function (r) { if (inRange(r.date, crg.from, crg.to)) cm += carPurchaseAmount(r); });
+    add('Company vehicles upkeep', 'Head office', cm);
     var prg = periodRange(key, ctx.cycle('pan')), pm = ctx.T('pan_moves').filter(function (x) { return x.move === 'استلام' && inRange(x.date, prg.from, prg.to); }), pl = {};
     pm.forEach(function (x) { var a = num(x.qty) * (isNum(x.price_override) ? num(x.price_override) : panPrice(ctx, x.item_id, x.date)); var l = x.location || 'Site'; pl[l] = (pl[l] || 0) + gross('pan', [{ date: x.date, amount: a }]); });
     Object.keys(pl).forEach(function (l) { add('Buffet', l, pl[l]); });
@@ -4773,7 +4835,7 @@ var Calc = (function () {
     accModel: accModel, accFiles: accFiles, ACC_DOCS: ACC_DOCS, parseLatLng: parseLatLng, accMonthlyDues: accMonthlyDues, accZorfoStatement: accZorfoStatement, accRegister: accRegister, accOccupancy: accOccupancy, accCost: accCost,
     mealRows: mealRows, accPeriodCost: accPeriodCost, clnWorkersAll: clnWorkers,
     secTotal: secTotal, costLedger: costLedger, LEDGER_SVC: LEDGER_SVC, LEDGER_SVC_AR: LEDGER_SVC_AR, genOverview: genOverview, genAlerts: genAlerts, savingOf: savingOf,
-    opsData: opsData, opsAutofill: opsAutofill, opsKpi: opsKpi, opsText: opsText, opsMonth: opsMonth, OPS_LOCS: OPS_LOCS,
+    opsData: opsData, opsAutofill: opsAutofill, opsLocked: opsLocked, opsLive: opsLive, opsServices: opsServices, opsKpi: opsKpi, opsText: opsText, opsMonth: opsMonth, OPS_LOCS: OPS_LOCS,
     fmtInt: fmtInt, fmtMoney: fmtMoney, fmt1: fmt1, fmtDateD: fmtDateD, wd3: wd3, fmtPct: fmtPct
   };
 })();
@@ -5887,6 +5949,260 @@ var OpsReport = (function () {
   return { render: render };
 })();
 Reports.LIST.gen.unshift({ id: 'genOps', name: 'Operations & Administration Report (للإدارة)', p: ['period'], fn: OpsReport.render });
+
+/* ============================================================
+   SAFfly — Operations & Administration Report → PowerPoint (editable)
+   Same figures and sentences as the printed report (Calc.opsData + rpt_text),
+   built from real PowerPoint text boxes, tables and charts, so every word,
+   number and chart can be edited in PowerPoint before it goes to management.
+   PptxGenJS (MIT) is loaded only when the file is made.
+   ============================================================ */
+var OpsDeck = (function () {
+  'use strict';
+  var C = typeof Calc !== 'undefined' ? Calc : null;
+  var NAVY = '16408F', BLUE = '3A63C8', INK = '1C2A4A', MUTE = '5B6884', LINE = 'D9DFEA', SOFT = 'F4F7FC', GREEN = '2E9E5B', GSOFT = 'EAF6EF';
+  var COL = { 'Site': '7CC09A', 'Port': '4A70CF', 'Staff housing': 'E3BA6A', 'Head office': 'B9C3E8', 'Unallocated': 'C9CED8' };
+  var LOCN = { 'Site': 'Site', 'Port': 'Port', 'Staff housing': 'Staff housing', 'Head office': 'Head office', 'Unallocated': 'Not allocated' };
+  var FONT = 'Calibri';
+
+  function N(x) { return C.isNum(x) ? C.fmtInt(x) : '—'; }
+  function pct(a, b) { if (!b) return null; return (a - b) / b * 100; }
+  function sp(x) { if (x === null || x === undefined || isNaN(x)) return '—'; return (x >= 0 ? '+' : '') + x.toFixed(0) + '%'; }
+  function share(a, t) { return t ? Math.round(a / t * 100) : 0; }
+  function mon(key) { return C.MONTHS_FULL[+key.slice(5, 7) - 1]; }
+  function monS(key) { return C.MONTHS[+key.slice(5, 7) - 1]; }
+  function lines(t) { return String(t || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean); }
+
+  /* ---------- loading the library (bundled file on GitHub Pages, CDN inside Apps Script) ---------- */
+  var libP = null;
+  function lib() {
+    if (window.PptxGenJS) return Promise.resolve(window.PptxGenJS);
+    if (libP) return libP;
+    var srcs = (window.SAFFLY_API ? ['vendor/pptxgen.bundle.js'] : []).concat(['https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js', 'https://unpkg.com/pptxgenjs@3.12.0/dist/pptxgen.bundle.js']);
+    libP = srcs.reduce(function (p, src) {
+      return p.catch(function () { return new Promise(function (ok, bad) { var s = document.createElement('script'); s.src = src; s.onload = function () { window.PptxGenJS ? ok(window.PptxGenJS) : bad(new Error('x')); }; s.onerror = function () { s.remove(); bad(new Error('load')); }; document.head.appendChild(s); }); });
+    }, Promise.reject(new Error('start'))).catch(function () { libP = null; throw new Error(L('تعذّر تحميل أداة PowerPoint — تحقّق من الاتصال بالإنترنت', 'Could not load the PowerPoint tool — check the internet connection')); });
+    return libP;
+  }
+
+  /* ---------- slide helpers ---------- */
+  function build(P, ctx, key) {
+    var pptx = new P(), D = C.opsData(ctx, key), cur = D.cur, p1 = D.p1, p2 = D.p2;
+    var T = function (s, def) { var t = D.text(s); return t || def || ''; };
+    var k = function (kk, per) { return D.kpi(kk, per || key); }, kp1 = function (kk) { return D.kpi(kk, C.periodShift(key, -1)); }, kp2 = function (kk) { return D.kpi(kk, C.periodShift(key, -2)); };
+    var M = mon(key), M1 = mon(C.periodShift(key, -1)), M2 = mon(C.periodShift(key, -2)), Y = key.slice(0, 4), tot = cur.total, ch1 = pct(tot, p1.total);
+    var company = ctx.set('ops_company', 'SAFfly Egypt');
+    pptx.layout = 'LAYOUT_WIDE'; // 13.33 × 7.5 in
+    pptx.author = ctx.set('prepared_by_name', '') || 'Administration'; pptx.company = company; pptx.title = 'Operations & Administration Report — ' + M + ' ' + Y;
+    pptx.theme = { headFontFace: FONT, bodyFontFace: FONT };
+    var W = 13.33;
+
+    function slide(n, eyebrow, title, sub) {
+      var s = pptx.addSlide(); s.background = { color: 'FFFFFF' };
+      s.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: W, h: 0.09, fill: { color: NAVY }, line: { color: NAVY } });
+      s.addText([{ text: ('0' + n).slice(-2) + '   ', options: { bold: true, color: BLUE } }, { text: eyebrow.toUpperCase(), options: { color: MUTE } }], { x: 0.5, y: 0.25, w: 9, h: 0.3, fontSize: 10, fontFace: FONT, charSpacing: 1 });
+      s.addText(title, { x: 0.5, y: 0.55, w: 12.3, h: 0.6, fontSize: 24, bold: true, color: INK, fontFace: FONT });
+      if (sub) s.addText(sub, { x: 0.5, y: 1.13, w: 12.3, h: 0.4, fontSize: 12, color: MUTE, fontFace: FONT });
+      s.addText(company + '  ·  Operations & Administration Report  ·  ' + M + ' ' + Y, { x: 0.5, y: 7.05, w: 9, h: 0.3, fontSize: 8.5, color: MUTE, fontFace: FONT });
+      s.addText(String(n), { x: 12.3, y: 7.05, w: 0.5, h: 0.3, fontSize: 8.5, color: MUTE, align: 'right', fontFace: FONT });
+      return s;
+    }
+    function card(s, x, y, w, h, green) { s.addShape(pptx.ShapeType.roundRect, { x: x, y: y, w: w, h: h, rectRadius: 0.08, fill: { color: green ? GSOFT : SOFT }, line: { color: green ? 'CDEBD8' : LINE, width: 0.75 } }); }
+    function title(s, x, y, w, t, color) { s.addText(t, { x: x + 0.15, y: y + 0.08, w: w - 0.3, h: 0.3, fontSize: 10.5, bold: true, color: color || MUTE, fontFace: FONT }); }
+    function big(s, x, y, w, v, label, sub, green) {
+      card(s, x, y, w, 1.25, green);
+      s.addText(v, { x: x + 0.15, y: y + 0.1, w: w - 0.3, h: 0.55, fontSize: 24, bold: true, color: green ? GREEN : INK, fontFace: FONT });
+      s.addText(label || '', { x: x + 0.15, y: y + 0.62, w: w - 0.3, h: 0.28, fontSize: 10.5, bold: true, color: INK, fontFace: FONT });
+      if (sub) s.addText(sub, { x: x + 0.15, y: y + 0.88, w: w - 0.3, h: 0.3, fontSize: 9, color: MUTE, fontFace: FONT });
+    }
+    var hd = function (t, o) { return { text: t, options: Object.assign({ bold: true, color: 'FFFFFF', fill: { color: NAVY }, align: 'center', fontSize: 9.5 }, o || {}) }; };
+    var td = function (t, o) { return { text: String(t === null || t === undefined ? '' : t), options: Object.assign({ fontSize: 9.5, color: INK, align: 'right' }, o || {}) }; };
+    var tl = function (t, o) { return td(t, Object.assign({ align: 'left' }, o || {})); };
+    function table(s, rows, o) { s.addTable(rows, Object.assign({ fontFace: FONT, border: { type: 'solid', pt: 0.5, color: LINE }, margin: 0.05, valign: 'middle' }, o)); }
+    function bullets(s, x, y, w, h, arr, size) { if (!arr.length) return; s.addText(arr.map(function (l) { return { text: l, options: { bullet: { indent: 12 }, breakLine: true } }; }), { x: x, y: y, w: w, h: h, fontSize: size || 10.5, color: INK, fontFace: FONT, valign: 'top', paraSpaceAfter: 4 }); }
+    var chartBase = { fontFace: FONT, catAxisLabelFontSize: 9, valAxisLabelFontSize: 8.5, dataLabelFontSize: 8.5, catAxisLabelColor: MUTE, valAxisLabelColor: MUTE, valGridLine: { color: 'E8ECF3', size: 0.5 }, showLegend: false, valAxisLabelFormatCode: '#,##0', dataLabelFormatCode: '#,##0' };
+
+    /* 0 · cover */
+    var s0 = pptx.addSlide(); s0.background = { color: NAVY };
+    s0.addText(company.toUpperCase() + '   ·   ADMINISTRATION', { x: 0.8, y: 1.0, w: 11, h: 0.4, fontSize: 12, color: 'B9C9F2', charSpacing: 3, fontFace: FONT });
+    s0.addText('Operations &\nAdministration Report', { x: 0.8, y: 1.6, w: 11, h: 2.0, fontSize: 44, bold: true, color: 'FFFFFF', fontFace: FONT, valign: 'top' });
+    s0.addText(M + ' ' + Y, { x: 0.8, y: 3.7, w: 8, h: 0.6, fontSize: 26, color: 'FFFFFF', fontFace: FONT });
+    s0.addText(T('cover_subtitle', 'Monthly spending · Operations & services · Savings & way of working · Next steps'), { x: 0.8, y: 4.35, w: 11, h: 0.5, fontSize: 13, color: 'B9C9F2', fontFace: FONT });
+    s0.addText('Prepared by ' + (ctx.set('prepared_by_name', '') ? ctx.set('prepared_by_name', '') + ' — ' + ctx.set('prepared_by', '') : 'Administration') + '\nAdministration – ' + company, { x: 0.8, y: 6.2, w: 9, h: 0.7, fontSize: 11, color: 'DCE4F8', fontFace: FONT });
+
+    if (!cur.has) { var se = slide(1, M + ' ' + Y, 'No report figures for this month yet', 'Enter the figures in the monthly report editor.'); return pptx; }
+
+    /* 1 · at a glance */
+    var sv = D.savings;
+    var s1 = slide(1, M + ' at a glance', T('s1_title', M + ' spend ' + (ch1 >= 0 ? 'rose ' : 'fell ') + Math.abs(Math.round(ch1 || 0)) + '%'), T('s1_sub', 'Site, port and head office services, ' + M + ' ' + Y + '. Amounts in EGP, including VAT where charged.'));
+    card(s1, 0.5, 1.7, 6.1, 5.1); title(s1, 0.5, 1.7, 6.1, 'Where the ' + N(tot) + ' went');
+    s1.addChart(pptx.ChartType.bar, [{ name: 'EGP', labels: D.groups.map(function (g) { return g.name + '  ' + share(g.amount, tot) + '%'; }), values: D.groups.map(function (g) { return Math.round(g.amount); }) }],
+      Object.assign({}, chartBase, { x: 0.65, y: 2.1, w: 5.8, h: 2.9, barDir: 'bar', chartColors: [BLUE], showValue: true, catAxisOrientation: 'maxMin', valAxisHidden: true, valGridLine: { style: 'none' } }));
+    bullets(s1, 0.7, 5.05, 5.7, 1.6, D.groups.map(function (g) { var det = T('g_' + g.name, g.name === 'Other daily services' ? g.members.map(function (m) { return m + ' ' + N(cur.svc[m]); }).join(' · ') : ''); return g.name + (det ? ': ' + det : ''); }), 9.5);
+    card(s1, 6.85, 1.7, 6.0, 3.0); title(s1, 6.85, 1.7, 6.0, 'Why it moved · ' + M2 + ' to ' + M);
+    var rowsW = [['Total spend (EGP)', p2.total || null, p1.total || null, tot], ['Diesel litres', kp2('diesel_litres'), kp1('diesel_litres'), k('diesel_litres')], ['Meals', kp2('meals_total'), kp1('meals_total'), k('meals_total')], ['Staff bus trips', kp2('bus_trips'), kp1('bus_trips'), k('bus_trips')], ['Staff housing (units)', kp2('housing_units'), kp1('housing_units'), k('housing_units')]];
+    table(s1, [[hd(''), hd(M2), hd(M1), hd(M), hd(monS(C.periodShift(key, -1)) + ' → ' + monS(key))]].concat(rowsW.map(function (r, i) { var c = pct(r[3], r[2]); return [tl(r[0], { bold: i === 0, color: i === 0 ? BLUE : INK }), td(N(r[1])), td(N(r[2])), td(N(r[3]), { bold: true }), td(sp(c), { color: c >= 0 ? 'B4532A' : GREEN })]; })), { x: 7.0, y: 2.1, w: 5.7, colW: [1.9, 0.95, 0.95, 0.95, 0.95] });
+    if (T('s1_note')) s1.addText(T('s1_note'), { x: 7.0, y: 4.15, w: 5.7, h: 0.45, fontSize: 9, color: MUTE, fontFace: FONT });
+    big(s1, 6.85, 4.95, 2.9, N(sv.month), 'EGP saved in ' + M, N(sv.since) + ' ' + T('s9_since', 'since ' + mon(sv.first)), true);
+    big(s1, 9.95, 4.95, 2.9, N(k('fleet_monthly_saving')), 'EGP a month less on fleet', T('s1_fleet_sub', 'company vehicles'), true);
+
+    /* 2 · drivers */
+    var chs = D.changes.filter(function (x) { return x.change; }), neg = chs.filter(function (x) { return x.change < 0; }), posL = chs.filter(function (x) { return x.change > 0; });
+    var top4 = posL.slice(0, 4), add4 = C.sum(top4, function (x) { return x.change; }), lower = -C.sum(neg, function (x) { return x.change; });
+    var s2 = slide(2, 'What drove the change', T('s2_title', 'Why ' + M + ' spend was ' + Math.abs(Math.round(ch1 || 0)) + '% ' + (ch1 >= 0 ? 'higher' : 'lower') + ' than ' + M1), T('s2_sub', 'From EGP ' + N(p1.total) + ' in ' + M1 + ' to EGP ' + N(tot) + ' in ' + M + ': EGP ' + N(Math.abs(tot - p1.total)) + (tot >= p1.total ? ' more.' : ' less.')));
+    card(s2, 0.5, 1.7, 6.1, 5.1); title(s2, 0.5, 1.7, 6.1, 'Change from ' + M1 + ' by service, EGP');
+    var srt = chs.slice().sort(function (a, b) { return b.change - a.change; });
+    if (srt.length) s2.addChart(pptx.ChartType.bar, [{ name: 'Change', labels: srt.map(function (x) { return x.service; }), values: srt.map(function (x) { return Math.round(x.change); }) }],
+      Object.assign({}, chartBase, { x: 0.65, y: 2.1, w: 5.8, h: 4.5, barDir: 'bar', chartColors: [BLUE], invertIfNegative: false, showValue: true, catAxisOrientation: 'maxMin' }));
+    card(s2, 6.85, 1.7, 6.0, 3.3); title(s2, 6.85, 1.7, 6.0, 'What drove the increase');
+    table(s2, [[hd('Service'), hd('Change'), hd('Driver')]].concat(top4.map(function (x) {
+      var dk = D.drivers[x.service], dt = ''; if (dk) { var a = kp1(dk[1]), b = k(dk[1]); if (a !== null && b !== null) dt = dk[0] + ' ' + N(a) + ' → ' + N(b); }
+      dt = [dt, T('drv_' + x.service, '')].filter(Boolean).join(', ');
+      return [tl(x.service), td('+' + N(x.change), { bold: true }), tl(dt, { color: MUTE })];
+    })), { x: 7.0, y: 2.1, w: 5.7, colW: [1.7, 1.1, 2.9] });
+    s2.addText(T('s2_summary', 'These ' + top4.length + ' services added EGP ' + N(add4) + '.' + (neg.length ? ' ' + neg.map(function (x) { return x.service; }).slice(0, 3).join(', ') + ' were EGP ' + N(lower) + ' lower than ' + M1 + '.' : '')), { x: 7.0, y: 4.2, w: 5.7, h: 0.7, fontSize: 9.5, color: MUTE, fontFace: FONT, valign: 'top' });
+    if (T('s2_prices')) { card(s2, 6.85, 5.2, 6.0, 1.6, true); title(s2, 6.85, 5.2, 6.0, 'Prices held or fell', GREEN); s2.addText(T('s2_prices'), { x: 7.0, y: 5.55, w: 5.7, h: 1.15, fontSize: 11, bold: true, color: INK, fontFace: FONT, valign: 'top' }); }
+
+    /* 3 · spending by service & location */
+    var locs = ['Site', 'Port', 'Staff housing', 'Head office', 'Unallocated'].filter(function (l) { return cur.loc[l]; });
+    var svs = D.services.filter(function (x) { return cur.svc[x]; });
+    var main3 = C.sum(['Site', 'Port', 'Staff housing'], function (l) { return cur.loc[l] || 0; });
+    var s3 = slide(3, 'Spending by service', T('s3_title', share(main3, tot) + '% of ' + M + ' served the site, the port and staff housing'), T('s3_sub', M + ', EGP. Site + port + staff housing = ' + N(main3) + ' of ' + N(tot) + '.'));
+    card(s3, 0.5, 1.7, 8.2, 5.1); title(s3, 0.5, 1.7, 8.2, M + ' by service and location, EGP');
+    s3.addChart(pptx.ChartType.bar, locs.map(function (l) { return { name: LOCN[l], labels: svs, values: svs.map(function (x) { return Math.round(cur.mat[x + '|' + l] || 0); }) }; }),
+      Object.assign({}, chartBase, { x: 0.65, y: 2.1, w: 7.9, h: 4.6, barDir: 'col', barGrouping: 'stacked', chartColors: locs.map(function (l) { return COL[l]; }), showLegend: true, legendPos: 'b', legendFontSize: 9, catAxisLabelFontSize: 8.5 }));
+    card(s3, 8.95, 1.7, 3.9, 5.1); title(s3, 8.95, 1.7, 3.9, 'Where each location spent');
+    s3.addText(locs.map(function (l) {
+      var parts = svs.filter(function (x) { return cur.mat[x + '|' + l]; }).sort(function (a, b) { return cur.mat[b + '|' + l] - cur.mat[a + '|' + l]; });
+      var det = T('loc_' + l, parts.map(function (x) { return x + ' ' + N(cur.mat[x + '|' + l]); }).join(', '));
+      return [{ text: LOCN[l] + '  ', options: { bold: true, color: COL[l] === 'B9C3E8' ? '6B7FC0' : COL[l] } }, { text: N(cur.loc[l]) + ' EGP · ' + share(cur.loc[l], tot) + '%', options: { bold: true, color: INK, breakLine: true } }, { text: det, options: { color: MUTE, fontSize: 9, breakLine: true } }, { text: ' ', options: { fontSize: 5, breakLine: true } }];
+    }).reduce(function (a, b) { return a.concat(b); }, []), { x: 9.1, y: 2.1, w: 3.6, h: 4.6, fontSize: 10.5, fontFace: FONT, valign: 'top' });
+
+    /* 4 · detail table */
+    var tlc = ['Site', 'Port', 'Staff housing', 'Head office'].concat(cur.loc.Unallocated ? ['Unallocated'] : []);
+    var s4 = slide(4, 'Detail by service', T('s4_title', M + ' by service: site, port, staff housing and office'), '');
+    var cw = [2.6].concat(tlc.map(function () { return (12.3 - 2.6 - 1.6) / tlc.length; })).concat([1.6]);
+    table(s4, [[hd('Service', { align: 'left' })].concat(tlc.map(function (l) { return hd(LOCN[l]); })).concat([hd('Total')])]
+      .concat(svs.map(function (x) { return [tl(x)].concat(tlc.map(function (l) { var v = cur.mat[x + '|' + l]; return td(v ? N(v) : '—', { color: v ? INK : 'B5BCC9' }); })).concat([td(N(cur.svc[x]), { bold: true })]); }))
+      .concat([[tl('Total', { bold: true, fill: { color: SOFT } })].concat(tlc.map(function (l) { return td(N(cur.loc[l] || 0), { bold: true, fill: { color: SOFT } }); })).concat([td(N(tot), { bold: true, color: BLUE, fill: { color: SOFT } })])])
+      .concat([[tl('Share', { color: MUTE })].concat(tlc.map(function (l) { return td(share(cur.loc[l] || 0, tot) + '%', { color: MUTE }); })).concat([td('100%', { color: MUTE })])]), { x: 0.5, y: 1.6, w: 12.3, colW: cw, rowH: 0.33 });
+    if (T('s4_note')) s4.addText(T('s4_note'), { x: 0.5, y: 6.4, w: 12.3, h: 0.5, fontSize: 9.5, color: MUTE, fontFace: FONT });
+
+    /* 5 · fleet */
+    var fl = function (m) { return m.svc['Rented vehicles'] || 0; };
+    var fs = cur.mat['Rented vehicles|Site'] || 0, fo = (cur.mat['Rented vehicles|Head office'] || 0) + (cur.mat['Rented vehicles|Unallocated'] || 0), fch = pct(fl(cur), fl(p2));
+    var s5 = slide(5, 'Fleet', T('s5_title', 'Fleet cost ' + (fch >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(fch || 0)) + '% on ' + M2), '');
+    big(s5, 0.5, 1.5, 3.0, N(fl(cur)), 'EGP fleet cost, ' + M, sp(fch) + ' on ' + M2);
+    big(s5, 3.7, 1.5, 3.0, N(k('fleet_km')), 'km logged in ' + M, T('s5_km_sub', ''));
+    big(s5, 6.9, 1.5, 3.0, N(k('fleet_monthly_saving')), 'EGP a month less from ' + mon(C.periodShift(key, 1)), T('s5_saving_sub', ''), true);
+    card(s5, 0.5, 3.0, 4.0, 3.8); title(s5, 0.5, 3.0, 4.0, M + ' fleet by location');
+    s5.addChart(pptx.ChartType.doughnut, [{ name: 'Fleet', labels: ['Site ' + share(fs, fs + fo) + '%', 'Head office ' + share(fo, fs + fo) + '%'], values: [Math.round(fs), Math.round(fo)] }], Object.assign({}, chartBase, { x: 0.65, y: 3.35, w: 3.7, h: 2.9, chartColors: [COL.Site, COL['Head office']], showLegend: true, legendPos: 'b', showPercent: false, showValue: false, showLabel: false, holeSize: 58 }));
+    if (T('s5_loc_note')) s5.addText(T('s5_loc_note'), { x: 0.65, y: 6.25, w: 3.7, h: 0.5, fontSize: 9, color: MUTE, fontFace: FONT });
+    card(s5, 4.7, 3.0, 4.0, 3.8); title(s5, 4.7, 3.0, 4.0, 'Fleet cost by month, EGP');
+    s5.addChart(pptx.ChartType.bar, [{ name: 'Fleet', labels: [monS(C.periodShift(key, -2)), monS(C.periodShift(key, -1)), monS(key)], values: [fl(p2), fl(p1), fl(cur)].map(Math.round) }], Object.assign({}, chartBase, { x: 4.85, y: 3.35, w: 3.7, h: 3.3, barDir: 'col', chartColors: ['C9D5F2', 'C9D5F2', '4A70CF'], showValue: true, valAxisHidden: true }));
+    card(s5, 8.9, 3.0, 3.95, 3.8, true); title(s5, 8.9, 3.0, 3.95, 'What we did', GREEN);
+    bullets(s5, 9.05, 3.4, 3.65, 3.3, lines(T('s5_did', '')), 10);
+
+    /* 6 · diesel & water */
+    var lp = k('diesel_litres_port') || 0, ls = k('diesel_litres_site') || 0, lt = lp + ls, dP = cur.mat['Diesel|Port'] || 0, dS = cur.mat['Diesel|Site'] || 0;
+    var wP = cur.mat['Service water|Port'] || 0, wS = cur.mat['Service water|Site'] || 0, tP = k('water_trips_port'), tS = k('water_trips_site'), dch = pct(lt, kp1('diesel_litres') || 0);
+    var pb = k('diesel_price_site_before'), pn = k('diesel_price_site_now');
+    var s6 = slide(6, 'Diesel & water', T('s6_title', 'Diesel ' + (dch >= 0 ? 'up ' : 'down ') + Math.abs(Math.round(dch || 0)) + '%'), '');
+    card(s6, 0.5, 1.5, 4.1, 2.6); title(s6, 0.5, 1.5, 4.1, 'Diesel by location, ' + M + ' (litres)');
+    s6.addChart(pptx.ChartType.doughnut, [{ name: 'Litres', labels: ['Port', 'Site'], values: [Math.round(lp), Math.round(ls)] }], Object.assign({}, chartBase, { x: 0.6, y: 1.8, w: 2.2, h: 2.2, chartColors: [COL.Port, COL.Site], showPercent: false, showValue: false, showLabel: false, holeSize: 58 }));
+    s6.addText([{ text: 'Port  ', options: { bold: true, color: COL.Port } }, { text: N(lp) + ' L · EGP ' + N(dP), options: { breakLine: true } }, { text: 'Site  ', options: { bold: true, color: GREEN } }, { text: N(ls) + ' L · EGP ' + N(dS), options: { breakLine: true } }, { text: 'Total ' + N(lt) + ' L · EGP ' + N(dP + dS), options: { color: MUTE } }], { x: 2.8, y: 2.0, w: 1.75, h: 1.9, fontSize: 9.5, color: INK, fontFace: FONT, valign: 'middle' });
+    card(s6, 4.8, 1.5, 4.1, 2.6); title(s6, 4.8, 1.5, 4.1, 'Diesel litres by month');
+    var mk3 = [C.periodShift(key, -2), C.periodShift(key, -1), key];
+    s6.addChart(pptx.ChartType.bar, [{ name: 'Port', labels: mk3.map(monS), values: mk3.map(function (kk) { return Math.round(D.kpi('diesel_litres_port', kk) || 0); }) }, { name: 'Site', labels: mk3.map(monS), values: mk3.map(function (kk) { return Math.round(D.kpi('diesel_litres_site', kk) || 0); }) }],
+      Object.assign({}, chartBase, { x: 4.95, y: 1.8, w: 3.8, h: 2.25, barDir: 'col', barGrouping: 'stacked', chartColors: [COL.Port, COL.Site], showLegend: true, legendPos: 'r', legendFontSize: 8.5 }));
+    card(s6, 9.1, 1.5, 3.75, 2.6); title(s6, 9.1, 1.5, 3.75, 'Site price per litre (EGP)');
+    table(s6, [[tl(T('s6_price_before', 'Before')), td(pb !== null ? pb.toFixed(2) : '—', { bold: true })], [tl(T('s6_price_now', 'Now')), td(pn !== null ? pn.toFixed(2) : '—', { bold: true })]].concat(pb && pn ? [[tl('Change'), td(sp(pct(pn, pb)), { color: GREEN, bold: true })]] : []), { x: 9.25, y: 1.9, w: 3.45, colW: [2.2, 1.25], rowH: 0.35 });
+    if (T('s6_price_note')) s6.addText(T('s6_price_note'), { x: 9.25, y: 3.15, w: 3.45, h: 0.85, fontSize: 9.5, color: MUTE, fontFace: FONT, valign: 'top' });
+    card(s6, 0.5, 4.3, 12.35, 2.5); title(s6, 0.5, 4.3, 12.35, 'Service water by location, ' + M);
+    s6.addChart(pptx.ChartType.doughnut, [{ name: 'EGP', labels: ['Port', 'Site'], values: [Math.round(wP), Math.round(wS)] }], Object.assign({}, chartBase, { x: 0.6, y: 4.6, w: 2.1, h: 2.1, chartColors: [COL.Port, COL.Site], showPercent: false, showValue: false, showLabel: false, holeSize: 58 }));
+    table(s6, [[hd('Location', { align: 'left' }), hd('Trips'), hd('EGP'), hd('EGP a trip'), hd('Share')], [tl('Port'), td(N(tP)), td(N(wP)), td(tP ? N(wP / tP) : '—'), td(share(wP, wP + wS) + '%')], [tl('Site'), td(N(tS)), td(N(wS)), td(tS ? N(wS / tS) : '—'), td(share(wS, wP + wS) + '%')], [tl('Total', { bold: true }), td(N((tP || 0) + (tS || 0)), { bold: true }), td(N(wP + wS), { bold: true }), td(''), td('100%')]], { x: 3.0, y: 4.75, w: 9.6, colW: [2.4, 1.6, 2.2, 1.9, 1.5], rowH: 0.36 });
+
+    /* 7 · housing */
+    var hu = k('housing_units'), hs = k('housing_units_saffly'), hso = k('housing_units_saffly_occupied'), hw = k('housing_units_seaowl'), hr = k('housing_residents'), ho = k('housing_units_occupied'), hready = k('housing_ready_units');
+    var comps = ctx.T('rpt_kpi').filter(function (x) { return x.period === key && /^units:/.test(x.key); }).map(function (x) { return { l: x.key.slice(6), v: C.num(x.value) }; });
+    if (!comps.length) (C.opsLive ? C.opsLive(ctx, key).kpis : []).forEach(function (x) { if (/^units:/.test(x.key)) comps.push({ l: x.key.slice(6), v: C.num(x.value) }); });
+    comps.sort(function (a, b) { return b.v - a.v; });
+    var s7 = slide(7, 'Housing', T('s7_title', (hu ? Math.round(100 * (ho || 0) / hu) : 0) + '% of housing units occupied'), '');
+    big(s7, 0.5, 1.5, 2.95, N(hu), 'units', 'in ' + comps.length + ' compounds, Ain Sokhna');
+    big(s7, 3.6, 1.5, 2.95, N(hs), 'SAFfly units', N(hso) + ' occupied · ' + N(hready) + ' ready for new hires');
+    big(s7, 6.7, 1.5, 2.95, N(hw), 'Sea Owl units', 'reserved for Sea Owl');
+    big(s7, 9.8, 1.5, 3.05, N(hr), 'residents', 'end of ' + M);
+    card(s7, 0.5, 3.0, 4.6, 3.8); title(s7, 0.5, 3.0, 4.6, 'Units by compound');
+    if (comps.length) s7.addChart(pptx.ChartType.bar, [{ name: 'Units', labels: comps.map(function (c) { return c.l; }), values: comps.map(function (c) { return c.v; }) }], Object.assign({}, chartBase, { x: 0.65, y: 3.35, w: 4.3, h: 3.35, barDir: 'bar', chartColors: [BLUE], showValue: true, catAxisOrientation: 'maxMin', valAxisHidden: true, valGridLine: { style: 'none' } }));
+    card(s7, 5.3, 3.0, 3.4, 3.8); title(s7, 5.3, 3.0, 3.4, 'Occupancy by unit, end of ' + M);
+    s7.addChart(pptx.ChartType.doughnut, [{ name: 'Units', labels: ['Occupied ' + (ho || 0), 'Free ' + Math.max(0, (hu || 0) - (ho || 0))], values: [ho || 0, Math.max(0, (hu || 0) - (ho || 0))] }], Object.assign({}, chartBase, { x: 5.45, y: 3.35, w: 3.1, h: 3.3, chartColors: ['7CC09A', 'E3E8F1'], showPercent: true, showValue: false, showLegend: true, legendPos: 'b', holeSize: 55 }));
+    card(s7, 8.9, 3.0, 3.95, 3.8, true); title(s7, 8.9, 3.0, 3.95, 'How the units are used', GREEN);
+    bullets(s7, 9.05, 3.4, 3.65, 3.3, lines(T('s7_used', '')), 10);
+
+    /* 8 · daily services */
+    var mt = k('meals_total'), bt = k('bus_trips'), buf = cur.svc.Buffet || 0, bS = cur.mat['Buffet|Site'] || 0, bO = cur.mat['Buffet|Head office'] || 0, cS = cur.mat['Cleaning|Site'] || 0, cO = cur.mat['Cleaning|Head office'] || 0;
+    var s8 = slide(8, 'Daily services', T('s8_title', 'Daily services set by actual need saved EGP ' + N(sv.dailyTotal) + ' in ' + M), '');
+    [['Meals', N(mt), 'meals in ' + M, [['Lunch', N(k('meals_lunch'))], ['Security & workers', N(k('meals_security'))], ['Per day', N(k('meals_per_day'))]], T('s8_meals', '')],
+     ['Staff buses', N(bt), 'trips in ' + M, [['Local trips', N(k('bus_trips_local'))], ['Cairo trips', N(k('bus_trips_cairo'))], ['Buses', N(k('buses_count'))]], T('s8_buses', '')],
+     ['Buffet', N(buf), 'EGP in ' + M, [['Site', N(bS)], ['Office', N(bO)], ['Purchase orders', N(k('buffet_po'))]], T('s8_buffet', '')],
+     ['Cleaning', N(k('cleaning_site_days')), 'site worker-days', [['Site', N(cS)], ['Office', N(cO)], ['Signed sheets', 'Daily']], T('s8_cleaning', '')]].forEach(function (c, i) {
+      var x = 0.5 + i * 3.1; card(s8, x, 1.5, 2.95, 3.9); title(s8, x, 1.5, 2.95, c[0]);
+      s8.addText(c[1], { x: x + 0.15, y: 1.85, w: 2.65, h: 0.55, fontSize: 24, bold: true, color: INK, fontFace: FONT });
+      s8.addText(c[2], { x: x + 0.15, y: 2.38, w: 2.65, h: 0.28, fontSize: 10, color: MUTE, fontFace: FONT });
+      table(s8, c[3].map(function (r) { return [tl(r[0], { color: MUTE }), td(r[1], { bold: true })]; }), { x: x + 0.15, y: 2.75, w: 2.65, colW: [1.65, 1.0], rowH: 0.3, border: { type: 'none' } });
+      if (c[4]) s8.addText(c[4], { x: x + 0.15, y: 3.75, w: 2.65, h: 1.55, fontSize: 9, color: INK, fontFace: FONT, valign: 'top' });
+    });
+    if (sv.daily.length) {
+      card(s8, 0.5, 5.6, 12.35, 1.2, true); title(s8, 0.5, 5.6, 12.35, 'Saved by matching actual need · ' + M + ' · EGP ' + N(sv.dailyTotal), GREEN);
+      sv.daily.slice(0, 4).forEach(function (d, i) { s8.addText([{ text: N(d.amount) + '  ', options: { bold: true, color: GREEN, fontSize: 16 } }, { text: d.caption, options: { color: INK, fontSize: 9 } }], { x: 0.65 + i * 3.05, y: 5.95, w: 2.95, h: 0.75, fontFace: FONT, valign: 'middle' }); });
+    }
+
+    /* 9 · savings */
+    var assets = ctx.T('rpt_assets').slice().sort(function (a, b) { return C.num(a.sort) - C.num(b.sort); });
+    var ap = C.sum(assets, function (a) { return a.purchase; }), ar = C.sum(assets, function (a) { return a.rent_month; });
+    var s9 = slide(9, 'Savings', T('s9_title', 'EGP ' + N(sv.month) + ' saved in ' + M + ', ' + N(sv.since) + ' ' + T('s9_since', 'since ' + mon(sv.first))), '');
+    card(s9, 0.5, 1.5, 6.1, 5.3, true);
+    s9.addText([{ text: N(sv.month), options: { bold: true, color: GREEN, fontSize: 28, breakLine: true } }, { text: 'EGP in ' + M, options: { color: INK, fontSize: 10.5 } }], { x: 0.65, y: 1.6, w: 2.8, h: 0.95, fontFace: FONT });
+    s9.addText([{ text: N(sv.since), options: { bold: true, color: INK, fontSize: 28, breakLine: true } }, { text: 'EGP ' + T('s9_since', 'since ' + mon(sv.first)), options: { color: INK, fontSize: 10.5 } }], { x: 3.5, y: 1.6, w: 3.0, h: 0.95, fontFace: FONT });
+    table(s9, sv.list.map(function (x) { return [tl(x.label), td(N(x.amount))]; }).concat([[tl('Total ' + T('s9_since', 'since ' + mon(sv.first)), { bold: true }), td(N(sv.since), { bold: true, color: GREEN })]]), { x: 0.65, y: 2.7, w: 5.8, colW: [4.3, 1.5], rowH: 0.3 });
+    big(s9, 6.85, 1.5, 6.0, N(k('fleet_monthly_saving')), 'EGP a month less on fleet from ' + mon(C.periodShift(key, 1)), T('s9_fleet', ''), true);
+    if (assets.length) {
+      card(s9, 6.85, 2.95, 6.0, 3.85); title(s9, 6.85, 2.95, 6.0, 'Company-owned vehicles');
+      table(s9, [[hd('', { align: 'left' }), hd('Purchase'), hd('Rent / month'), hd('Recovered')]].concat(assets.map(function (a) { return [tl(a.item), td(N(a.purchase)), td(N(a.rent_month)), td(a.rent_month ? '≈ ' + Math.round(C.num(a.purchase) / C.num(a.rent_month)) + ' months' : '—')]; }))
+        .concat([[tl('Total', { bold: true }), td(N(ap), { bold: true }), td(N(ar), { bold: true }), td('≈ ' + (ar ? Math.round(ap / ar) : '—') + ' months', { bold: true })]]), { x: 7.0, y: 3.35, w: 5.7, colW: [1.9, 1.3, 1.3, 1.2], rowH: 0.32 });
+      if (T('s9_assets_note')) s9.addText(T('s9_assets_note'), { x: 7.0, y: 5.9, w: 5.7, h: 0.8, fontSize: 9, color: MUTE, fontFace: FONT, valign: 'top' });
+    }
+
+    /* 10 · way of working */
+    var steps = lines(T('s10_steps', 'Plan\nCoordinate\nDeliver\nFollow up\nReview\nPay & document'));
+    var fu = ctx.T('rpt_followup').slice().sort(function (a, b) { return C.num(a.sort) - C.num(b.sort); });
+    var s10 = slide(10, 'Way of working', T('s10_title', 'Every invoice checked against our own logs before payment'), '');
+    var sw = 12.35 / Math.max(1, steps.length);
+    steps.forEach(function (st, i) {
+      s10.addShape(pptx.ShapeType.roundRect, { x: 0.5 + i * sw + 0.05, y: 1.45, w: sw - 0.1, h: 0.7, rectRadius: 0.06, fill: { color: i % 2 ? SOFT : 'E9EFFB' }, line: { color: LINE, width: 0.5 } });
+      s10.addText([{ text: (i + 1) + '  ', options: { bold: true, color: BLUE } }, { text: st, options: { color: INK, bold: true } }], { x: 0.5 + i * sw + 0.1, y: 1.45, w: sw - 0.2, h: 0.7, fontSize: 11, fontFace: FONT, align: 'center', valign: 'middle' });
+    });
+    if (fu.length) table(s10, [[hd('Service', { align: 'left' }), hd('How it is followed up', { align: 'left' })]].concat(fu.map(function (f) { return [tl(f.service, { bold: true }), tl(f.how || '')]; })), { x: 0.5, y: 2.4, w: 12.35, colW: [2.6, 9.75], fontSize: 9.5 });
+    if (T('s10_footer')) s10.addText(T('s10_footer'), { x: 0.5, y: 6.45, w: 12.35, h: 0.45, fontSize: 10, color: MUTE, fontFace: FONT });
+
+    /* 11 · next steps */
+    var nx = ctx.T('rpt_next').slice().sort(function (a, b) { return C.num(a.sort) - C.num(b.sort); });
+    var s11 = slide(11, 'Next steps', T('s11_title', 'Next steps'), '');
+    nx.slice(0, 9).forEach(function (x, i) {
+      var cx = 0.5 + (i % 3) * 4.15, cy = 1.5 + Math.floor(i / 3) * 1.55, done = C.truthy(x.done);
+      card(s11, cx, cy, 4.0, 1.4, done);
+      s11.addText([{ text: ('0' + (i + 1)).slice(-2) + '  ', options: { bold: true, color: done ? GREEN : BLUE, fontSize: 14 } }, { text: (x.title || '') + (done ? '  ✓' : ''), options: { bold: true, color: INK, fontSize: 11.5, breakLine: true } }, { text: x.description || '', options: { color: MUTE, fontSize: 9.5 } }], { x: cx + 0.15, y: cy + 0.1, w: 3.7, h: 1.2, fontFace: FONT, valign: 'top' });
+    });
+    if (T('s11_where')) { s11.addShape(pptx.ShapeType.roundRect, { x: 0.5, y: 6.2, w: 12.35, h: 0.7, rectRadius: 0.08, fill: { color: NAVY }, line: { color: NAVY } }); s11.addText(T('s11_where'), { x: 0.7, y: 6.2, w: 12.0, h: 0.7, fontSize: 12, bold: true, color: 'FFFFFF', fontFace: FONT, valign: 'middle' }); }
+    return pptx;
+  }
+
+  function fileName(ctx, key) { return 'SAFfly - Operations & Administration Report - ' + mon(key) + ' ' + key.slice(0, 4) + '.pptx'; }
+  /* make and download the deck */
+  function download(ctx, key) { return lib().then(function (P) { return build(P, ctx, key).writeFile({ fileName: fileName(ctx, key) }); }); }
+  return { download: download, build: build, fileName: fileName };
+})();
+if (typeof module !== 'undefined') module.exports = OpsDeck;
 
 </script>
 
@@ -7566,28 +7882,41 @@ var UX = (function () {
     return hero + kpis + cards;
   }
   /* while the data loads after sign-in: a few short lines about Admin & HR */
+  /* the loading card: one line about administrative work (with its area), and what is being prepared */
   var BOOT_LINES = [
-    ['الإدارة الجيدة لا تُرى، لكن أثرها يظهر في كل يوم عمل يمضي دون عوائق.', 'Good administration is rarely seen, yet it shows in every working day that runs without a hitch.'],
-    ['كل سيارة تصل في موعدها، وكل وجبة تُقدَّم في وقتها، عملٌ إداري أُتقن.', 'Every car that arrives on time and every meal served on schedule is administrative work done well.'],
-    ['خدمات الموظفين ليست تكلفة إضافية، بل استثمار في تركيزهم وإنتاجيتهم.', 'Employee services are not an extra cost; they are an investment in focus and productivity.'],
-    ['ما يُقاس يُدار، وما يُدار بدقة يتحسّن باستمرار.', 'What is measured can be managed, and what is managed well keeps improving.'],
-    ['البيانات الصحيحة اليوم تصنع قرارًا صائبًا غدًا.', 'Accurate data today makes sound decisions tomorrow.'],
-    ['المستند الموقَّع والمحفوظ في مكانه يغني عن كثير من الأسئلة لاحقًا.', 'A signed document, filed in its place, answers many questions later.'],
-    ['الرقابة الذكية تركّز على الاستثناءات، لا على كل تفصيلة يومية.', 'Smart control looks at the exceptions, not at every routine detail.'],
-    ['الشفافية في الأرقام تبني الثقة بين الإدارة والموردين والموظفين.', 'Transparent figures build trust between management, suppliers and staff.'],
-    ['الشؤون الإدارية هي السند الذي يعتمد عليه الموقع في كل يوم تشغيل.', 'Administration is the support the site relies on every operating day.'],
-    ['التخطيط المبكر للسكن والتنقل يمنع أزمات اللحظة الأخيرة.', 'Planning housing and transport early prevents last-minute crises.'],
-    ['كل جنيه يُوفَّر في المصروفات الإدارية يدعم قدرة المشروع على النمو.', 'Every pound saved on administrative spending supports the project’s growth.'],
-    ['الدقة في الإدخال اليوم توفّر ساعات من المراجعة في نهاية الشهر.', 'Careful entry today saves hours of review at the end of the month.']
+    ['التشغيل', 'Operations', 'الإدارة الجيدة لا تُرى، لكن أثرها يظهر في كل يوم عمل يمضي دون عوائق.', 'Good administration is rarely seen, yet it shows in every working day that runs without a hitch.'],
+    ['النقل', 'Transport', 'كل سيارة تصل في موعدها وكل باص يتحرك في وقته، عملٌ إداري أُتقن خلف الكواليس.', 'Every car on time and every bus leaving on schedule is administrative work done well behind the scenes.'],
+    ['خدمات الموظفين', 'Staff services', 'خدمات الموظفين ليست تكلفة إضافية، بل استثمار في تركيزهم وإنتاجيتهم.', 'Staff services are not an extra cost; they are an investment in focus and productivity.'],
+    ['السكن', 'Housing', 'سكنٌ جاهز قبل وصول الموظف الجديد يعني بداية عمل بلا قلق.', 'Housing ready before a new hire arrives means a first day without worry.'],
+    ['الرقابة', 'Control', 'ما يُقاس يُدار، وما يُدار بدقة يتحسّن باستمرار.', 'What is measured can be managed, and what is managed well keeps improving.'],
+    ['الرقابة', 'Control', 'الرقابة الذكية تركّز على الاستثناءات، لا على كل تفصيلة يومية.', 'Smart control looks at the exceptions, not at every routine detail.'],
+    ['الموردون', 'Suppliers', 'لا تُدفع فاتورة قبل أن تُطابَق مع سجلاتنا اليومية.', 'No invoice is paid before it matches our own daily logs.'],
+    ['التكلفة', 'Cost', 'كل جنيه يُوفَّر في المصروفات الإدارية يدعم قدرة المشروع على النمو.', 'Every pound saved on administrative spending supports the project’s growth.'],
+    ['التكلفة', 'Cost', 'الخدمة على قدر الحاجة الفعلية: لا نقص يعطّل العمل، ولا زيادة تهدر المال.', 'Service matched to real need: no shortage that stops work, no excess that wastes money.'],
+    ['المستندات', 'Documents', 'المستند الموقَّع والمحفوظ في مكانه يغني عن كثير من الأسئلة لاحقًا.', 'A signed document, filed in its place, answers many questions later.'],
+    ['البيانات', 'Data', 'الدقة في الإدخال اليوم توفّر ساعات من المراجعة في نهاية الشهر.', 'Careful entry today saves hours of review at the end of the month.'],
+    ['البيانات', 'Data', 'البيانات الصحيحة اليوم تصنع قرارًا صائبًا غدًا.', 'Accurate data today makes sound decisions tomorrow.'],
+    ['التخطيط', 'Planning', 'التخطيط المبكر للسكن والتنقل يمنع أزمات اللحظة الأخيرة.', 'Planning housing and transport early prevents last-minute crises.'],
+    ['الشفافية', 'Transparency', 'الشفافية في الأرقام تبني الثقة بين الإدارة والموردين والموظفين.', 'Transparent figures build trust between management, suppliers and staff.'],
+    ['الإدارة العليا', 'Management', 'تقرير واضح من صفحة واحدة يوفّر على الإدارة العليا ساعات من الأسئلة.', 'A clear one-page report saves senior management hours of questions.'],
+    ['الموقع', 'Site', 'الشؤون الإدارية هي السند الذي يعتمد عليه الموقع في كل يوم تشغيل.', 'Administration is the support the site relies on every operating day.']
   ];
+  var BOOT_STEPS = [['سجلات السيارات والباصات', 'vehicle and bus logs'], ['الوجبات والسكن', 'meals and housing'], ['السولار والمياه', 'diesel and water'], ['الفواتير والمدفوعات', 'invoices and payments'], ['المؤشرات والتنبيهات', 'indicators and alerts']];
   function bootLines() {
-    var en = I18N.get() === 'en', i = Math.floor(Math.random() * BOOT_LINES.length);
+    var en = I18N.get() === 'en', i = Math.floor(Math.random() * BOOT_LINES.length), j = 0;
+    var put = function (el, k) { var x = BOOT_LINES[k]; el.innerHTML = '<span class="boot-tag">' + (en ? x[1] : x[0]) + '</span>' + (en ? x[3] : x[2]); };
     setTimeout(function tick() {
       var el = document.getElementById('boot-line'); if (!el) return;
-      el.classList.remove('in'); setTimeout(function () { i = (i + 1) % BOOT_LINES.length; el.textContent = BOOT_LINES[i][en ? 1 : 0]; el.classList.add('in'); }, 350);
+      el.classList.remove('in'); setTimeout(function () { i = (i + 1) % BOOT_LINES.length; put(el, i); el.classList.add('in'); }, 350);
       setTimeout(tick, 4200);
     }, 4200);
-    return '<div class="boot-msg"><div class="boot-h"><span class="boot-mark"></span><b>' + (en ? 'Administration' : 'الشؤون الإدارية') + '</b></div><p id="boot-line" class="in">' + BOOT_LINES[i][en ? 1 : 0] + '</p><div class="boot-f"><span class="boot-dots"><i></i><i></i><i></i></span><small>' + (en ? 'Loading your data…' : 'جارٍ تحميل البيانات…') + '</small></div></div>';
+    setTimeout(function step() {
+      var el = document.getElementById('boot-step'); if (!el) return;
+      j = (j + 1) % BOOT_STEPS.length; el.textContent = (en ? 'Preparing ' : 'جارٍ تجهيز ') + BOOT_STEPS[j][en ? 1 : 0] + '…';
+      setTimeout(step, 1400);
+    }, 1400);
+    var x = BOOT_LINES[i];
+    return '<div class="boot-msg"><div class="boot-h"><span class="boot-mark"></span><b>' + (en ? 'Administration & HR' : 'الشؤون الإدارية والموارد البشرية') + '</b></div><p id="boot-line" class="in"><span class="boot-tag">' + (en ? x[1] : x[0]) + '</span>' + (en ? x[3] : x[2]) + '</p><div class="boot-f"><span class="boot-dots"><i></i><i></i><i></i></span><small id="boot-step">' + (en ? 'Preparing ' : 'جارٍ تجهيز ') + BOOT_STEPS[0][en ? 1 : 0] + '…</small></div></div>';
   }
   function bootSkeleton() {
     return bootLines() + '<header class="top sk-top"><div class="hbr"><span class="logo-b" style="height:28px"></span></div><div class="grow"></div><div class="sk sk-pill"></div><div class="sk sk-av"></div></header><div class="hdr-line"></div>' +
@@ -9171,16 +9500,21 @@ var OpsEditor = (function () {
     var tabs = [['spend', 'المصروفات حسب الخدمة والموقع'], ['kpi', 'المؤشرات'], ['text', 'النصوص'], ['sav', 'التوفير'], ['fixed', 'جداول ثابتة']];
     var M = C.opsMonth(ctx, st.key);
     z.innerHTML = '<div class="day-head"><div class="fld"><label>شهر التقرير</label><select class="inp" data-ok>' + opts.map(function (k) { return '<option value="' + k + '"' + (k === st.key ? ' selected' : '') + '>' + C.periodLabel(k) + '</option>'; }).join('') + '</select></div>' +
-      (can ? '<button class="btn pri" data-fill>⟳ التجهيز من المنظومة</button><button class="btn" data-copy>نسخ النصوص من الشهر السابق</button>' : '') +
-      '<button class="btn dark" data-prev>👁 معاينة / طباعة</button><div style="flex:1"></div><span class="pill info">' + L('إجمالي الشهر: ', 'Month total: ') + C.fmtInt(M.total) + L(' ج', ' EGP') + '</span></div>' +
-      '<div class="infobox">يمكن تعديل كل رقم وكل عبارة في التقرير من هنا في أي وقت. خيار "التجهيز من المنظومة" يقترح الأرقام من بيانات الأقسام دون المساس بأي رقم عُدِّل يدويًا.</div>' +
-      '<div class="subtabs">' + tabs.map(function (t) { return '<a href="#" data-ot="' + t[0] + '" class="' + (t[0] === st.tab ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div><div id="oz"></div>';
+      (M.live ? '<span class="pill ok ops-st" title="' + L('كل رقم غير مكتوب باليد يُحسب الآن من بيانات الأقسام', 'Every figure not typed by hand is computed now from the sections') + '">● ' + L('حيّ — يتحدث تلقائيًا من البيانات', 'Live — updates from the data') + '</span>' : '<span class="pill info ops-st">🔒 ' + (C.opsText(ctx, st.key, '__locked') ? L('معتمد ومثبّت: ', 'Approved & fixed: ') + esc(C.opsText(ctx, st.key, '__locked')) : L('شهر سابق — بالأرقام المحفوظة كما أُرسلت', 'Earlier month — saved figures as sent')) + '</span>') +
+      (can ? (M.live ? '<button class="btn pri" data-lock>' + L('اعتماد وتثبيت أرقام الشهر', 'Approve & fix the figures') + '</button>' : '<button class="btn" data-fill>⟳ ' + L('مقارنة بالمنظومة', 'Compare with the system') + '</button><button class="btn" data-unlock>' + L('إلغاء التثبيت (رجوع للحيّ)', 'Unfix (back to live)') + '</button>') + '<button class="btn" data-copy>نسخ النصوص من الشهر السابق</button>' : '') +
+      '<button class="btn" data-pptx title="' + L('ملف PowerPoint قابل للتعديل بنفس أرقام ونصوص التقرير', 'An editable PowerPoint file with the same figures and sentences') + '">⬇ PowerPoint</button><button class="btn dark" data-prev>👁 معاينة / طباعة</button><div style="flex:1"></div><span class="pill info">' + L('إجمالي الشهر: ', 'Month total: ') + C.fmtInt(M.total) + L(' ج', ' EGP') + '</span></div>' +
+      '<div class="infobox no-tr">' + (M.live ? L('<b>التقرير حيّ:</b> كل الأرقام تُحسب تلقائيًا من بيانات الأقسام لحظة فتحه، مثل لوحة المتابعة — لا تحتاج أي تجهيز. أي رقم تكتبه بيدك يبقى كما كتبته (يظهر بخط عريض)، والخانة الفارغة = الرقم المحسوب (يظهر باهتًا). المبالغ <b>شاملة ضريبة القيمة المضافة</b> (التكلفة الفعلية على الشركة)، بينما لوحة المتابعة تعرض الأرقام قبل الضرائب. عند الانتهاء وقبل الإرسال للإدارة اضغط «اعتماد وتثبيت» حتى لا تتغير أرقام التقرير بعد ذلك.', '<b>The report is live:</b> every figure is computed from the sections when it opens, like the dashboard — no preparation needed. A figure you type stays as typed (bold); an empty cell = the computed figure (faded). Amounts <b>include VAT</b> (the actual cost), while the dashboard shows figures before taxes. When done, before sending to management, press «Approve & fix» so the report no longer changes.') :
+        L('<b>التقرير معتمد ومثبّت:</b> الأرقام محفوظة كما اعتُمدت ولن تتغير بتعديل بيانات الأقسام. «مقارنة بالمنظومة» يعرض الفروق إن وُجدت، و«إلغاء التثبيت» يعيده حيًّا.', '<b>The report is approved & fixed:</b> figures stay as approved and do not change with the sections. «Compare with the system» shows any difference; «Unfix» makes it live again.')) + '</div>' +
+'<div class="subtabs">' + tabs.map(function (t) { return '<a href="#" data-ot="' + t[0] + '" class="' + (t[0] === st.tab ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div><div id="oz"></div>';
     $('[data-ok]', z).onchange = function (e) { st.key = e.target.value; render(z); };
     $$('[data-ot]', z).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); st.tab = a.dataset.ot; render(z); }; });
     var b;
     if ((b = $('[data-fill]', z))) b.onclick = function () { autofill(z); };
+    if ((b = $('[data-lock]', z))) b.onclick = function () { lockMonth(z); };
+    if ((b = $('[data-unlock]', z))) b.onclick = function () { unlockMonth(z); };
     if ((b = $('[data-copy]', z))) b.onclick = function () { copyTexts(z); };
     $('[data-prev]', z).onclick = function () { App.openReport('gen', 'genOps', { key: st.key }); };
+    $('[data-pptx]', z).onclick = function () { pptx(this); };
     var oz = $('#oz', z);
     if (st.tab === 'spend') spendGrid(oz, z);
     else if (st.tab === 'kpi') kpiEditor(oz, z);
@@ -9200,27 +9534,46 @@ var OpsEditor = (function () {
   }
 
   function spendGrid(oz, z) {
-    var ctx = U.ctx(), S = U.S(), svcs = S.lists.rpt_services || [], rows = U.rows('rpt_spend').filter(function (r) { return r.period === st.key; });
-    var cell = function (s, l) { return rows.filter(function (r) { return r.service === s && r.location === l; })[0]; };
+    var ctx = U.ctx(), M = C.opsMonth(ctx, st.key), live = M.live, all = C.opsServices(ctx);
+    var stored = U.rows('rpt_spend').filter(function (r) { return r.period === st.key; });
+    var lv = live ? C.opsLive(ctx, st.key).spend : [];
+    var manSvc = {}; stored.forEach(function (r) { if (!r.source || r.source === 'manual') manSvc[r.service] = 1; });
+    var cell = function (s, l) { return stored.filter(function (r) { return r.service === s && r.location === l && (!live || !r.source || r.source === 'manual'); })[0]; };
+    var lval = function (s, l) { return C.sum(lv.filter(function (x) { return x.service === s && x.location === l; }), function (x) { return x.amount; }); };
+    var used = function (s) { return M.svc[s] || manSvc[s] || lv.some(function (x) { return x.service === s; }) || stored.some(function (r) { return r.service === s; }); };
+    var svcs = all.filter(used).concat(all.filter(function (s) { return !used(s); }));
     var can = U.sch('rpt_spend').canWrite;
-    oz.innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>الخدمة</th>' + LOCS.map(function (l) { return '<th class="n">' + l + '</th>'; }).join('') + '<th class="n">الإجمالي</th></tr></thead><tbody>' +
+    oz.innerHTML = '<div class="tbl-wrap"><table class="t ops-g"><thead><tr><th>الخدمة</th>' + LOCS.map(function (l) { return '<th class="n">' + l + '</th>'; }).join('') + '<th class="n">الإجمالي</th>' + (live ? '<th></th>' : '') + '</tr></thead><tbody>' +
       svcs.map(function (s) {
-        return '<tr><td><b>' + esc(s) + '</b></td>' + LOCS.map(function (l) { var r = cell(s, l); return '<td><input type="number" step="any" class="inp" style="min-width:95px;text-align:left' + (r && r.source === 'auto' ? ';background:#F2F8F6' : '') + '" data-s="' + esc(s) + '" data-l="' + l + '" value="' + (r ? r.amount : '') + '"' + (can ? '' : ' disabled') + ' title="' + (r ? (r.source === 'auto' ? 'من المنظومة' : 'يدوي') + (r.detail ? ' — ' + esc(r.detail) : '') : '') + '"></td>'; }).join('') +
-          '<td class="n" data-rt="' + esc(s) + '"></td></tr>';
-      }).join('') + '</tbody><tfoot><tr><td>الإجمالي</td>' + LOCS.map(function (l) { return '<td class="n" data-ct="' + l + '"></td>'; }).join('') + '<td class="n" data-gt></td></tr></tfoot></table></div>' +
-      '<div class="bar" style="margin-top:10px"><span class="hint" style="font-size:12px;color:var(--grey)">المبالغ شاملة الضريبة كما في التقرير. الخانة الخضراء = قيمة مسحوبة من المنظومة، وأي خانة تُعدَّل تصبح يدوية.</span><span class="grow"></span>' + (can ? '<button class="btn pri" data-sg>حفظ المصروف</button>' : '') + '</div>';
+        var hand = live && manSvc[s];
+        return '<tr' + (hand ? ' class="hand"' : '') + '><td><b>' + esc(s) + '</b>' + (hand ? ' <span class="pill warn" title="' + L('هذه الخدمة مكتوبة باليد ولا تتحدث من البيانات', 'Typed by hand — does not follow the data') + '">' + L('يدوي', 'manual') + '</span>' : '') + '</td>' + LOCS.map(function (l) {
+          var r = cell(s, l), ph = live && !hand ? lval(s, l) : 0;
+          return '<td><input type="number" step="any" class="inp' + (r ? ' man' : '') + '" style="min-width:95px;text-align:left" data-s="' + esc(s) + '" data-l="' + l + '" value="' + (r ? r.amount : '') + '"' + (ph ? ' placeholder="' + Math.round(ph) + '" data-ph="' + Math.round(ph) + '"' : '') + (can ? '' : ' disabled') + '></td>';
+        }).join('') + '<td class="n" data-rt="' + esc(s) + '"></td>' + (live ? '<td>' + (hand && can ? '<button type="button" class="btn sm" data-relive="' + esc(s) + '" title="' + L('إرجاع الخدمة للحساب التلقائي من البيانات', 'Back to the computed figures') + '">↺ ' + L('تلقائي', 'auto') + '</button>' : '') + '</td>' : '') + '</tr>';
+      }).join('') + '</tbody><tfoot><tr><td>الإجمالي</td>' + LOCS.map(function (l) { return '<td class="n" data-ct="' + l + '"></td>'; }).join('') + '<td class="n" data-gt></td>' + (live ? '<td></td>' : '') + '</tr></tfoot></table></div>' +
+      '<div class="bar" style="margin-top:10px"><span class="hint" style="font-size:12px;color:var(--grey)">' + (live ? L('الرقم الباهت = محسوب من البيانات الآن. اكتب رقمًا لتثبيته يدويًا لهذه الخدمة (تصبح الخدمة كلها يدوية)، و«↺ تلقائي» يعيدها للحساب.', 'Faded = computed from the data now. Type a figure to set the service by hand (the whole service becomes manual); «↺ auto» returns it.') : L('المبالغ المعتمدة شاملة الضريبة.', 'Approved amounts, VAT included.')) + '</span><span class="grow"></span>' + (can ? '<button class="btn pri" data-sg>حفظ المصروفات</button>' : '') + '</div>';
+    var v = function (i) { return i.value !== '' ? Number(i.value) : (i.dataset.ph ? Number(i.dataset.ph) : 0); };
     function tot() {
       var g = 0, ct = {};
-      svcs.forEach(function (s) { var t = 0; LOCS.forEach(function (l) { var v = Number($('[data-s="' + CSS.escape(s) + '"][data-l="' + l + '"]', oz).value || 0); t += v; ct[l] = (ct[l] || 0) + v; }); $('[data-rt="' + CSS.escape(s) + '"]', oz).textContent = t ? C.fmtInt(t) : ''; g += t; });
+      svcs.forEach(function (s) { var t = 0; LOCS.forEach(function (l) { var x = v($('[data-s="' + CSS.escape(s) + '"][data-l="' + l + '"]', oz)); t += x; ct[l] = (ct[l] || 0) + x; }); $('[data-rt="' + CSS.escape(s) + '"]', oz).textContent = t ? C.fmtInt(t) : ''; g += t; });
       LOCS.forEach(function (l) { $('[data-ct="' + l + '"]', oz).textContent = C.fmtInt(ct[l] || 0); }); $('[data-gt]', oz).textContent = C.fmtInt(g);
     }
     oz.addEventListener('input', tot); tot();
+    $$('[data-relive]', oz).forEach(function (bt) { bt.onclick = function () {
+      var s = bt.dataset.relive, rows = stored.filter(function (r) { return r.service === s && (!r.source || r.source === 'manual'); });
+      saveRows('rpt_spend', [], rows.map(function (r) { return { id: r.id, reason: 'رجوع للحساب التلقائي من البيانات' }; }), z);
+    }; });
     var b = $('[data-sg]', oz); if (b) b.onclick = function () {
       var saves = [], cancels = [];
-      $$('input[data-s]', oz).forEach(function (i) {
-        var r = cell(i.dataset.s, i.dataset.l), v = i.value === '' ? null : Number(i.value);
-        if (r && (v === null || v === 0)) cancels.push({ id: r.id, reason: 'أُزيل من محرر التقرير' });
-        else if (v !== null && v !== 0 && (!r || Number(r.amount) !== v)) saves.push(Object.assign(r ? { id: r.id, detail: r.detail } : {}, { period: st.key, service: i.dataset.s, location: i.dataset.l, amount: v, source: 'manual' }));
+      svcs.forEach(function (s) {
+        var ins = LOCS.map(function (l) { return $('[data-s="' + CSS.escape(s) + '"][data-l="' + l + '"]', oz); });
+        var typed = !live || manSvc[s] || ins.some(function (i) { return i.value !== '' && (!i.dataset.ph || Number(i.value) !== Number(i.dataset.ph)); });
+        if (!typed) return; // still live: nothing to store
+        ins.forEach(function (i) {
+          var r = cell(s, i.dataset.l) || stored.filter(function (x) { return x.service === s && x.location === i.dataset.l; })[0], val = live ? v(i) : (i.value === '' ? 0 : Number(i.value)); // one row per cell: an old computed row becomes the typed one
+          if (r && !val) cancels.push({ id: r.id, reason: 'أُزيل من محرر التقرير' });
+          else if (val && (!r || Number(r.amount) !== val || (r.source && r.source !== 'manual'))) saves.push(Object.assign(r ? { id: r.id, detail: r.detail } : {}, { period: st.key, service: s, location: i.dataset.l, amount: val, source: 'manual' }));
+        });
       });
       saveRows('rpt_spend', saves, cancels, z);
     };
@@ -9230,17 +9583,23 @@ var OpsEditor = (function () {
     var rows = U.rows('rpt_kpi').filter(function (r) { return r.period === st.key; });
     var keys = KPIS.slice(); rows.forEach(function (r) { if (!keys.some(function (k) { return k[0] === r.key; })) keys.push([r.key, r.key.indexOf('units:') === 0 ? 'وحدات في ' + r.key.slice(6) : r.key]); });
     var can = U.sch('rpt_kpi').canWrite;
-    var val = function (k) { var r = rows.filter(function (x) { return x.key === k; })[0]; return r ? r.value : ''; };
-    var src = function (k) { var r = rows.filter(function (x) { return x.key === k; })[0]; return r ? r.source : ''; };
-    oz.innerHTML = '<div class="fgrid">' + keys.map(function (k) { return '<div class="fld"><label>' + esc(k[1]) + '</label><input type="number" step="any" data-kk="' + esc(k[0]) + '" value="' + esc(val(k[0])) + '"' + (src(k[0]) === 'auto' ? ' style="background:#F2F8F6"' : '') + (can ? '' : ' disabled') + '><div class="hint">' + esc(k[0]) + '</div></div>'; }).join('') +
+    var ctxK = U.ctx(), liveK = !C.opsLocked(ctxK, st.key), lk = liveK ? C.opsLive(ctxK, st.key).kpis : [];
+    var lvv = function (k) { var x = lk.filter(function (q) { return q.key === k; })[0]; return x ? x.value : null; };
+    lk.forEach(function (x) { if (!keys.some(function (k) { return k[0] === x.key; })) keys.push([x.key, x.key.indexOf('units:') === 0 ? 'وحدات في ' + x.key.slice(6) : x.key]); });
+    var rowOf = function (k) { var a = rows.filter(function (x) { return x.key === k; }); return a.filter(function (x) { return !x.source || x.source === 'manual'; })[0] || (liveK && lvv(k) !== null ? null : a[0]); };
+    var val = function (k) { var r = rowOf(k); return r ? r.value : ''; };
+    var src = function (k) { var r = rowOf(k); return r ? (r.source || 'manual') : (liveK && lvv(k) !== null ? 'live' : ''); };
+    oz.innerHTML = '<div class="fgrid">' + keys.map(function (k) { return '<div class="fld"><label>' + esc(k[1]) + '</label><input type="number" step="any" data-kk="' + esc(k[0]) + '" value="' + esc(val(k[0])) + '"' + (src(k[0]) === 'live' ? ' placeholder="' + esc(lvv(k[0])) + '" data-ph="' + esc(lvv(k[0])) + '"' : '') + (src(k[0]) === 'auto' ? ' style="background:#F2F8F6"' : '') + (can ? '' : ' disabled') + '><div class="hint">' + esc(k[0]) + '</div></div>'; }).join('') +
       '<div class="fld"><label>مؤشر جديد (مثال: units:Stella)</label><input data-newk placeholder="المفتاح"><input type="number" step="any" data-newv placeholder="القيمة" style="margin-top:6px"></div></div>' +
       '<div class="bar" style="margin-top:10px"><span class="grow"></span>' + (can ? '<button class="btn pri" data-sk>حفظ المؤشرات</button>' : '') + '</div>';
     var b = $('[data-sk]', oz); if (b) b.onclick = function () {
       var saves = [], cancels = [];
       $$('[data-kk]', oz).forEach(function (i) {
-        var r = rows.filter(function (x) { return x.key === i.dataset.kk; })[0], v = i.value === '' ? null : Number(i.value);
+        var r = rowOf(i.dataset.kk), v = i.value === '' ? null : Number(i.value);
+        if (v !== null && i.dataset.ph && Number(i.dataset.ph) === v && !r) return; // same as computed: stays live
+        if (!r && v !== null) r = rows.filter(function (x) { return x.key === i.dataset.kk; })[0]; // one row per key: an old computed row becomes the typed one
         if (r && v === null) cancels.push({ id: r.id, reason: 'أُزيل من محرر التقرير' });
-        else if (v !== null && (!r || Number(r.value) !== v)) saves.push(Object.assign(r ? { id: r.id } : {}, { period: st.key, key: i.dataset.kk, value: v, source: 'manual' }));
+        else if (v !== null && (!r || Number(r.value) !== v || (r.source && r.source !== 'manual'))) saves.push(Object.assign(r ? { id: r.id } : {}, { period: st.key, key: i.dataset.kk, value: v, source: 'manual' }));
       });
       var nk = $('[data-newk]', oz).value.trim(), nv = $('[data-newv]', oz).value;
       if (nk && nv !== '') saves.push({ period: st.key, key: nk, value: Number(nv), source: 'manual' });
@@ -9311,6 +9670,51 @@ var OpsEditor = (function () {
     };
   }
 
+  /* approve & fix: the figures shown now are stored as the month's report and stop following the data */
+  function lockMonth(z) {
+    var ctx = U.ctx(), M = C.opsMonth(ctx, st.key), live = C.opsLive(ctx, st.key);
+    var stored = U.rows('rpt_spend').filter(function (r) { return r.period === st.key; }), sk = U.rows('rpt_kpi').filter(function (r) { return r.period === st.key; });
+    U.confirmBox(L('سيتم اعتماد أرقام ' + C.periodLabel(st.key) + ' وتثبيتها كما تظهر الآن (الإجمالي ' + C.fmtInt(M.total) + ' ج)، ولن تتغير بعد ذلك بتعديل بيانات الأقسام. يمكنك إلغاء التثبيت لاحقًا. متابعة؟', 'The figures of ' + C.periodLabel(st.key) + ' will be approved and fixed as shown now (total ' + C.fmtInt(M.total) + ' EGP) and will no longer follow the sections. You can unfix later. Continue?'), L('اعتماد وتثبيت', 'Approve & fix')).then(function (ok) {
+      if (!ok) return;
+      var saves = [], cancels = [], used = {};
+      M.lines.filter(function (l) { return l.source === 'live'; }).forEach(function (l) {
+        var r = stored.filter(function (x) { return x.service === l.service && x.location === l.location && x.source && x.source !== 'manual' && !used[x.id]; })[0];
+        if (r) used[r.id] = 1;
+        saves.push(Object.assign(r ? { id: r.id } : {}, { period: st.key, service: l.service, location: l.location, amount: l.amount, detail: l.detail || '', source: 'auto' }));
+      });
+      stored.forEach(function (x) { if (x.source && x.source !== 'manual' && !used[x.id]) cancels.push({ id: x.id, reason: 'استُبدل عند اعتماد التقرير' }); });
+      var ks = [];
+      live.kpis.forEach(function (k) {
+        var all = sk.filter(function (x) { return x.key === k.key; }); if (all.some(function (x) { return !x.source || x.source === 'manual'; })) return;
+        var r = all[0];
+        ks.push(Object.assign(r ? { id: r.id } : {}, { period: st.key, key: k.key, value: k.value, source: 'auto' }));
+      });
+      U.call('api_saveBatch', 'rpt_spend', saves, cancels).then(function (r1) {
+        if (!r1.ok) throw new Error(L('تعذّر حفظ المصروفات: ', 'Could not save the spending: ') + (r1.batchErrors || []).map(function (b) { return (b.errors || []).join('، '); }).join(' • '));
+        (r1.rows || []).concat(r1.cancelled || []).forEach(function (r) { U.upsert('rpt_spend', r); });
+        return U.call('api_saveBatch', 'rpt_kpi', ks, []);
+      }).then(function (r2) {
+        (r2.rows || []).forEach(function (r) { U.upsert('rpt_kpi', r); });
+        var lv = U.rows('rpt_text').filter(function (r) { return r.period === st.key && r.slot === '__live'; });
+        return (lv.length ? U.call('api_saveBatch', 'rpt_text', [], lv.map(function (r) { return { id: r.id, reason: 'اعتماد التقرير' }; })).then(function (x) { (x.cancelled || []).forEach(function (r) { U.upsert('rpt_text', r); }); }) : Promise.resolve())
+          .then(function () { return U.call('api_save', 'rpt_text', { period: st.key, slot: '__locked', text: C.fmtDate(U.S().today) + ' — ' + (U.S().user.name || '') }); });
+      }).then(function (r3) { if (r3.row) U.upsert('rpt_text', r3.row); U.rebuild(); U.toast(L('تم اعتماد التقرير وتثبيت أرقامه', 'Report approved and fixed'), 'ok'); render(z); })
+        .catch(function (e) { U.toast(U.errMsg(e), 1); });
+    });
+  }
+  function unlockMonth(z) {
+    var lk = U.rows('rpt_text').filter(function (r) { return r.period === st.key && r.slot === '__locked'; }), legacy = !lk.length;
+    U.confirmBox(L('إلغاء تثبيت ' + C.periodLabel(st.key) + '؟ يعود التقرير حيًّا يتحدث من البيانات (الأرقام المكتوبة باليد تبقى كما هي).', 'Unfix ' + C.periodLabel(st.key) + '? The report becomes live again (hand-typed figures stay).'), L('إلغاء التثبيت', 'Unfix')).then(function (ok) {
+      if (!ok) return;
+      saveRows('rpt_text', legacy ? [{ period: st.key, slot: '__live', text: C.fmtDate(U.S().today) }] : [], lk.map(function (r) { return { id: r.id, reason: 'إلغاء تثبيت التقرير' }; }), z);
+    });
+  }
+
+  function pptx(btn) {
+    btn.disabled = true; var t = btn.innerHTML; btn.innerHTML = L('جارٍ تجهيز الملف…', 'Preparing the file…');
+    OpsDeck.download(U.ctx(), st.key).then(function () { U.toast(L('تم تنزيل ملف PowerPoint — افتحه وعدّل ما تريد', 'PowerPoint downloaded — open it and edit as you like'), 'ok'); })
+      .catch(function (e) { U.toast(U.errMsg(e), 1); }).then(function () { btn.disabled = false; btn.innerHTML = t; });
+  }
   function copyTexts(z) {
     var prevKeys = C.uniq(U.rows('rpt_text').map(function (r) { return r.period; })).filter(function (k) { return k < st.key; }).sort();
     var from = prevKeys[prevKeys.length - 1];
@@ -11938,7 +12342,7 @@ var MealOrders = (function () {
     var head = (extra ? 'طلب إضافي — ' : '') + 'طلب وجبات SAFfly — يوم ' + C.dayNameAr(date) + ' ' + dmy(date);
     return head + '\n\n' + lines.filter(function (l) { return C.num(l.qty) > 0; }).map(function (l) { return l.name + ': ' + C.num(l.qty); }).join('\n') + '\n\n' + (extra ? 'إجمالي الطلب الإضافي: ' : 'إجمالي الوجبات: ') + tot;
   }
-  function wa(text) { var u = 'https://wa.me/?text=' + encodeURIComponent(text); var w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; }
+  function wa(text) { var u = 'https://wa.me/?text=' + encodeURIComponent(text); var w = window.open(u, '_blank'); if (w) { try { w.opener = null; } catch (e) { } } else location.href = u; }
 
   function render(z) {
     var S = U.S(), ctx = U.ctx(), locs = U.refSorted('meal_locations');
@@ -11953,7 +12357,7 @@ var MealOrders = (function () {
     var hot = C.sum(lines.filter(function (l) { return l.hot; }), function (l) { return l.qty; }), snack = C.sum(lines.filter(function (l) { return !l.hot; }), function (l) { return l.qty; });
     var pH = T.hot ? C.mealPrice(ctx, T.hot.id, st.date) : 0, pS = T.snack ? C.mealPrice(ctx, T.snack.id, st.date) : 0;
     var M = function (x) { return C.fmtMoney(x); };
-    var dayTitle = esc(C.dayNameAr(st.date)) + ' <bdi dir="ltr">' + C.fmtDate(st.date) + '</bdi>';
+    var dayTitle = esc(L(C.dayNameAr(st.date), C.dayName(st.date))) + ' <bdi dir="ltr">' + C.fmtDate(st.date) + '</bdi>';
     var rel = st.date === S.today ? L('اليوم', 'Today') : st.date === C.addDays(S.today, 1) ? L('غدًا', 'Tomorrow') : st.date === C.addDays(S.today, -1) ? L('أمس', 'Yesterday') : '';
 
     var h = '<div class="mo">' +
@@ -11981,8 +12385,8 @@ var MealOrders = (function () {
       }).join('') + '</div>' +
       '<div class="mo-tot"><div><span>' + L('ساخنة', 'Hot') + '</span><b data-moh>' + hot + '</b></div><div><span>' + L('خفيفة', 'Light') + '</span><b data-mos>' + snack + '</b></div><div class="all"><span>' + (isExtra ? L('إجمالي الطلب الإضافي', 'Extra order total') : L('إجمالي الوجبات', 'Total meals')) + '</span><b data-mot>' + (hot + snack) + '</b></div><div><span>' + L('التكلفة', 'Cost') + '</span><b data-moc>' + M(hot * pH + snack * pS) + '</b></div></div>' +
       '<div class="fld" style="margin:10px 0 0"><label>' + L('ملاحظات (لا تُرسل)', 'Notes (not sent)') + '</label><input class="inp" data-monotes value="' + esc(st.notes) + '"></div>' +
-      '<div class="mo-prev"><div class="mo-pl">' + L('معاينة الرسالة', 'Message preview') + '</div><pre dir="rtl" data-moprev>' + esc(message(st.date, lines, isExtra)) + '</pre></div>' +
-      (can ? '<div class="bar mo-act"><button type="button" class="btn" data-mosave>' + L('حفظ الطلب', 'Save order') + '</button><button type="button" class="btn pri wa" data-mosavewa>' + WA_IC + L('حفظ وإرسال واتساب', 'Save & send on WhatsApp') + '</button><button type="button" class="btn ghost" data-mocopy>' + L('نسخ النص', 'Copy text') + '</button></div>' : '') + '</div>';
+      '<div class="mo-prev"><div class="mo-pl">' + L('معاينة الرسالة', 'Message preview') + '</div><pre dir="rtl" class="no-tr" data-moprev>' + esc(message(st.date, lines, isExtra)) + '</pre></div>' +
+      (can ? '<div class="bar mo-act"><button type="button" class="btn" data-mosave>' + L('حفظ الطلب', 'Save order') + '</button><button type="button" class="btn pri wa" data-mosavewa>' + WA_IC + L('حفظ وإرسال واتساب', 'Save & send on WhatsApp') + '</button><button type="button" class="btn" data-mocopy>' + L('نسخ النص', 'Copy text') + '</button></div>' : '') + '</div>';
 
     // recent orders
     var recent = U.rows('meal_orders').filter(function (o) { return o.status !== 'Cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : (a.created_at < b.created_at ? 1 : -1); }).slice(0, 8);
@@ -12791,21 +13195,24 @@ var Approvals = (function () {
 
 /* ============================================================
    SAFfly Admin — bus route planner (Staff buses ← Route planner)
-   From the chalets' map locations and who lives where, it plans the pick-up order:
-   pick the start and the end (e.g. the plant), tick the chalets, choose the buses —
-   it splits the riders over the buses by seat count (nearby chalets together),
-   orders each bus's stops for the shortest drive, draws it on the map and opens it in Google Maps.
-   Distances are straight-line × 1.3 (an estimate of the road), not a navigation route.
+   Start and end anywhere (the plant or any chalet), pick the buses, then pick
+   the riders by chalet or by name. It splits riders over the buses by seats
+   (nearby chalets together), orders the stops, and draws each run on the real
+   road over satellite imagery (OSRM, no key). Stops can be moved up/down.
+   Each run goes to the driver on WhatsApp: stops, residents, map links and the
+   full route in Google Maps. The plant location is set by a click, a drag,
+   or by pasting a Google Maps link.
    ============================================================ */
 var Routes = (function () {
   'use strict';
   var C = Calc, esc = U.esc, $ = U.$, $$ = U.$$;
   function L(a, e) { return I18N.get() === 'en' ? e : a; }
   var ROAD = 1.3, COLORS = ['#1D4ED8', '#DC2626', '#059669', '#D97706', '#7C3AED', '#0891B2'];
-  var st = { start: 'first', end: 'site', pick: null, buses: null, cap: {}, plan: null };
-  var map = null, layer = null;
+  var OSRM = 'https://router.project-osrm.org/route/v1/driving/';
+  var st = { start: 'first', end: 'site', pick: null, people: {}, by: 'unit', q: '', buses: null, cap: {}, plan: null, base: 'sat', siteEdit: false };
+  var map = null, layer = null, siteMk = null;
 
-  function km(a, b) { // haversine
+  function km(a, b) { // haversine × road factor
     var R = 6371, t = Math.PI / 180, dLa = (b.lat - a.lat) * t, dLo = (b.lng - a.lng) * t;
     var h = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(a.lat * t) * Math.cos(b.lat * t) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
     return 2 * R * Math.asin(Math.sqrt(h)) * ROAD;
@@ -12834,129 +13241,193 @@ var Routes = (function () {
     sorted.forEach(function (s) { while (gi < caps.length - 1 && used + s.pax > caps[gi]) { gi++; used = 0; } groups[gi].push(s); used += s.pax; });
     return groups;
   }
+
+  /* ---------- data ---------- */
   function residents(unitId) {
     var today = U.S().today;
     return U.rows('acc_housing').filter(function (h) { return h.status !== 'Cancelled' && h.unit_id === unitId && (!h.move_in || h.move_in <= today) && (!h.move_out || h.move_out >= today); })
-      .map(function (h) { var p = U.ctx().byId('acc_people', h.person_id); return p ? p.display_name : ''; }).filter(Boolean);
+      .map(function (h) { var p = U.ctx().byId('acc_people', h.person_id); return p ? { id: p.id, name: p.display_name || p.name_en || p.name_ar || '' } : null; }).filter(function (x) { return x && x.name; });
   }
   function units() {
     return U.rows('acc_units').filter(function (u) { return u.status !== 'Cancelled' && u.unit_status !== 'مغلقة' && u.unit_status !== 'Closed'; }).map(function (u) {
-      var r = residents(u.id); return { id: u.id, name: u.name, lat: +u.lat, lng: +u.lng, has: u.lat !== '' && u.lat != null && !isNaN(+u.lat) && +u.lat !== 0, people: r, pax: r.length, area: u.location || '' };
+      var r = residents(u.id); return { id: u.id, name: u.name, lat: +u.lat, lng: +u.lng, has: u.lat !== '' && u.lat != null && !isNaN(+u.lat) && +u.lat !== 0, residents: r, people: r.map(function (x) { return x.name; }), pax: r.length, area: u.location || '' };
     });
   }
   function sitePoint() { var v = String(U.ctx().set('site_point', '') || '').split(/[,\s]+/).map(Number); return v.length >= 2 && !isNaN(v[0]) && !isNaN(v[1]) && v[0] ? { lat: v[0], lng: v[1], name: L('المصنع', 'Plant'), id: 'site' } : null; }
   function buses() { return U.rows('bus_buses').filter(function (b) { return b.status !== 'Cancelled' && !b.ended_on; }).sort(function (a, b) { return (+a.sort || 0) - (+b.sort || 0); }); }
+  function driverOf(bus) { var t = C.effective(U.rows('bus_terms').filter(function (x) { return x.bus_id === bus.id; }), U.S().today); return t ? (t.driver || '') : ''; }
+  function f6(p) { return p.lat.toFixed(6) + ',' + p.lng.toFixed(6); }
   function gmaps(pts) {
     if (pts.length < 2) return '';
-    var f = function (p) { return p.lat.toFixed(6) + ',' + p.lng.toFixed(6); };
-    return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + f(pts[0]) + '&destination=' + f(pts[pts.length - 1]) + (pts.length > 2 ? '&waypoints=' + pts.slice(1, -1).map(f).join('%7C') : '');
+    return 'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=' + f6(pts[0]) + '&destination=' + f6(pts[pts.length - 1]) + (pts.length > 2 ? '&waypoints=' + pts.slice(1, -1).map(f6).join('%7C') : '');
+  }
+  function pin(p) { return 'https://maps.google.com/?q=' + f6(p); }
+  function parseLatLng(s) {
+    s = String(s || '').trim();
+    var re = [/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/, /@(-?\d+\.\d+),(-?\d+\.\d+)/, /[?&](?:q|query|ll|center|destination)=(-?\d+\.\d+)(?:,|%2C)\s*(-?\d+\.\d+)/, /^(-?\d{1,2}\.\d+)\s*[, ]\s*(-?\d{1,3}\.\d+)$/];
+    for (var i = 0; i < re.length; i++) { var m = re[i].exec(s); if (m) return { lat: +m[1], lng: +m[2] }; }
+    return null;
   }
 
+  /* ---------- screen ---------- */
   function render(z) {
     var U0 = units(), withPos = U0.filter(function (u) { return u.has; }), noPos = U0.filter(function (u) { return !u.has && u.pax; }), site = sitePoint(), B = buses();
     if (!st.pick) { st.pick = {}; withPos.forEach(function (u) { if (u.pax) st.pick[u.id] = 1; }); }
     if (!st.buses) { st.buses = {}; if (B[0]) st.buses[B[0].id] = 1; }
-    var pts = withPos.map(function (u) { return { v: u.id, l: u.name + (u.pax ? ' (' + u.pax + ')' : '') }; });
-    var opt = function (v, sel) { return [{ v: 'site', l: L('المصنع', 'Plant') + (site ? '' : L(' — غير محدد', ' — not set')) }, { v: 'first', l: L('أبعد شاليه (تلقائي)', 'Farthest chalet (auto)') }].concat(pts).map(function (o) { return '<option value="' + esc(o.v) + '"' + (o.v === sel ? ' selected' : '') + '>' + esc(o.l) + '</option>'; }).join(''); };
-    var pax = withPos.filter(function (u) { return st.pick[u.id]; }).reduce(function (a, u) { return a + u.pax; }, 0);
+    var opt = function (sel) { return [{ v: 'site', l: '🏭 ' + L('المصنع', 'Plant') + (site ? '' : L(' — غير محدد', ' — not set')) }, { v: 'first', l: L('أبعد شاليه (تلقائي)', 'Farthest chalet (auto)') }].concat(withPos.map(function (u) { return { v: u.id, l: u.name + (u.pax ? ' (' + u.pax + ')' : '') }; })).map(function (o) { return '<option value="' + o.v + '"' + (o.v === sel ? ' selected' : '') + '>' + esc(o.l) + '</option>'; }).join(''); };
+    var stops = stopsOf(withPos), pax = stops.reduce(function (a, s) { return a + s.pax; }, 0);
     var seats = B.filter(function (b) { return st.buses[b.id]; }).reduce(function (a, b) { return a + (+st.cap[b.id] || +b.capacity || 14); }, 0);
+    var q = st.q.trim().toLowerCase();
     z.innerHTML = '<div class="rt">' +
-      '<div class="infobox"><div>' + L('خطّط مسار الباص من أماكن الشاليهات: حدّد البداية والنهاية، والشاليهات، والباصات — يوزّع الركاب على الباصات حسب عدد المقاعد (الشاليهات المتجاورة معًا)، ويرتّب المحطات لأقصر مسار، ويفتحه في Google Maps للسائق. المسافات تقديرية (خط مستقيم × 1.3).', 'Plan the bus run from the chalet locations: choose start and end, the chalets and the buses — riders are split over the buses by seats (neighbours together), stops are ordered for the shortest drive, and the route opens in Google Maps for the driver. Distances are estimates (straight line × 1.3).') + '</div></div>' +
       '<div class="rt-grid"><div class="card rt-side">' +
-      '<div class="fld"><label>' + L('البداية', 'Start') + '</label><select class="inp" data-rs>' + opt(null, st.start) + '</select></div>' +
-      '<div class="fld"><label>' + L('النهاية', 'End') + '</label><select class="inp" data-re>' + opt(null, st.end) + '</select></div>' +
-      (site ? '' : '<div class="warnbox">' + L('حدّد موقع المصنع: اضغط «تحديد موقع المصنع» ثم اضغط مكانه على الخريطة.', 'Set the plant location: press «Set plant location», then click it on the map.') + '</div>') +
-      '<button class="btn sm" data-rsite>📍 ' + L('تحديد موقع المصنع على الخريطة', 'Set plant location on the map') + '</button>' +
+      '<div class="rt-se"><div class="fld"><label>' + L('البداية', 'Start') + '</label><select class="inp" data-rs>' + opt(st.start) + '</select></div><button type="button" class="btn sm rt-swap" data-rswap title="' + L('تبديل البداية والنهاية', 'Swap start and end') + '">⇅</button><div class="fld"><label>' + L('النهاية', 'End') + '</label><select class="inp" data-re>' + opt(st.end) + '</select></div></div>' +
+      '<div class="rt-plant' + (site ? '' : ' off') + '"><span>🏭 ' + (site ? L('موقع المصنع محدد', 'Plant location set') + ' <small dir="ltr">' + site.lat.toFixed(4) + ', ' + site.lng.toFixed(4) + '</small>' : L('موقع المصنع غير محدد', 'Plant location not set')) + '</span><button type="button" class="btn sm" data-rsite>' + (st.siteEdit ? L('إغلاق', 'Close') : L('تغيير', 'Change')) + '</button></div>' +
+      (st.siteEdit ? '<div class="rt-sitebox"><div class="hint">' + L('اضغط مكان المصنع على الخريطة، أو اسحب علامة 🏭، أو الصق رابط خرائط جوجل أو الإحداثيات:', 'Click the plant on the map, drag the 🏭 marker, or paste a Google Maps link or coordinates:') + '</div><div class="rt-sb"><input class="inp" data-rslink dir="ltr" placeholder="https://maps.app.goo.gl/…  أو  29.6205, 32.3480"><button type="button" class="btn sm pri" data-rslsave>' + L('حفظ', 'Save') + '</button></div></div>' : '') +
       '<h4>' + L('الباصات', 'Buses') + ' <small>' + pax + L(' راكب · ', ' riders · ') + seats + L(' مقعد', ' seats') + '</small></h4>' +
-      (B.length ? B.map(function (b) { return '<label class="rt-bus"><input type="checkbox" data-rb="' + b.id + '"' + (st.buses[b.id] ? ' checked' : '') + '><span>' + esc(b.name) + '</span><input type="number" min="1" class="inp" data-rc="' + b.id + '" value="' + esc(st.cap[b.id] || b.capacity || 14) + '" title="' + L('عدد المقاعد', 'Seats') + '"></label>'; }).join('') : '<div class="hint">' + L('لا توجد باصات مسجلة.', 'No buses yet.') + '</div>') +
+      (B.length ? B.map(function (b) { var d = driverOf(b); return '<label class="rt-bus"><input type="checkbox" data-rb="' + b.id + '"' + (st.buses[b.id] ? ' checked' : '') + '><span>' + esc(b.name) + (d ? '<small>' + esc(d) + '</small>' : '') + '</span><input type="number" min="1" class="inp" data-rc="' + b.id + '" value="' + esc(st.cap[b.id] || b.capacity || 14) + '" title="' + L('عدد المقاعد', 'Seats') + '"></label>'; }).join('') : '<div class="hint">' + L('لا توجد باصات مسجلة.', 'No buses yet.') + '</div>') +
       (pax > seats ? '<div class="warnbox">' + L('عدد الركاب أكبر من المقاعد — أضف باصًا.', 'More riders than seats — add a bus.') + '</div>' : '') +
-      '<h4>' + L('الشاليهات', 'Chalets') + ' <a href="#" data-rall>' + L('الكل', 'All') + '</a> · <a href="#" data-rnone>' + L('لا شيء', 'None') + '</a></h4><div class="rt-units">' +
-      withPos.map(function (u) { return '<label class="rt-u"><input type="checkbox" data-ru="' + u.id + '"' + (st.pick[u.id] ? ' checked' : '') + '><span><b>' + esc(u.name) + '</b><small>' + (u.pax ? esc(u.people.join('، ')) : L('لا يوجد سكان', 'No residents')) + '</small></span><i>' + u.pax + '</i></label>'; }).join('') + '</div>' +
+      '<h4>' + L('الركاب', 'Riders') + '<span class="grow"></span><span class="seg sm"><button type="button" data-rby="unit" class="' + (st.by === 'unit' ? 'on' : '') + '">' + L('بالشاليه', 'By chalet') + '</button><button type="button" data-rby="person" class="' + (st.by === 'person' ? 'on' : '') + '">' + L('بالاسم', 'By name') + '</button></span></h4>' +
+      (st.by === 'person' ? '<input class="inp" data-rq placeholder="' + L('بحث باسم الموظف أو الشاليه…', 'Search by name or chalet…') + '" value="' + esc(st.q) + '">' : '<div class="rt-ln"><a href="#" data-rall>' + L('الكل', 'All') + '</a> · <a href="#" data-rnone>' + L('لا شيء', 'None') + '</a></div>') +
+      '<div class="rt-units">' + (st.by === 'unit' ? withPos.map(function (u) { return '<label class="rt-u"><input type="checkbox" data-ru="' + u.id + '"' + (st.pick[u.id] ? ' checked' : '') + '><span><b>' + esc(u.name) + '</b><small>' + (u.pax ? esc(u.people.join('، ')) : L('لا يوجد سكان', 'No residents')) + '</small></span><i>' + u.pax + '</i></label>'; }).join('') :
+        withPos.filter(function (u) { return u.pax; }).map(function (u) {
+          var rs = u.residents.filter(function (r) { return !q || r.name.toLowerCase().indexOf(q) >= 0 || u.name.toLowerCase().indexOf(q) >= 0; }); if (!rs.length) return '';
+          return '<div class="rt-pg"><div class="rt-pgh">' + esc(u.name) + '</div>' + rs.map(function (r) { return '<label class="rt-p"><input type="checkbox" data-rp="' + r.id + '"' + (st.people[r.id] ? ' checked' : '') + '><span>' + esc(r.name) + '</span></label>'; }).join('') + '</div>';
+        }).join('')) + '</div>' +
       (noPos.length ? '<div class="warnbox">' + L('شاليهات بها سكان بدون موقع على الخريطة: ', 'Chalets with residents but no map location: ') + noPos.map(function (u) { return esc(u.name); }).join('، ') + L(' — أضف رابط Google Maps من ملف الوحدة.', ' — add the Google Maps link in the unit file.') + '</div>' : '') +
       '<button class="btn pri" data-rgo style="width:100%;margin-top:10px">' + L('خطّط المسار', 'Plan the route') + '</button></div>' +
-      '<div class="rt-main"><div class="card rt-map"><div id="rt-map"></div></div><div data-rout></div></div></div></div>';
+      '<div class="rt-main"><div class="card rt-map"><div id="rt-map"></div><div class="rt-base"><button type="button" data-rbase="sat" class="' + (st.base === 'sat' ? 'on' : '') + '">' + L('قمر صناعي', 'Satellite') + '</button><button type="button" data-rbase="map" class="' + (st.base === 'map' ? 'on' : '') + '">' + L('خريطة', 'Map') + '</button></div></div><div data-rout></div></div></div></div>';
     drawMap(z, withPos, site);
+    var redo = function () { render(z); };
     $('[data-rs]', z).onchange = function () { st.start = this.value; };
     $('[data-re]', z).onchange = function () { st.end = this.value; };
-    $$('[data-ru]', z).forEach(function (c) { c.onchange = function () { if (c.checked) st.pick[c.dataset.ru] = 1; else delete st.pick[c.dataset.ru]; render(z); }; });
-    $$('[data-rb]', z).forEach(function (c) { c.onchange = function () { if (c.checked) st.buses[c.dataset.rb] = 1; else delete st.buses[c.dataset.rb]; render(z); }; });
-    $$('[data-rc]', z).forEach(function (c) { c.onchange = function () { st.cap[c.dataset.rc] = Math.max(1, parseInt(c.value, 10) || 1); render(z); }; });
-    $('[data-rall]', z).onclick = function (e) { e.preventDefault(); withPos.forEach(function (u) { st.pick[u.id] = 1; }); render(z); };
-    $('[data-rnone]', z).onclick = function (e) { e.preventDefault(); st.pick = {}; render(z); };
-    $('[data-rsite]', z).onclick = function () {
-      U.toast(L('اضغط على مكان المصنع في الخريطة', 'Click the plant on the map'));
-      map.once('click', function (e) {
-        var v = e.latlng.lat.toFixed(6) + ', ' + e.latlng.lng.toFixed(6);
-        U.call('api_saveSettings', { site_point: v }).then(function (res) { U.S().settings = res.settings; U.rebuild(); U.toast(L('تم حفظ موقع المصنع ✓', 'Plant location saved ✓')); render(z); }).catch(function (er) { U.toast(U.errMsg(er), 1); });
-      });
+    $('[data-rswap]', z).onclick = function () { var a = st.start; st.start = st.end === 'first' ? 'site' : st.end; st.end = a === 'first' ? 'site' : a; redo(); };
+    $$('[data-ru]', z).forEach(function (c) { c.onchange = function () { if (c.checked) st.pick[c.dataset.ru] = 1; else delete st.pick[c.dataset.ru]; redo(); }; });
+    $$('[data-rp]', z).forEach(function (c) { c.onchange = function () { if (c.checked) st.people[c.dataset.rp] = 1; else delete st.people[c.dataset.rp]; var h = $('h4 small', z); if (h) { var s2 = stopsOf(withPos); h.textContent = s2.reduce(function (a, s) { return a + s.pax; }, 0) + L(' راكب · ', ' riders · ') + seats + L(' مقعد', ' seats'); } }; });
+    $$('[data-rby]', z).forEach(function (b) { b.onclick = function () { st.by = b.dataset.rby; redo(); }; });
+    var rq = $('[data-rq]', z); if (rq) rq.oninput = function () { st.q = rq.value; var pos = rq.selectionStart; redo(); var n = $('[data-rq]', z); n.focus(); n.setSelectionRange(pos, pos); };
+    $$('[data-rb]', z).forEach(function (c) { c.onchange = function () { if (c.checked) st.buses[c.dataset.rb] = 1; else delete st.buses[c.dataset.rb]; redo(); }; });
+    $$('[data-rc]', z).forEach(function (c) { c.onchange = function () { st.cap[c.dataset.rc] = Math.max(1, parseInt(c.value, 10) || 1); redo(); }; });
+    var ra = $('[data-rall]', z); if (ra) ra.onclick = function (e) { e.preventDefault(); withPos.forEach(function (u) { st.pick[u.id] = 1; }); redo(); };
+    var rn = $('[data-rnone]', z); if (rn) rn.onclick = function (e) { e.preventDefault(); st.pick = {}; redo(); };
+    $$('[data-rbase]', z).forEach(function (b) { b.onclick = function () { st.base = b.dataset.rbase; redo(); }; });
+    $('[data-rsite]', z).onclick = function () { st.siteEdit = !st.siteEdit; redo(); if (st.siteEdit) U.toast(L('اضغط مكان المصنع على الخريطة أو اسحب العلامة', 'Click the plant on the map or drag the marker'), 'info'); };
+    var sl = $('[data-rslsave]', z); if (sl) sl.onclick = function () {
+      var v = $('[data-rslink]', z).value.trim(), p = parseLatLng(v);
+      if (p) { saveSite(p, z); return; }
+      if (!/^https?:\/\//.test(v)) { U.toast(L('الصق رابط خرائط جوجل أو إحداثيات مثل 29.6205, 32.3480', 'Paste a Google Maps link or coordinates like 29.6205, 32.3480'), 1); return; }
+      U.call('api_resolveMapLink', v).then(function (x) { if (x && x.lat) saveSite(x, z); else U.toast(L('لم أتمكن من قراءة الموقع من الرابط', 'Could not read a location from the link'), 1); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
     };
     $('[data-rgo]', z).onclick = function () { plan(z, withPos, site, B); };
     if (st.plan) show(z, st.plan);
+  }
+  function stopsOf(withPos) {
+    if (st.by === 'person') return withPos.map(function (u) { var rs = u.residents.filter(function (r) { return st.people[r.id]; }); return rs.length ? Object.assign({}, u, { pax: rs.length, people: rs.map(function (r) { return r.name; }) }) : null; }).filter(Boolean);
+    return withPos.filter(function (u) { return st.pick[u.id] && u.pax; });
+  }
+  function saveSite(p, z) {
+    var v = p.lat.toFixed(6) + ', ' + p.lng.toFixed(6);
+    U.call('api_saveSettings', { site_point: v }).then(function (res) { U.S().settings = res.settings; U.rebuild(); st.siteEdit = false; U.toast(L('تم حفظ موقع المصنع', 'Plant location saved'), 'ok'); render(z); }).catch(function (er) { U.toast(U.errMsg(er), 1); });
   }
   function drawMap(z, withPos, site) {
     if (map) { try { map.remove(); } catch (e) { } map = null; }
     var el = $('#rt-map', z); if (!el || !window.LF) return;
     map = window.LF.map(el, { zoomControl: true, attributionControl: true }).setView([29.67, 32.345], 14);
-    Homes.tiles(map, 'map');
+    Homes.tiles(map, st.base === 'sat' ? 'sat' : 'map');
+    if (st.base === 'sat') window.LF.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, opacity: .9 }).addTo(map);
     var b = [];
     withPos.forEach(function (u) {
-      var on = !!st.pick[u.id];
+      var on = st.by === 'person' ? u.residents.some(function (r) { return st.people[r.id]; }) : !!st.pick[u.id];
       window.LF.marker([u.lat, u.lng], { icon: window.LF.divIcon({ className: 'rt-pin-w', html: '<div class="rt-pin' + (on ? ' on' : '') + '"><b>' + esc(u.name.replace(/^(Chalet|Villa)\s*/i, '')) + '</b><i>' + u.pax + '</i></div>', iconSize: null }) })
         .addTo(map).bindPopup('<b>' + esc(u.name) + '</b><br>' + (u.people.length ? esc(u.people.join('، ')) : L('لا يوجد سكان', 'No residents')));
       b.push([u.lat, u.lng]);
     });
-    if (site) { window.LF.marker([site.lat, site.lng], { icon: window.LF.divIcon({ className: 'rt-pin-w', html: '<div class="rt-pin site"><b>🏭 ' + L('المصنع', 'Plant') + '</b></div>', iconSize: null }) }).addTo(map); b.push([site.lat, site.lng]); }
+    if (site) {
+      siteMk = window.LF.marker([site.lat, site.lng], { draggable: !!st.siteEdit, icon: window.LF.divIcon({ className: 'rt-pin-w', html: '<div class="rt-pin site"><b>🏭 ' + L('المصنع', 'Plant') + '</b></div>', iconSize: null }) }).addTo(map);
+      siteMk.on('dragend', function () { var ll = siteMk.getLatLng(); saveSite({ lat: ll.lat, lng: ll.lng }, z); });
+      b.push([site.lat, site.lng]);
+    }
+    if (st.siteEdit) map.once('click', function (e) { saveSite({ lat: e.latlng.lat, lng: e.latlng.lng }, z); });
     if (b.length) map.fitBounds(b, { padding: [40, 40], maxZoom: 16 });
     layer = window.LF.layerGroup().addTo(map);
     setTimeout(function () { try { map.invalidateSize(); } catch (e) { } }, 60);
   }
   function plan(z, withPos, site, B) {
-    var stops = withPos.filter(function (u) { return st.pick[u.id] && u.pax; });
-    if (!stops.length) { U.toast(L('حدّد شاليهًا به سكان على الأقل', 'Tick at least one chalet with residents'), 1); return; }
+    var stops = stopsOf(withPos);
+    if (!stops.length) { U.toast(st.by === 'person' ? L('اختر موظفًا واحدًا على الأقل', 'Pick at least one person') : L('حدّد شاليهًا به سكان على الأقل', 'Tick at least one chalet with residents'), 1); return; }
     var pickB = B.filter(function (b) { return st.buses[b.id]; }); if (!pickB.length) { U.toast(L('اختر باصًا واحدًا على الأقل', 'Choose at least one bus'), 1); return; }
     var pt = function (v) { if (v === 'site') return site; var u = withPos.filter(function (x) { return x.id === v; })[0]; return u ? { lat: u.lat, lng: u.lng, name: u.name, id: u.id } : null; };
-    var end = pt(st.end), start = st.start === 'first' ? null : pt(st.start);
     if ((st.end === 'site' || st.start === 'site') && !site) { U.toast(L('حدّد موقع المصنع أولًا', 'Set the plant location first'), 1); return; }
+    var end = pt(st.end), start = st.start === 'first' ? null : pt(st.start);
     var ref = end || start || stops[0];
     var caps = pickB.map(function (b) { return +st.cap[b.id] || +b.capacity || 14; });
     var groups = split(ref, stops, caps), runs = [];
     groups.forEach(function (g, i) {
       if (!g.length) return;
       var s0 = start;
-      if (!s0) { // farthest chalet from the end starts the run
-        var far = g.slice().sort(function (a, b) { return km(b, end || ref) - km(a, end || ref); })[0]; s0 = far;
-      }
+      if (!s0) { var far = g.slice().sort(function (a, b) { return km(b, end || ref) - km(a, end || ref); })[0]; s0 = far; }
       var inG = g.filter(function (x) { return x.id === s0.id; })[0];
       var rest = g.filter(function (x) { return x.id !== s0.id; }), seq = order(s0, rest, end);
-      var path = [s0].concat(seq, end ? [end] : []), stopsOnly = (inG ? [inG] : []).concat(seq);
+      var stopsOnly = (inG ? [inG] : []).concat(seq);
       if (end) stopsOnly = stopsOnly.filter(function (x) { return x.id !== end.id; });
-      runs.push({ bus: pickB[i], cap: caps[i], stops: stopsOnly, path: path, pax: g.reduce(function (a, x) { return a + x.pax; }, 0), km: pathKm(path), start: s0, end: end, color: COLORS[i % COLORS.length] });
+      var r = { bus: pickB[i], cap: caps[i], stops: stopsOnly, pax: g.reduce(function (a, x) { return a + x.pax; }, 0), start: inG ? null : s0, end: end, color: COLORS[i % COLORS.length] };
+      repath(r); runs.push(r);
     });
-    st.plan = runs; show(z, runs);
+    st.plan = runs; show(z, runs); roads(z, runs);
+  }
+  function repath(r) { r.path = (r.start ? [r.start] : []).concat(r.stops, r.end ? [r.end] : []); r.km = pathKm(r.path); r.geo = null; r.road = null; }
+  /* the real road: one OSRM request per run (no key); if it fails the straight line stays, with a note */
+  function roads(z, runs) {
+    runs.forEach(function (r) {
+      if (r.path.length < 2 || r.geo) return;
+      var url = OSRM + r.path.map(function (p) { return p.lng.toFixed(6) + ',' + p.lat.toFixed(6); }).join(';') + '?overview=full&geometries=geojson';
+      fetch(url).then(function (x) { return x.json(); }).then(function (j) {
+        var rt = j && j.routes && j.routes[0]; if (!rt) throw new Error('no route');
+        r.geo = rt.geometry.coordinates.map(function (c) { return [c[1], c[0]]; }); r.road = { km: rt.distance / 1000, min: rt.duration / 60 };
+        if (st.plan === runs) show(z, runs);
+      }).catch(function () { r.road = { failed: true }; if (st.plan === runs) show(z, runs); });
+    });
+  }
+  function message(r) {
+    var S = U.S(), d = S.today, dmy = d.slice(8, 10) + '/' + d.slice(5, 7) + '/' + d.slice(0, 4), drv = r.bus ? driverOf(r.bus) : '';
+    var lines = ['🚌 خط سير ' + (r.bus ? r.bus.name : 'الباص') + ' — يوم ' + C.dayNameAr(d) + ' ' + dmy];
+    if (drv) lines.push('السائق: ' + drv);
+    lines.push('عدد الركاب: ' + r.pax + (r.road && r.road.km ? ' · المسافة ≈ ' + r.road.km.toFixed(1) + ' كم · الوقت ≈ ' + Math.round(r.road.min) + ' دقيقة' : ''));
+    if (r.start) lines.push('الانطلاق: ' + r.start.name + ' — ' + pin(r.start));
+    lines.push('');
+    r.stops.forEach(function (s, i) { lines.push((i + 1) + ') ' + s.name + (s.people && s.people.length ? ' — ' + s.people.join('، ') : '')); lines.push('📍 ' + pin(s)); });
+    if (r.end) { lines.push(''); lines.push('🏁 ' + r.end.name + ' — ' + pin(r.end)); }
+    lines.push(''); lines.push('🗺 المسار كاملًا على خرائط جوجل:'); lines.push(gmaps(r.path));
+    return lines.join('\n');
   }
   function show(z, runs) {
     if (layer) { layer.clearLayers(); runs.forEach(function (r) {
-      window.LF.polyline(r.path.map(function (p) { return [p.lat, p.lng]; }), { color: r.color, weight: 5, opacity: .85 }).addTo(layer);
+      window.LF.polyline(r.geo || r.path.map(function (p) { return [p.lat, p.lng]; }), { color: r.color, weight: r.geo ? 6 : 4, opacity: .9, dashArray: r.geo ? null : '8 8' }).addTo(layer);
       r.stops.forEach(function (s, i) { window.LF.marker([s.lat, s.lng], { icon: window.LF.divIcon({ className: 'rt-pin-w', html: '<div class="rt-num" style="background:' + r.color + '">' + (i + 1) + '</div>', iconSize: null }) }).addTo(layer); });
     }); }
     var out = $('[data-rout]', z); if (!out) return;
     out.innerHTML = runs.map(function (r, ri) {
-      return '<div class="card rt-run" style="border-top:4px solid ' + r.color + '"><div class="rt-rh"><b>' + esc(r.bus ? r.bus.name : L('باص', 'Bus')) + '</b><span>' + r.pax + ' / ' + r.cap + L(' راكب', ' riders') + ' · ≈ ' + r.km.toFixed(1) + ' ' + L('كم', 'km') + '</span></div>' +
-        '<ol class="rt-ol">' + r.stops.map(function (s) { return '<li><b>' + esc(s.name) + '</b> <small>' + (s.people || []).map(esc).join('، ') + '</small></li>'; }).join('') + (r.end ? '<li class="rt-end"><b>' + esc(r.end.name) + '</b></li>' : '') + '</ol>' +
-        '<div class="bar"><a class="btn pri sm" target="_blank" rel="noopener" href="' + esc(gmaps(r.path)) + '">' + L('فتح في Google Maps', 'Open in Google Maps') + '</a><button class="btn sm" data-rcopy="' + ri + '">' + L('نسخ / واتساب', 'Copy / WhatsApp') + '</button><button class="btn sm" data-rsave="' + ri + '">' + L('حفظ الخط', 'Save route') + '</button></div></div>';
+      var dist = r.road && r.road.km ? r.road.km.toFixed(1) + ' ' + L('كم على الطريق', 'km by road') + ' · ' + Math.round(r.road.min) + ' ' + L('دقيقة', 'min') : '≈ ' + r.km.toFixed(1) + ' ' + L('كم', 'km') + (r.road && r.road.failed ? ' <span class="pill warn" title="' + L('تعذّر حساب الطريق الآن — الخط المرسوم تقديري', 'Could not get the road now — the drawn line is an estimate') + '">' + L('تقديري', 'estimate') + '</span>' : ' <span class="hint">' + L('جارٍ حساب الطريق…', 'getting the road…') + '</span>');
+      var drv = r.bus ? driverOf(r.bus) : '';
+      return '<div class="card rt-run" style="border-top:4px solid ' + r.color + '"><div class="rt-rh"><b>' + esc(r.bus ? r.bus.name : L('باص', 'Bus')) + (drv ? ' <small>· ' + esc(drv) + '</small>' : '') + '</b><span>' + r.pax + ' / ' + r.cap + L(' راكب', ' riders') + '</span></div><div class="rt-dist">' + dist + '</div>' +
+        '<ol class="rt-ol">' + (r.start ? '<li class="rt-st"><b>' + esc(r.start.name) + '</b></li>' : '') + r.stops.map(function (s, i) { return '<li><span class="rt-li"><b>' + esc(s.name) + '</b> <small>' + (s.people || []).map(esc).join('، ') + '</small></span><span class="rt-mv"><button type="button" data-rup="' + ri + '|' + i + '"' + (i ? '' : ' disabled') + ' aria-label="up">↑</button><button type="button" data-rdn="' + ri + '|' + i + '"' + (i < r.stops.length - 1 ? '' : ' disabled') + ' aria-label="down">↓</button></span></li>'; }).join('') + (r.end ? '<li class="rt-end"><b>' + esc(r.end.name) + '</b></li>' : '') + '</ol>' +
+        '<div class="bar"><a class="btn pri sm" target="_blank" rel="noopener" href="' + esc(gmaps(r.path)) + '">' + L('فتح في Google Maps', 'Open in Google Maps') + '</a><button class="btn sm wa" data-rwa="' + ri + '">' + L('إرسال للسائق واتساب', 'Send to the driver on WhatsApp') + '</button><button class="btn sm" data-rcopy="' + ri + '">' + L('نسخ النص', 'Copy text') + '</button><button class="btn sm" data-rsave="' + ri + '">' + L('حفظ الخط', 'Save route') + '</button></div></div>';
     }).join('');
+    var move = function (d) { return function () { var p = this.getAttribute(d > 0 ? 'data-rdn' : 'data-rup').split('|'), r = runs[+p[0]], i = +p[1], j = i + d; var t = r.stops[i]; r.stops[i] = r.stops[j]; r.stops[j] = t; repath(r); show(z, runs); roads(z, runs); }; };
+    $$('[data-rup]', out).forEach(function (b) { b.onclick = move(-1); });
+    $$('[data-rdn]', out).forEach(function (b) { b.onclick = move(1); });
+    $$('[data-rwa]', out).forEach(function (b) { b.onclick = function () { var t = message(runs[+b.dataset.rwa]), u = 'https://wa.me/?text=' + encodeURIComponent(t); var w = window.open(u, '_blank'); if (w) { try { w.opener = null; } catch (e) { } } else location.href = u; }; });
     $$('[data-rcopy]', out).forEach(function (b) { b.onclick = function () {
-      var r = runs[+b.dataset.rcopy], t = (r.bus ? r.bus.name : 'Bus') + ' — ' + r.pax + ' ' + L('راكب', 'riders') + '\n' + r.stops.map(function (s, i) { return (i + 1) + '. ' + s.name + (s.people && s.people.length ? ' (' + s.people.join('، ') + ')' : ''); }).join('\n') + (r.end ? '\n→ ' + r.end.name : '') + '\n' + gmaps(r.path);
-      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { U.toast(L('تم النسخ ✓', 'Copied ✓')); }).catch(function () { U.modal(L('نسخ', 'Copy'), '<textarea style="width:100%;min-height:200px">' + esc(t) + '</textarea>', '<button class="btn" data-close>OK</button>'); });
+      var t = message(runs[+b.dataset.rcopy]);
+      (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { U.toast(L('تم النسخ', 'Copied'), 'ok'); }).catch(function () { U.modal(L('نسخ', 'Copy'), '<textarea style="width:100%;min-height:240px" dir="rtl">' + esc(t) + '</textarea>', '<button class="btn" data-close>OK</button>'); });
     }; });
     $$('[data-rsave]', out).forEach(function (b) { b.onclick = function () {
       var r = runs[+b.dataset.rsave];
-      U.call('api_save', 'bus_routes', { name: (r.bus ? r.bus.name : 'Bus') + ' — ' + U.S().today, bus_id: r.bus ? r.bus.id : '', start: r.start ? r.start.name : '', end: r.end ? r.end.name : '',
-        stops: JSON.stringify(r.stops.map(function (s) { return { id: s.id, name: s.name, lat: s.lat, lng: s.lng, pax: s.pax }; })), pax: r.pax, km: Math.round(r.km * 10) / 10 })
-        .then(function (res) { if (!res.ok) { U.toast((res.errors || []).join(' • '), 1); return; } U.upsert('bus_routes', res.row); U.rebuild(); U.toast(L('تم حفظ خط السير ✓', 'Route saved ✓')); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
+      U.call('api_save', 'bus_routes', { name: (r.bus ? r.bus.name : 'Bus') + ' — ' + U.S().today, bus_id: r.bus ? r.bus.id : '', start: (r.start || r.stops[0] || {}).name || '', end: r.end ? r.end.name : '',
+        stops: JSON.stringify(r.stops.map(function (s) { return { id: s.id, name: s.name, lat: s.lat, lng: s.lng, pax: s.pax, people: s.people }; })), pax: r.pax, km: Math.round((r.road && r.road.km ? r.road.km : r.km) * 10) / 10 })
+        .then(function (res) { if (!res.ok) { U.toast((res.errors || []).join(' • '), 1); return; } U.upsert('bus_routes', res.row); U.rebuild(); U.toast(L('تم حفظ خط السير', 'Route saved'), 'ok'); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
     }; });
   }
-  return { render: render, _order: order, _split: split, _km: km };
+  return { render: render, message: message, _order: order, _split: split, _km: km, _parse: parseLatLng };
 })();
 
 /* ============================================================
@@ -13041,7 +13512,7 @@ var App = (function () {
     veh_log: [{ h: 'ساعات', n: 1, f: function (r) { var l = C.vehLogRow(U.ctx(), r); return l.hours === null ? '' : r.deduction ? '<s class="ded-x" title="' + esc(L('يوم خصم — لا يُجمع في الشهر', 'Deducted day — not added to the month')) + '">' + C.fmt1(l.hours) + '</s>' : C.fmt1(l.hours); } },
       { h: 'كم', n: 1, f: function (r) { var l = C.vehLogRow(U.ctx(), r); return l.km === null ? '' : r.deduction ? '<s class="ded-x" title="' + esc(L('يوم خصم — لا يُجمع في الشهر', 'Deducted day — not added to the month')) + '">' + C.fmtInt(l.km) + '</s>' : C.fmtInt(l.km); } },
       { h: 'ساعات إضافية', n: 1, f: function (r) { var x = C.vehDayExtras(U.ctx(), r); if (!x.ot) return ''; var v = C.fmt1(x.ot); return x.otBilled ? '<b class="vx">' + v + '</b>' : '<span class="muted" title="' + esc(L('لا يوجد سعر للساعة الإضافية في عقد السيارة — غير محتسبة', 'No extra-hour rate in the vehicle terms — not billed')) + '">' + v + '</span>'; } },
-      { h: 'كم إضافي', n: 1, f: function (r) { var x = C.vehDayExtras(U.ctx(), r); if (x.cum === null) return ''; var t = esc(L('تراكمي الفترة: ', 'Period running total: ') + C.fmtInt(x.cum) + (x.allow ? L(' من حد ', ' of allowance ') + C.fmtInt(x.allow) : L(' · لا يوجد حد للكيلومترات', ' · no km allowance'))); return x.xkm > 0 ? '<b class="vx" title="' + t + '">' + C.fmtInt(x.xkm) + '</b>' : '<span class="muted" title="' + t + '">—</span>'; } },
+      { h: 'كم إضافي', n: 1, f: function (r) { var x = C.vehDayExtras(U.ctx(), r); if (x.cum === null) return ''; var t = esc(L('تراكمي الفترة: ', 'Period running total: ') + C.fmtInt(x.cum) + (x.allow ? L(' من حد ', ' of allowance ') + C.fmtInt(x.allow) : L(' · لا يوجد حد للكيلومترات', ' · no km allowance')) + (x.approval && x.approval.extra_km !== '' && x.approval.extra_km != null ? L(' · المعتمد للفترة: ', ' · approved for the period: ') + C.fmtInt(x.approval.extra_km) + L(' كم', ' km') : '')); return x.xkm > 0 ? '<b class="vx' + (x.approval && x.approval.extra_km !== '' && x.approval.extra_km != null ? ' ap' : '') + '" title="' + t + '">' + C.fmtInt(x.xkm) + '</b>' : '<span class="muted" title="' + t + '">—</span>'; } },
       { h: 'فحص', f: function (r) {
         var d = r.deduction ? '<span class="pill info" title="' + esc((r.deduct_reason || '') + (C.num(r.deduct_amount) ? ' · ' + C.fmtInt(r.deduct_amount) : '')) + '">' + L('خصم', 'Deducted') + (C.num(r.deduct_amount) ? ' + ' + C.fmtInt(r.deduct_amount) : '') + '</span> ' : '';
         var c = C.vehLogRow(U.ctx(), r).check; return d + (c ? '<span class="pill ' + (c[0] === '⚠' ? 'bad' : 'warn') + '">' + esc(c) + '</span>' : ''); } },
@@ -13384,6 +13855,7 @@ var App = (function () {
     var bar = '<div class="day-head">' + fld('التقرير', sel('id', list.map(function (x) { return { v: x.id, l: x.name }; }), r.id));
     r.p.forEach(function (p) {
       if (p === 'periods' || p === 'range') bar += periodField();
+      if (p === 'period') bar += fld(L('شهر التقرير', 'Report month'), sel('key', periods.slice().reverse().map(function (k) { return { v: k, l: C.periodLabel(k) }; }), P.key));
       if (p === 'months') bar += fld('من شهر', '<input type="month" class="inp" data-rp="mfrom" value="' + P.fromMonth.slice(0, 7) + '">') + fld('إلى شهر', '<input type="month" class="inp" data-rp="mto" value="' + P.toMonth.slice(0, 7) + '">');
       if (p === 'asOf') bar += fld('الحالة في تاريخ', '<input type="date" class="inp" data-rp="asOf" value="' + P.asOf + '">');
       if (p === 'year') bar += fld('السنة', '<input type="number" class="inp" data-rp="year" value="' + P.year + '">');
@@ -13406,6 +13878,7 @@ var App = (function () {
     bar += '<div style="flex:1"></div>' + 
       '<button class="btn" data-psetup aria-expanded="' + (P.psOpen ? 'true' : 'false') + '">📄 ' + L('إعداد الصفحة', 'Page setup') + (P.paper && P.paper !== 'auto' || P.orient && P.orient !== 'auto' ? ' <span class="nb">' + (P.paper && P.paper !== 'auto' ? P.paper : 'A4') + (P.orient === 'landscape' ? ' ↔' : P.orient === 'portrait' ? ' ↕' : '') + '</span>' : '') + '</button>' +
       (r.id === 'grnPrint' && P.grn ? (function () { var g = U.ctx().byId('proc_grn', P.grn) || {}; return g.signed_file ? '<a class="btn" target="_blank" href="' + esc(g.signed_file) + '">📎 ' + L('النسخة الموقّعة', 'Signed copy') + '</a>' : '<button class="btn warn" data-gsign2>⬆ ' + L('رفع النسخة الموقّعة', 'Upload signed copy') + '</button>'; })() : '') +
+      (r.id === 'genOps' && window.OpsDeck ? '<button class="btn" data-rpptx>⬇ PowerPoint</button>' : '') +
       '<button class="btn" data-rcust>✎ ' + L('العنوان والتوقيعات', 'Title & signatures') + '</button><button class="btn" data-rxl>' + L('Excel', 'Excel') + '</button><button class="btn dark" data-print>🖨 طباعة / PDF</button></div>';
     var seg = function (k, opts) { var v = P[k] || 'auto'; return '<div class="seg sm">' + opts.map(function (o) { return '<button type="button" data-ps="' + k + '" data-v="' + o[0] + '" class="' + (v === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     var psRow = '<div class="ps-row"' + (P.psOpen ? '' : ' hidden') + '><span>' + L('المقاس', 'Paper') + '</span>' + seg('paper', [['auto', L('تلقائي', 'Auto')], ['A4', 'A4'], ['A3', 'A3']]) +
@@ -13486,6 +13959,7 @@ var App = (function () {
     $('[data-psetup]', z).onclick = function () { P.psOpen = !P.psOpen; var rw = $('.ps-row', z); rw.hidden = !P.psOpen; this.setAttribute('aria-expanded', P.psOpen ? 'true' : 'false'); };
     $$('[data-ps]', z).forEach(function (b) { b.onclick = function () { P[b.dataset.ps] = b.dataset.v; reportsPage(z, sec); }; });
     $('[data-rxl]', z).onclick = function () { reportExcel($('#rep-scale', z), r); };
+    var pp = $('[data-rpptx]', z); if (pp) pp.onclick = function () { var b = this, t = b.innerHTML; b.disabled = true; b.innerHTML = L('جارٍ التجهيز…', 'Preparing…'); OpsDeck.download(U.ctx(), P.key || C.periodKey(P.range.to, ctx.cycle('gen'))).then(function () { U.toast(L('تم تنزيل ملف PowerPoint', 'PowerPoint downloaded'), 'ok'); }).catch(function (e) { U.toast(U.errMsg(e), 1); }).then(function () { b.disabled = false; b.innerHTML = t; }); };
     var pdfName = function () { // the first page's title names the file (a statement with one page per car is named after the statement)
       var t1 = $('#rep-scale .rp .rtitle', z), last = Reports.last() || {};
       return U.fileName([(t1 && t1.textContent.trim()) || last.title || r.name, P.range ? U.rangeName(P.range.from, P.range.to) : '']);
