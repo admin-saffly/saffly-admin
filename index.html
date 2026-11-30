@@ -3059,6 +3059,7 @@ html[dir=rtl] .dsec-d{text-align:right}
 .pr-pl .grow>span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.6}
 .pr-pa{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:560px){.pr-all .btn{width:100%;justify-content:center}.pr-pa{width:100%}.pr-pa .btn{flex:1 1 auto;justify-content:center}}
+.pe-grid.pe-adm{grid-template-columns:1fr}
 
 /* ============ Report pages (A4) — same look as the Excel statements ============ */
 .rp{width:210mm;min-height:297mm;background:#fff;margin:0 auto 16px;padding:10mm 9mm;box-shadow:0 2px 10px rgba(0,0,0,.08);
@@ -7108,7 +7109,7 @@ var U = (function () {
     var ch = (o.changes || []).concat(o.change ? [o.change] : []);
     if (!ch.length) return;
     try { ch.forEach(function (c) { upsert('core_changes', c); }); } catch (e) { }
-    setTimeout(function () { toast((I18N.get() === 'en' ? 'Sent to the Admin for approval: ' : 'أُرسل للأدمن للموافقة: ') + ch.length + (I18N.get() === 'en' ? ' change(s). The record keeps its current values until approved.' : ' تعديل. يبقى السجل بقيمه الحالية حتى الموافقة.'), 0, 6000); }, 400);
+    setTimeout(function () { var toOwner = S.user && S.user.role === 'Admin' && !S.user.full; toast((I18N.get() === 'en' ? (toOwner ? 'Sent to the system owner for approval: ' : 'Sent to the Admin for approval: ') : (toOwner ? 'أُرسل لمالك النظام للموافقة: ' : 'أُرسل للأدمن للموافقة: ')) + ch.length + (I18N.get() === 'en' ? ' change(s). The record keeps its current values until approved.' : ' تعديل. يبقى السجل بقيمه الحالية حتى الموافقة.'), 0, 6000); }, 400);
   }
   /* editing a saved record: say what changes, and whether it waits for the Admin */
   var FREE_T = { text: 1, longtext: 1, file: 1, image: 1, photo: 1 };
@@ -7194,7 +7195,12 @@ var U = (function () {
     while (box.children.length > 3) box.removeChild(box.firstChild);
     setTimeout(function () { t.classList.add('out'); setTimeout(function () { t.remove(); }, 220); }, dur);
   }
-  function errMsg(e) { return (e && e.message) ? e.message.replace(/^Exception:\s*/, '') : String(e); }
+  /* technical wording (script editor, setup functions) is for the system owner; everyone else gets a plain line */
+  function errMsg(e) {
+    var m = (e && e.message) ? e.message.replace(/^Exception:\s*/, '') : String(e), u = (S && S.user) || null;
+    if (u && !u.full && /setupSystem|Apps Script|migrateStaffOnce|Extensions|script editor|محرر/i.test(m)) return I18N.get() === 'en' ? 'Something needs attention in the system — please tell the system owner.' : 'يوجد أمر يحتاج متابعة في النظام — أبلغ مالك النظام.';
+    return m;
+  }
 
   var modalStack = [];
   document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-hball]'); if (b) { e.stopPropagation(); b.parentNode.classList.toggle('open'); } });
@@ -7533,11 +7539,11 @@ var U = (function () {
         }).then(function (res) {
           if (!res) return;
           if (!res.ok) { showErrs(mb, {}, res.errors); return; }
-          upsert(t, res.row); rebuild();
-          toast(res.unchanged ? 'لا يوجد تغيير' : 'تم الحفظ ✓');
+          if (res.row) upsert(t, res.row); rebuild();
+          if (!res.pending) toast(res.unchanged ? 'لا يوجد تغيير' : 'تم الحفظ ✓');
           close(ov);
-          if (opts.onSave) opts.onSave(res.row);
-          if (andNew) openForm(t, {}, Object.assign({}, opts, { defaults: Object.assign({}, opts.defaults || {}, keepFor(t, res.row)) }));
+          if (opts.onSave && res.row) opts.onSave(res.row);
+          if (andNew && res.row) openForm(t, {}, Object.assign({}, opts, { defaults: Object.assign({}, opts.defaults || {}, keepFor(t, res.row)) }));
         }).catch(function (e) { showErrs(mb, {}, [errMsg(e)]); });
       });
     }
@@ -12867,7 +12873,7 @@ var People = (function () {
       sel('dept', uniq('department'), L('القسم', 'Department')) + sel('loc', uniq('work_location'), L('مكان العمل', 'Location')) + sel('comp', uniq('company'), L('الشركة', 'Company')) +
       '<div class="fld"><label>' + L('الحالة', 'Status') + '</label><div class="seg"><button type="button" data-pa="active" class="' + (st.act === 'active' ? 'on' : '') + '">' + L('نشط', 'Active') + '</button><button type="button" data-pa="off" class="' + (st.act === 'off' ? 'on' : '') + '">' + L('موقوف', 'Inactive') + '</button><button type="button" data-pa="" class="' + (!st.act ? 'on' : '') + '">' + L('الكل', 'All') + '</button></div></div>' +
       (admin ? '<button class="btn pri" data-pnew>+ ' + L('موظف', 'Employee') + '</button>' : '') + '</div>' +
-      (!all.length ? '<div class="infobox">' + L('لا يوجد موظفون بعد. لنقل الموظفين من SAFfly ONE مرة واحدة: أدخل رابط شيت SAFfly ONE في الإعدادات ← «رابط شيت SAFfly ONE»، ثم شغّل migrateStaffOnce من Apps Script.', 'No employees yet. To move them from SAFfly ONE once: put the SAFfly ONE sheet link in Settings, then run migrateStaffOnce from Apps Script.') + '</div>' : '') +
+      (!all.length ? '<div class="infobox">' + ((U.S().user || {}).full ? L('لا يوجد موظفون بعد. لنقل الموظفين من SAFfly ONE مرة واحدة: أدخل رابط شيت SAFfly ONE في الإعدادات ← «رابط شيت SAFfly ONE»، ثم شغّل migrateStaffOnce من Apps Script.', 'No employees yet. To move them from SAFfly ONE once: put the SAFfly ONE sheet link in Settings, then run migrateStaffOnce from Apps Script.') : L('لا يوجد موظفون بعد.', 'No employees yet.')) + '</div>' : '') +
       '<div class="tbl-wrap"><table class="t pp-t"><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الاسم', 'Name') + '</th><th>' + L('القسم والوظيفة', 'Department & title') + '</th><th>' + L('المكان', 'Location') + '</th><th>' + L('السكن', 'Housing') + '</th><th>' + L('الباص', 'Bus') + '</th><th>SAFfly ONE</th>' + (admin ? '<th>' + L('كلمة المرور', 'Password') + '</th>' : '') + '<th></th></tr></thead><tbody>' +
       (rows.length ? rows.map(function (p) {
         var PS = PSm(), ps = PS[p.pass_state || 'not set'] || PS['not set'];
@@ -13066,7 +13072,8 @@ var Arrivals = (function () {
             .then(function (res) { if (!res.ok) throw new Error((res.errors || []).join(' • ')); U.upsert('acc_housing', res.row); housingId = res.row.id; });
         }).then(function () {
           if (!a.person_id) return;
-          return U.call('api_save', 'core_people', { id: a.person_id, unit_id: a.unit_id }).then(function (res) { if (res.ok) U.upsert('core_people', res.row); });
+          if (!U.sch('core_people') || !U.sch('core_people').canWrite) return;
+          return U.call('api_save', 'core_people', { id: a.person_id, unit_id: a.unit_id }).then(function (res) { if (res.ok && res.row) U.upsert('core_people', res.row); }).catch(function () { });
         });
       }
       chain.then(function () { return U.call('api_save', 'acc_arrivals', { id: a.id, stage: 'Arrived', arrived_at: day, housing_id: housingId }); })
@@ -13079,7 +13086,7 @@ var Arrivals = (function () {
 
 /* ============================================================
    SAFfly — HR space (preview). Separate from Admin: its own navigation, reached from the
-   Admin | HR switch in the header. Visible only to the users in the setting «hr_users».
+   Admin | HR switch in the header. Visible to the owner, full users, and users given the HR space in «Permissions».
    Today: a live workforce dashboard from the Employees table + the plan of the HR modules.
    No figure is invented: what has no data yet (age, gender, salaries) is shown as «needs data».
    ============================================================ */
@@ -13107,9 +13114,7 @@ var HR = (function () {
 
   function allowed() {
     var S = U.S(); if (!S || !S.user) return false;
-    var list = String(U.ctx().set('hr_users', 'rashed, mohamed.elsayed') || '').toLowerCase().split(/[,;\s]+/).filter(Boolean);
-    var me = [S.user.username, S.user.email].map(function (x) { return String(x || '').toLowerCase(); });
-    return S.user.owner === true || me.some(function (x) { return x && list.indexOf(x) >= 0; });
+    return S.user.owner === true || S.user.full === true || S.user.hr === true; // the owner gives the HR space from «Permissions»
   }
 
   function nav(side, route, go) {
@@ -13246,22 +13251,31 @@ var Approvals = (function () {
   var C = Calc, esc = U.esc, $ = U.$, $$ = U.$$;
   function L(a, e) { return I18N.get() === 'en' ? e : a; }
   function isAdmin() { var u = U.S().user || {}; return u.role === 'Admin'; }
+  function isFull() { var u = U.S().user || {}; return !!(u.owner || u.full); }
+  var OWNER_TBL = { core_taxes: 1, core_periods: 1, core_lists: 1, core_settings: 1 };
+  function byAdmin(c) { var u = U.rows('core_users').filter(function (x) { return x.email === c.requested_by || x.username === c.requested_by; })[0]; return !!u && u.role === 'Admin'; }
+  /* an Admin decides the requests of other users; the system owner (and full users) decide everything, including an Admin's own requests */
+  function canDecide(c) { return isFull() || (isAdmin() && !OWNER_TBL[c.tbl] && !byAdmin(c)); }
   function rows(all) {
     var me = (U.S().user || {}).email;
     return U.rows('core_changes').filter(function (c) { return c.status !== 'Cancelled' && (all || c.state === 'Pending') && (isAdmin() || c.requested_by === me); })
       .sort(function (a, b) { return String(b.requested_at).localeCompare(String(a.requested_at)); });
   }
-  function pending() { try { return rows(false).length; } catch (e) { return 0; } }
+  function pending() { try { return rows(false).filter(function (c) { return canDecide(c) || c.requested_by === (U.S().user || {}).email; }).length; } catch (e) { return 0; } }
   function who(email) { var u = U.rows('core_users').filter(function (x) { return x.email === email || x.username === email; })[0]; return u ? (I18N.get() === 'en' && u.name_en ? u.name_en : u.name) : String(email || '').split('@')[0]; }
-  function fieldLabel(t, k) { var f = U.S().schema[t] && U.fieldOf(t, k); return f ? (I18N.get() === 'en' ? I18N.tr(f.l) : f.l) : k; }
+  function fieldLabel(t, k) {
+    if (t === 'core_settings') { var d = (U.S().setDefs || {})[k]; return d ? d[0] : (/^cycle_/.test(k) ? L('بداية الفترة — ', 'Period start — ') + U.secName(k.slice(6)) : k); }
+    var f = U.S().schema[t] && U.fieldOf(t, k); return f ? (I18N.get() === 'en' ? I18N.tr(f.l) : f.l) : k;
+  }
   function card(c) {
     var ch = {}; try { ch = JSON.parse(c.changes || '{}'); } catch (e) { }
-    var lines = c.action === 'cancel' ? '<div class="apr-l"><b>' + L('إلغاء السجل', 'Cancel the record') + '</b>' + (c.reason ? ' — ' + esc(c.reason) : '') + '</div>' :
-      Object.keys(ch).map(function (k) { var f = U.S().schema[c.tbl] && U.fieldOf(c.tbl, k), tx = function (v) { return f && f.t === 'ref' ? U.valText(c.tbl, k, v) : v; }; return '<div class="apr-l"><span>' + esc(fieldLabel(c.tbl, k)) + '</span><s>' + esc(tx(ch[k][0]) || '—') + '</s><b>' + esc(tx(ch[k][1]) || '—') + '</b></div>'; }).join('');
+    var lines = (c.action === 'create' ? '<div class="apr-l"><b>' + L('إضافة جديدة', 'New entry') + '</b></div>' : '') + (c.action === 'cancel' ? '<div class="apr-l"><b>' + L('إلغاء السجل', 'Cancel the record') + '</b>' + (c.reason ? ' — ' + esc(c.reason) : '') + '</div>' :
+      Object.keys(ch).map(function (k) { var f = U.S().schema[c.tbl] && U.fieldOf(c.tbl, k), tx = function (v) { return f && f.t === 'ref' ? U.valText(c.tbl, k, v) : k === 'section' && v ? U.secName(v) : v === true || v === 'true' ? L('نعم', 'Yes') : v === false || v === 'false' ? L('لا', 'No') : v; }; return '<div class="apr-l"><span>' + esc(fieldLabel(c.tbl, k)) + '</span><s>' + esc(tx(ch[k][0]) || '—') + '</s><b>' + esc(tx(ch[k][1]) || '—') + '</b></div>'; }).join(''));
     var st = c.state === 'Pending' ? '<span class="pill warn">' + L('بانتظار الموافقة', 'Waiting') + '</span>' : c.state === 'Approved' ? '<span class="pill ok">' + L('تمت الموافقة', 'Approved') + '</span>' : '<span class="pill bad">' + L('مرفوض', 'Rejected') + '</span>';
     return '<div class="apr" data-apr="' + c.id + '"><div class="apr-h"><div><b>' + esc(c.label || c.record_id) + '</b><small>' + esc(who(c.requested_by)) + ' · ' + esc(c.requested_at || '') + '</small></div>' + st + '</div>' + lines +
       (c.note ? '<div class="apr-n">' + esc(c.note) + '</div>' : '') +
-      (c.state === 'Pending' && isAdmin() ? '<div class="apr-a"><button class="btn pri sm" data-aok="' + c.id + '">✓ ' + L('موافقة وتطبيق', 'Approve & apply') + '</button><button class="btn sm" data-ano="' + c.id + '">✕ ' + L('رفض', 'Reject') + '</button></div>' : '') + '</div>';
+      (c.state === 'Pending' && !canDecide(c) && isAdmin() ? '<div class="apr-n">' + L('بانتظار موافقة مالك النظام', 'Waiting for the system owner') + '</div>' : '') +
+      (c.state === 'Pending' && canDecide(c) ? '<div class="apr-a"><button class="btn pri sm" data-aok="' + c.id + '">✓ ' + L('موافقة وتطبيق', 'Approve & apply') + '</button><button class="btn sm" data-ano="' + c.id + '">✕ ' + L('رفض', 'Reject') + '</button></div>' : '') + '</div>';
   }
   function render(z, opts) {
     opts = opts || {};
@@ -13275,6 +13289,7 @@ var Approvals = (function () {
         U.call('api_changeDecide', id, ok, note || '').then(function (res) {
           if (res.change) U.upsert('core_changes', res.change);
           if (res.row && res.table) U.upsert(res.table, res.row);
+          if (ok && res.table === 'core_settings') U.quiet('api_boot').then(function (pl) { U.boot(pl); }).catch(function () { });
           U.rebuild(); U.toast(ok ? L('تمت الموافقة وتطبيق التعديل ✓', 'Approved and applied ✓') : L('تم الرفض', 'Rejected')); render(z, opts);
           if (window.App && App.refreshNav) App.refreshNav();
         }).catch(function (e) { U.toast(U.errMsg(e), 1); });
@@ -13646,28 +13661,51 @@ var App = (function () {
     if (!z) return;
     var users = U.rows('core_users').filter(function (u) { return u.status !== 'Cancelled' && u.id !== ownerId; });
     if (!users.length) { z.innerHTML = ''; return; }
-    var cur = z._u && users.some(function (u) { return u.id === z._u; }) ? z._u : users[0].id, u = users.filter(function (x) { return x.id === cur; })[0], P = z._p && z._pu === cur ? z._p : permsOf(u), admin = z._adm != null && z._pu === cur ? z._adm : u.role === 'Admin';
-    z._u = cur; z._pu = cur; z._p = P; z._adm = admin;
-    var secs = U.S().allSections, seg = function (code) { var v = P.sec[code] || 'none'; return '<div class="seg sm pe-seg">' + LV.map(function (l) { return '<button type="button" data-pl="' + code + '" data-v="' + l[0] + '" class="' + (v === l[0] ? 'on lv-' + l[0] : '') + '"' + (admin ? ' disabled' : '') + '>' + L(l[1], l[2]) + '</button>'; }).join('') + '</div>'; };
-    var tg = function (k, on, label, hint) { return '<label class="pe-tg"><input type="checkbox" data-pp="' + k + '"' + (on ? ' checked' : '') + (admin ? ' disabled' : '') + '><span><b>' + label + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</span></label>'; };
-    z.innerHTML = '<div class="card pe"><div class="pe-h"><h3>' + L('الصلاحيات', 'Permissions') + '</h3><select class="inp" data-peu>' + users.map(function (x) { return '<option value="' + x.id + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(x.name + ' — ' + x.username) + '</option>'; }).join('') + '</select>' +
-      '<div class="seg pe-role"><button type="button" data-adm="1" class="' + (admin ? 'on' : '') + '">' + L('Admin — كل شيء', 'Admin — everything') + '</button><button type="button" data-adm="0" class="' + (!admin ? 'on' : '') + '">' + L('صلاحيات مخصصة', 'Custom') + '</button></div></div>' +
-      (admin ? '<div class="infobox"><div>' + L('Admin يرى كل الأقسام والصفحات والإعدادات، ويعدّل مباشرة، ويوافق على طلبات التعديل.', 'Admin sees every section, page and setting, edits directly and approves change requests.') + '</div></div>' : '') +
-      '<div class="pe-pre"' + (admin ? ' hidden' : '') + '><span>' + L('قوالب سريعة:', 'Quick presets:') + '</span><button class="btn sm" data-pre="entry">' + L('مُدخل بيانات', 'Data entry') + '</button><button class="btn sm" data-pre="manage">' + L('مشرف', 'Supervisor') + '</button><button class="btn sm" data-pre="view">' + L('عرض فقط', 'View only') + '</button></div>' +
-      '<div class="pe-grid"><div class="pe-sec">' + secs.map(function (x) { return '<div class="pe-r"><span>' + esc(U.secName(x.code)) + '</span>' + seg(x.code) + '</div>'; }).join('') + '</div>' +
-      '<div class="pe-side"><h4>' + L('الصفحات', 'Pages') + '</h4>' + tg('home', P.pages.home !== false, L('لوحة المتابعة', 'Dashboard')) + tg('control', P.pages.control !== false, L('مركز التحكم', 'Control Center')) + tg('fin', P.pages.fin !== false, L('المالية والتحليلات', 'Finance & analytics')) +
-      '<h4>' + L('التعديل', 'Editing') + '</h4>' + tg('approval', P.approval !== false, L('تعديل البيانات المهمة يحتاج موافقة الأدمن', 'Important edits need the Admin\'s approval'), L('المبالغ والكميات والتواريخ في سجل محفوظ، وإلغاء سجلات الآخرين. يُستثنى تصحيح سجله في يوم إدخاله.', 'Amounts, quantities and dates of saved records, and cancelling others\' records. Fixing his own entry on the same day is allowed.')) +
-      '<div class="pe-leg"><div><b>' + L('مخفي', 'Hidden') + '</b> ' + L('لا يظهر القسم', 'section not shown') + '</div><div><b>' + L('عرض', 'View') + '</b> ' + L('يرى البيانات والتقارير', 'sees data and reports') + '</div><div><b>' + L('إدخال', 'Entry') + '</b> ' + L('يضيف الإدخالات اليومية', 'adds daily entries') + '</div><div><b>' + L('إدارة', 'Manage') + '</b> ' + L('+ البيانات الأساسية والأسعار والاعتمادات', '+ master data, prices, approvals') + '</div></div></div></div>' +
-      '<div class="bar" style="margin-top:12px"><button class="btn pri" data-pesave>' + L('حفظ الصلاحيات', 'Save permissions') + '</button><span class="hint">' + L('تُطبَّق عند دخوله التالي أو تحديث الصفحة.', 'Applies at his next sign-in or page refresh.') + '</span></div></div>';
-    $('[data-peu]', z).onchange = function () { z._u = this.value; z._p = null; z._adm = null; permEditor(z, me, ownerId); };
-    $$('[data-adm]', z).forEach(function (b) { b.onclick = function () { z._adm = b.dataset.adm === '1'; permEditor(z, me, ownerId); }; });
+    var isF = function (u) { return u.full_access === true || u.full_access === 'true'; };
+    var cur = z._u && users.some(function (u) { return u.id === z._u; }) ? z._u : users[0].id, u = users.filter(function (x) { return x.id === cur; })[0], fresh = z._pu !== cur;
+    var P = !fresh && z._p ? z._p : permsOf(u);
+    if (fresh) { var raw = {}; try { raw = u.perms ? JSON.parse(u.perms) : {}; } catch (e) { raw = {}; } P.one = raw.one === true; P.hr = raw.hr === true; }
+    var lvl = !fresh && z._lv ? z._lv : (isF(u) ? 'full' : u.role === 'Admin' ? 'admin' : 'custom');
+    z._u = cur; z._pu = cur; z._p = P; z._lv = lvl;
+    var locked = isF(u) && !me.owner; // a full-access account is changed by the owner only
+    var admin = lvl !== 'custom', dis = admin || locked ? ' disabled' : '';
+    var secs = U.S().allSections.filter(function (x) { return x.code !== 'emp'; }), seg = function (code) { var v = P.sec[code] || 'none'; return '<div class="seg sm pe-seg">' + LV.map(function (l) { return '<button type="button" data-pl="' + code + '" data-v="' + l[0] + '" class="' + (v === l[0] ? 'on lv-' + l[0] : '') + '"' + dis + '>' + L(l[1], l[2]) + '</button>'; }).join('') + '</div>'; };
+    var tg = function (k, on, label, hint, off) { return '<label class="pe-tg"><input type="checkbox" data-pp="' + k + '"' + (on ? ' checked' : '') + (off || locked ? ' disabled' : '') + '><span><b>' + label + '</b>' + (hint ? '<small>' + hint + '</small>' : '') + '</span></label>'; };
+    var LVL = [['full', L('صلاحيات كاملة — مثل المالك', 'Full access — like the owner')], ['admin', L('Admin — إدارة', 'Admin — manager')], ['custom', L('صلاحيات مخصصة', 'Custom')]].filter(function (x) { return x[0] !== 'full' || me.owner || lvl === 'full'; });
+    var DESC = {
+      full: L('يرى كل شيء مثلك تمامًا: إعدادات النظام، والمستخدمين والصلاحيات، وحماية البيانات، والاستيراد، وSAFfly ONE، وHR، ويوافق على كل الطلبات. لا يستطيع تعديل حسابك. يمنحها مالك النظام فقط.', 'Sees everything exactly like you: system settings, users & access, data protection, import, SAFfly ONE and HR, and approves every request. He cannot change your account. Only the owner grants it.'),
+      admin: L('يدير كل الأقسام: يضيف ويعدّل ويلغي السجلات والبيانات الأساسية والأسعار، ويرى التقارير والمالية، ويوافق على طلبات المستخدمين الآخرين. لا يرى إعدادات النظام ولا المستخدمين ولا حماية البيانات ولا الاستيراد. تعديله على الضرائب والفترات والقوائم المنسدلة يُرسل لك للموافقة.', 'Manages every section: adds, edits and cancels records, master data and prices, sees reports and finance, and approves other users\' requests. He does not see system settings, users, data protection or import. His changes to taxes, periods and drop-down lists come to you for approval.'),
+      custom: L('تحدّد لكل قسم: مخفي / عرض / إدخال / إدارة، والصفحات التي تظهر له.', 'Choose per section: hidden / view / entry / manage, and the pages he sees.')
+    };
+    z.innerHTML = '<div class="card pe"><div class="pe-h"><h3>' + L('الصلاحيات', 'Permissions') + '</h3><select class="inp" data-peu>' + users.map(function (x) { return '<option value="' + x.id + '"' + (x.id === cur ? ' selected' : '') + '>' + esc(x.name + ' — ' + x.username) + (isF(x) ? ' ★' : '') + '</option>'; }).join('') + '</select>' +
+      '<div class="seg pe-role">' + LVL.map(function (x) { return '<button type="button" data-lvl="' + x[0] + '" class="' + (lvl === x[0] ? 'on' : '') + '"' + (locked ? ' disabled' : '') + '>' + x[1] + '</button>'; }).join('') + '</div></div>' +
+      '<div class="infobox pe-desc lv-' + lvl + '"><div>' + DESC[lvl] + (locked ? '<br><b>' + L('هذا الحساب بصلاحيات كاملة — يعدّله مالك النظام فقط.', 'This account has full access — only the owner can change it.') + '</b>' : '') + '</div></div>' +
+      (admin ? '' : '<div class="pe-pre"><span>' + L('قوالب سريعة:', 'Quick presets:') + '</span><button class="btn sm" data-pre="entry">' + L('مُدخل بيانات', 'Data entry') + '</button><button class="btn sm" data-pre="manage">' + L('مشرف', 'Supervisor') + '</button><button class="btn sm" data-pre="view">' + L('عرض فقط', 'View only') + '</button></div>') +
+      '<div class="pe-grid' + (admin ? ' pe-adm' : '') + '">' + (admin ? '' : '<div class="pe-sec">' + secs.map(function (x) { return '<div class="pe-r"><span>' + esc(U.secName(x.code)) + '</span>' + seg(x.code) + '</div>'; }).join('') + '</div>') +
+      '<div class="pe-side">' +
+      (lvl === 'full' ? '' : '<h4>' + L('المساحات', 'Spaces') + '</h4>' + tg('one', P.one, 'SAFfly ONE', L('ملفات الموظفين وكلمات مرور التطبيق', 'Employee files and app passwords')) + tg('hr', P.hr, 'HR', L('مساحة الموارد البشرية', 'The HR space'))) +
+      (admin ? '' : '<h4>' + L('الصفحات', 'Pages') + '</h4>' + tg('home', P.pages.home !== false, L('لوحة المتابعة', 'Dashboard')) + tg('control', P.pages.control !== false, L('مركز التحكم', 'Control Center')) + tg('fin', P.pages.fin !== false, L('المالية والتحليلات', 'Finance & analytics')) +
+        '<h4>' + L('التعديل', 'Editing') + '</h4>' + tg('approval', P.approval !== false, L('تعديل البيانات المهمة يحتاج موافقة', 'Important edits need approval'), L('المبالغ والكميات والتواريخ في سجل محفوظ، وإلغاء سجلات الآخرين. يُستثنى تصحيح سجله في يوم إدخاله.', 'Amounts, quantities and dates of saved records, and cancelling others\' records. Fixing his own entry on the same day is allowed.')) +
+        '<div class="pe-leg"><div><b>' + L('مخفي', 'Hidden') + '</b> ' + L('لا يظهر القسم', 'section not shown') + '</div><div><b>' + L('عرض', 'View') + '</b> ' + L('يرى البيانات والتقارير', 'sees data and reports') + '</div><div><b>' + L('إدخال', 'Entry') + '</b> ' + L('يضيف الإدخالات اليومية', 'adds daily entries') + '</div><div><b>' + L('إدارة', 'Manage') + '</b> ' + L('+ البيانات الأساسية والأسعار والاعتمادات', '+ master data, prices, approvals') + '</div></div>') +
+      '</div></div>' +
+      '<div class="bar" style="margin-top:12px"><button class="btn pri" data-pesave' + (locked ? ' disabled' : '') + '>' + L('حفظ الصلاحيات', 'Save permissions') + '</button><span class="hint">' + L('تُطبَّق عند دخوله التالي أو تحديث الصفحة.', 'Applies at his next sign-in or page refresh.') + '</span></div></div>';
+    $('[data-peu]', z).onchange = function () { z._u = this.value; z._pu = null; permEditor(z, me, ownerId); };
+    $$('[data-lvl]', z).forEach(function (b) { b.onclick = function () { z._lv = b.dataset.lvl; permEditor(z, me, ownerId); }; });
     $$('[data-pl]', z).forEach(function (b) { b.onclick = function () { P.sec[b.dataset.pl] = b.dataset.v; permEditor(z, me, ownerId); }; });
-    $$('[data-pre]', z).forEach(function (b) { b.onclick = function () { var v = b.dataset.pre; secs.forEach(function (x) { if (x.code === 'emp' && v !== 'manage') P.sec[x.code] = 'none'; else P.sec[x.code] = v; }); P.pages.fin = v !== 'entry'; P.approval = true; permEditor(z, me, ownerId); }; });
-    $$('[data-pp]', z).forEach(function (c) { c.onchange = function () { if (c.dataset.pp === 'approval') P.approval = c.checked; else P.pages[c.dataset.pp] = c.checked; }; });
+    $$('[data-pre]', z).forEach(function (b) { b.onclick = function () { var v = b.dataset.pre; secs.forEach(function (x) { P.sec[x.code] = v; }); P.pages.fin = v !== 'entry'; P.approval = true; permEditor(z, me, ownerId); }; });
+    $$('[data-pp]', z).forEach(function (c) { c.onchange = function () { var k = c.dataset.pp; if (k === 'approval') P.approval = c.checked; else if (k === 'one' || k === 'hr') P[k] = c.checked; else P.pages[k] = c.checked; }; });
     $('[data-pesave]', z).onclick = function () {
-      var rec = { id: cur, role: admin ? 'Admin' : (u.role === 'Admin' ? 'Editor' : u.role || 'Editor'), perms: admin ? '' : JSON.stringify({ sec: P.sec, pages: P.pages, approval: P.approval }) };
-      if (!admin) rec.sections = Object.keys(P.sec).filter(function (k) { return P.sec[k] !== 'none'; }).join(',') || 'none';
-      U.call('api_save', 'core_users', rec).then(function (res) { if (!res.ok) { U.toast((res.errors || []).join(' • '), 1); return; } U.upsert('core_users', res.row); U.toast(L('تم حفظ الصلاحيات ✓', 'Permissions saved ✓')); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
+      var rec = { id: cur };
+      if (me.owner) rec.full_access = lvl === 'full';
+      if (lvl === 'full') { rec.role = 'Admin'; rec.perms = ''; }
+      else if (lvl === 'admin') { rec.role = 'Admin'; rec.perms = JSON.stringify({ one: !!P.one, hr: !!P.hr }); }
+      else {
+        rec.role = u.role === 'Admin' ? 'Editor' : u.role || 'Editor';
+        var sec = Object.assign({}, P.sec); if (P.one) sec.emp = 'manage'; else delete sec.emp;
+        rec.perms = JSON.stringify({ sec: sec, pages: P.pages, approval: P.approval, one: !!P.one, hr: !!P.hr });
+        rec.sections = Object.keys(sec).filter(function (k) { return sec[k] !== 'none'; }).join(',') || 'none';
+      }
+      U.call('api_save', 'core_users', rec).then(function (res) { if (!res.ok) { U.toast((res.errors || []).join(' • '), 1); return; } U.upsert('core_users', res.row); z._pu = null; permEditor(z, me, ownerId); U.toast(L('تم حفظ الصلاحيات ✓', 'Permissions saved ✓')); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
     };
   }
   /* fit a report page that runs slightly longer than its sheet (up to 30%) onto one sheet; longer statements are left to continue */
@@ -13683,7 +13721,8 @@ var App = (function () {
     });
   }
   function printUnfit(sc) { $$('.rp', sc).forEach(function (pg) { if (pg.classList.contains('pf-fit')) { pg.style.width = pg.dataset.pfw || ''; pg.style.height = ''; } pg.style.zoom = ''; pg.classList.remove('pf-fit'); }); }
-  function hasOne() { return U.S().sections.some(function (x) { return x.code === 'emp'; }); }
+  function roleName(u) { return u.owner ? L('مالك النظام', 'System owner') : u.full ? L('صلاحيات كاملة', 'Full access') : u.role; }
+  function hasOne() { var u = U.S().user || {}; return (u.owner || u.full || u.one) && U.S().sections.some(function (x) { return x.code === 'emp'; }); }
   function spaceSw() {
     var one = hasOne(), hr = HR.allowed(); if (!one && !hr) return '';
     var sp = route.space || 'admin', b = function (k, l) { return '<button type="button" data-space="' + k + '" class="' + (sp === k ? 'on' : '') + '">' + l + '</button>'; };
@@ -13719,7 +13758,7 @@ var App = (function () {
       '<button class="ib" data-theme-btn aria-label="Theme" data-hint="' + L('الوضع الليلي / النهاري', 'Dark / light mode') + '">' + (Prefs.mode() === 'dark' ? UX.I.sun : UX.I.moon) + '</button>' +
       '<button class="ib bell" data-bell aria-label="Notifications" data-hint="' + L('الإشعارات', 'Notifications') + '">' + UX.I.bell + '<span class="badge hidden" data-nbadge></span></button>' +
       '<div class="lang" role="group"><button type="button" data-lang="en" class="' + (I18N.get() === 'en' ? 'on' : '') + '">EN</button><button type="button" data-lang="ar" class="' + (I18N.get() === 'ar' ? 'on' : '') + '">ع</button></div>' +
-      '<div class="user hide-m" title="' + esc(S.user.name) + ' · ' + esc(S.user.role) + '"><span class="av">' + esc(ini) + '</span><span class="u-t"><b>' + esc(S.user.name) + '</b><small>' + esc(S.user.role) + '</small></span></div>' +
+      '<div class="user hide-m" title="' + esc(S.user.name) + ' · ' + esc(roleName(S.user)) + '"><span class="av">' + esc(ini) + '</span><span class="u-t"><b>' + esc(S.user.name) + '</b><small>' + esc(roleName(S.user)) + '</small></span></div>' +
       '<button class="ib out-btn" data-signout aria-label="Sign out" data-hint="' + L('خروج', 'Sign out') + '">' + ICON.out + '</button></header><div class="hdr-line"></div>' +
       '<div class="layout"><nav class="side" id="side"></nav><main class="main" id="main"></main></div><div class="busy hidden" id="busy" role="status" aria-live="polite"><div class="spin"></div><span class="busy-t">' + L('جارٍ الحفظ…', 'Saving…') + '</span><i class="busy-bar"></i></div>';
     $('[data-menu]').onclick = function (e) { e.stopPropagation(); $('#side').classList.toggle('open'); };
@@ -14171,17 +14210,20 @@ var App = (function () {
   function settings(m) {
     var S = U.S();
     var tabs = [['gen', 'الإعدادات'], ['users', 'المستخدمين'], ['lists', 'القوائم المنسدلة'], ['taxes', 'الضرائب'], ['periods', 'الفترات'], ['approvals', 'طلبات التعديل' + (window.Approvals && Approvals.pending() ? ' <span class="nb">' + Approvals.pending() + '</span>' : '')], ['sup', 'الموردين'], ['backup', 'حماية البيانات'], ['import', 'استيراد / تحديث البيانات'], ['health', 'مراجعة وتصحيح البيانات'], ['audit', 'سجل التعديلات']];
+    var FULL_TABS = { gen: 1, users: 1, backup: 1, import: 1, health: 1 }; // system settings, users, data protection, import, data review: the owner and full users
+    if (!(S.user && S.user.full)) tabs = tabs.filter(function (t) { return !FULL_TABS[t[0]]; });
     if (!(S.user && S.user.canAudit)) tabs = tabs.filter(function (t) { return t[0] !== 'audit'; });
-    var tab = route.tab && tabs.some(function (t) { return t[0] === route.tab; }) ? route.tab : 'gen';
+    var tab = route.tab && tabs.some(function (t) { return t[0] === route.tab; }) ? route.tab : tabs[0][0];
     $('#cur-chip').textContent = '';
     m.innerHTML = pageHead(L('الإعدادات', 'Configuration'), L('الإعدادات والمستخدمون', 'Settings & users'), L('الإعدادات العامة، والمستخدمون والصلاحيات، والقوائم والضرائب والموردون.', 'General settings, users & access, lists, taxes and suppliers.')) + '<div class="tabs">' + tabs.map(function (t) { return '<a href="#" data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div><div id="tabz"></div>';
     $$('[data-tab]', m).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); route.tab = a.dataset.tab; settings(m); }; });
     var z = $('#tabz', m);
+    if (!(S.user && S.user.full) && /^(lists|taxes|periods)$/.test(tab)) { var nt = document.createElement('div'); nt.className = 'infobox'; nt.innerHTML = '<div>' + L('<b>تحتاج موافقة:</b> أي إضافة أو تعديل أو إلغاء هنا يُرسل لمالك النظام، ويُطبَّق بعد موافقته. تجد طلباتك في «طلبات التعديل».', '<b>Needs approval:</b> anything you add, change or cancel here goes to the system owner and applies once he approves. Your requests are under «Change requests».') + '</div>'; z.parentNode.insertBefore(nt, z); }
     if (tab === 'backup') { Protect.render(z); return; }
     if (tab === 'import') { Importer.render(z); return; }
     if (tab === 'gen') {
       var MOVE = { fw_price_tolerance: 'car', fw_tip_max: 'car' }; // company-car refuelling, not site / port diesel
-      var groups = {}; U.rows('core_settings').filter(function (r) { return r.section !== 'rep' && !/^cycle_|^protect_/.test(r.key); }).forEach(function (r) { var g = MOVE[r.key] || r.section; (groups[g] = groups[g] || []).push(r); });
+      var groups = {}; U.rows('core_settings').filter(function (r) { return r.section !== 'rep' && !/^cycle_|^protect_|^hr_users$/.test(r.key); }).forEach(function (r) { var g = MOVE[r.key] || r.section; (groups[g] = groups[g] || []).push(r); });
       var order = ['core'].concat(S.allSections.map(function (s) { return s.code; }));
       z.innerHTML = order.filter(function (g) { return groups[g]; }).map(function (g) {
         return '<div class="card"><h3>' + (g === 'core' ? 'عام (التقارير)' : esc(U.secName(g))) + '</h3><div class="fgrid">' + groups[g].map(function (r) {
@@ -14200,10 +14242,10 @@ var App = (function () {
       var me = S.user || {}, ownerId = S.ownerId || '';
       var ownNm = ownerId ? ' (' + esc((U.ctx().byId('core_users', ownerId) || {}).name || '') + ')' : '';
       z.innerHTML = '<div class="infobox no-tr">' + L('أضف المستخدم هنا، ثم عيّن له كلمة مرور مؤقتة من الأسفل وأرسلها مع رابط المنظومة، وسيُطلب منه تغييرها عند أول دخول. لا حاجة لمشاركة ملف الشيت.' +
-        '<br><b>الصلاحيات:</b> من لوحة «الصلاحيات» بالأسفل: اختر المستخدم، ثم حدّد لكل قسم (مخفي / عرض / إدخال / إدارة)، والصفحات التي تظهر له، وهل تحتاج تعديلاته المهمة إلى موافقتك.' +
+        '<br><b>الصلاحيات:</b> من لوحة «الصلاحيات» بالأسفل اختر المستخدم ثم مستواه: <b>صلاحيات كاملة</b> (مثلك تمامًا)، أو <b>Admin</b> (يدير كل الأقسام بدون إعدادات النظام، وتعديله على الضرائب والفترات والقوائم يصلك للموافقة)، أو <b>مخصصة</b> (لكل قسم: مخفي / عرض / إدخال / إدارة). وتمنح SAFfly ONE وHR لمن تريد.' +
         '<br><b>مالك النظام' + ownNm + ':</b> لا يستطيع أحد غيره تعديل حسابه أو إيقافه أو تغيير كلمة مروره، وسجل التعديلات يظهر له وحده ولمن يمنحه هو صلاحية «يرى سجل التعديلات».',
         'Add the user here, then set a temporary password below and send it with the system link; they will be asked to change it at first sign-in. There is no need to share the sheet file.' +
-        '<br><b>Access:</b> in the «Access» panel below, choose the user, then set each section (hidden / view / entry / manage), the pages they see, and whether their important edits need your approval.' +
+        '<br><b>Access:</b> in the «Permissions» panel below choose the user and his level: <b>Full access</b> (exactly like you), <b>Admin</b> (manages every section without system settings; his changes to taxes, periods and lists come to you for approval) or <b>Custom</b> (per section: hidden / view / entry / manage). Give SAFfly ONE and HR to whoever you want.' +
         '<br><b>System owner' + ownNm + ':</b> nobody else can edit, deactivate or reset the owner\'s account; the change log is visible only to the owner and to users the owner grants «Sees the change log».') + '</div><div id="ul"></div>' +
         '<div id="pe"></div>' +
         '<div class="card" style="margin-top:14px"><h3>تعيين كلمة مرور مؤقتة</h3><div class="day-head"><div class="fld"><label>المستخدم</label><select class="inp" id="sp-u">' + U.rows('core_users').filter(function (u) { return me.owner || u.id !== ownerId; }).map(function (u) { return '<option value="' + esc(u.id) + '">' + esc(u.name + ' — ' + (u.username || u.email)) + '</option>'; }).join('') + '</select></div>' +
