@@ -3031,6 +3031,35 @@ html[dir=rtl] .dsec-d{text-align:right}
 .rt-mv button:disabled{opacity:.35;cursor:default}
 .rt-ol .rt-st{list-style:'▶ ';font-weight:700}
 
+/* full backup button + run steps + places */
+.pr-all{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:14px 0 4px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,rgba(22,64,143,.07),rgba(22,64,143,.02));border:1px solid rgba(22,64,143,.18)}
+.pr-all b{display:block;font-size:15px}
+.pr-all span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.6}
+.pr-all .btn{min-height:44px;padding:0 20px;font-size:14.5px;gap:8px;display:inline-flex;align-items:center}
+.pr-all .btn svg{width:18px;height:18px}
+.pr-run ol{list-style:none;margin:10px 0 6px;padding:0;display:grid;gap:8px}
+.pr-run li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft)}
+.pr-run li i{flex:0 0 22px;height:22px;border-radius:50%;border:2px solid var(--line);margin-top:1px;position:relative}
+.pr-run li b{display:block;font-size:13.5px}
+.pr-run li span{display:block;font-size:12px;color:var(--mute);margin-top:2px;word-break:break-word}
+.pr-run li.run i{border-color:var(--info);border-top-color:transparent;animation:prspin .8s linear infinite}
+.pr-run li.ok i{border-color:var(--ok);background:var(--ok)}
+.pr-run li.ok i::after{content:'';position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.pr-run li.err{border-color:rgba(200,60,60,.35)}
+.pr-run li.err i{border-color:var(--bad,#c33);background:var(--bad,#c33)}
+.pr-run li.err span{color:var(--bad,#c33)}
+.pr-run li.skip{opacity:.6}
+.pr-run li.skip i{border-style:dashed}
+.pr-run.ok h3{color:var(--ok)}
+@keyframes prspin{to{transform:rotate(360deg)}}
+.pr-pls{display:grid;gap:10px;margin-top:8px}
+.pr-pl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 14px;border:1px solid var(--line);border-radius:12px}
+.pr-pi{flex:0 0 36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--soft);color:var(--b-600,#16408F)}
+.pr-pl b{display:block;font-size:14px}
+.pr-pl .grow>span{display:block;font-size:12.5px;color:var(--mute);margin-top:2px;line-height:1.6}
+.pr-pa{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:560px){.pr-all .btn{width:100%;justify-content:center}.pr-pa{width:100%}.pr-pa .btn{flex:1 1 auto;justify-content:center}}
+
 /* ============ Report pages (A4) — same look as the Excel statements ============ */
 .rp{width:210mm;min-height:297mm;background:#fff;margin:0 auto 16px;padding:10mm 9mm;box-shadow:0 2px 10px rgba(0,0,0,.08);
   font-family:"SAF Sans",Calibri,"Segoe UI",Carlito,Arial,sans-serif;color:#2F3B45;font-size:8.2pt;direction:ltr;text-align:left;line-height:1.35;position:relative}
@@ -12062,7 +12091,7 @@ var Protect = (function () {
 
   function render(z) {
     var S = U.S();
-    z.innerHTML = '<div data-pr-main><div class="empty">' + L('جارٍ التحميل…', 'Loading…') + '</div></div>' + integrityCard() +
+    z.innerHTML = '<div data-pr-main><div class="empty">' + L('جارٍ التحميل…', 'Loading…') + '</div></div><div data-pr-run></div><div data-pr-places></div>' + integrityCard() +
       '<div class="card"><h3>' + L('استرجاع من نسخة بيانات', 'Restore from a data copy') + '</h3>' +
       '<p class="pr-desc">' + L('اختر ملف البيانات (JSON) الذي نزّلته أو وصلك بالبريد (يمكن اختيار ملف ZIP مباشرة). تظهر مقارنة كاملة مع البيانات الحالية، ولا يُسترجع إلا السجل الناقص بنفس رقمه. لا يُعدَّل أي سجل موجود ولا يُحذف شيء.', 'Choose the data file (JSON) you downloaded or received by e-mail (a ZIP can be chosen directly). A full comparison with the current data appears; only missing records are brought back, with their own numbers. No existing record is changed and nothing is deleted.') + '</p>' +
       '<label class="btn"><input type="file" accept=".json,.zip,application/json,application/zip" data-pr-file hidden>' + L('اختيار ملف النسخة', 'Choose the copy file') + '</label><div data-pr-rs style="margin-top:12px"></div></div>' +
@@ -12070,7 +12099,7 @@ var Protect = (function () {
     var hg = $('[data-hgo]', z); if (hg) hg.onclick = function () { App.go({ page: 'settings', tab: 'health' }); };
     $('[data-pr-file]', z).onchange = function () { if (this.files[0]) readCopy(z, this.files[0]); this.value = ''; };
     U.call('api_protectInfo').then(function (p) { S.protect = p; main(z, p); }).catch(function (e) { $('[data-pr-main]', z).innerHTML = '<div class="errbox">' + esc(U.errMsg(e)) + '</div>'; });
-    listCopies(z);
+    listCopies(z); places(z);
   }
 
   function main(z, p) {
@@ -12082,6 +12111,8 @@ var Protect = (function () {
     var h = '<div class="card pr-card"><div class="pr-hd"><span class="pr-shield ' + (is.some(function (x) { return x.lv === 'high'; }) ? 'bad' : is.length ? 'mid' : 'ok') + '">' + IC.shield + '</span><div class="grow"><h3 style="margin:0">' + L('حماية البيانات', 'Data protection') + '</h3>' +
       '<div class="pr-state">' + (is.length ? L(is.length + ' ملاحظة تحتاج إجراء', is.length + ' item(s) need action') : L('كل شيء محمي ويعمل تلقائيًا', 'Everything is protected and runs automatically')) + '</div></div>' +
       '<label class="pr-sw"><input type="checkbox" data-pr-on' + (on ? ' checked' : '') + '><span></span><b>' + L('الحماية التلقائية', 'Automatic protection') + '</b></label></div>' +
+      '<div class="pr-all"><div class="grow"><b>' + L('نسخة احتياطية شاملة — كل شيء بضغطة واحدة', 'Full backup — everything in one click') + '</b><span>' + L('الشيت كاملًا + الصور والعقود والفواتير + البيانات والملفات على البريد + نسخة من البيانات على جهازك', 'The whole spreadsheet + photos, contracts & invoices + data and files by e-mail + a copy of the data on this device') + '</span></div>' +
+      '<button class="btn pri" data-pr-all' + (RUN ? ' disabled' : '') + '>' + IC.shield + ' ' + L('نسخ كل شيء الآن', 'Back up everything now') + '</button></div>' +
       (is.length ? '<ul class="pr-is">' + is.map(function (x) { return '<li class="' + x.lv + '">' + esc(L(x.ar, x.en)) + '</li>'; }).join('') + '</ul>' : '') +
       '<div class="pr-grid">' +
       tile(IC.sheet, L('الشيت (كل البيانات)', 'Spreadsheet (all data)'), esc(when(p.sheet_at)), L('نسخة كاملة يوميًا الساعة ' + p.hour + ':00 · يُحتفظ بآخر النسخ', 'Full copy daily at ' + p.hour + ':00 · latest copies kept'), p.daily && p.sheet_at && age(p.sheet_at) <= 2,
@@ -12132,6 +12163,67 @@ var Protect = (function () {
         .catch(function (e) { busy(b, false); U.toast(U.errMsg(e), 1); });
     };
     $('[data-bk-json]', box).onclick = downloadAll;
+    $('[data-pr-all]', box).onclick = function () { runAll(z, p); };
+  }
+
+  /* ---------- one button: every kind of copy, one after the other ---------- */
+  var RUN = false;
+  function runAll(z, p) {
+    if (RUN) return;
+    var S = U.S(), el = $('[data-pr-run]', z);
+    var steps = [
+      { ar: 'نسخة كاملة من الشيت (كل البيانات)', en: 'A full copy of the spreadsheet (all data)', fn: function () { return U.call('api_backupNow').then(function (r) { return r.name; }); } },
+      { ar: 'نسخ الصور والعقود والفواتير على Drive', en: 'Copy photos, contracts & invoices on Drive', fn: function () { return U.call('api_protectFilesNow').then(function (r) { var x = r.run; return (x.copied ? L('نُسخ ' + x.copied + ' ملف جديد', x.copied + ' new file(s) copied') : L('كل الملفات محمية', 'All files protected')) + ' · ' + (x.total - x.pending) + ' / ' + x.total + (x.pending ? L(' · الباقي يكتمل تلقائيًا', ' · the rest completes automatically') : ''); }); } },
+      { ar: 'إرسال البيانات والملفات إلى البريد', en: 'E-mail the data and the files', fn: p.email ? function () { return U.call('api_protectMailNow').then(function (r) { if (!r.mail || !r.mail.ok) throw new Error((r.mail && r.mail.error) || L('تعذّر الإرسال', 'Could not send')); var f = r.files || {}; if (f.error) throw new Error(L('أُرسلت البيانات، وتعذّر إرسال الملفات: ', 'Data sent; files could not be sent: ') + f.error); return L('إلى ', 'To ') + r.mail.to + ' · ' + (f.sent ? L(f.sent + ' ملف في ' + f.parts + ' رسالة', f.sent + ' file(s) in ' + f.parts + ' e-mail(s)') : L('لا ملفات جديدة', 'no new files')) + (f.pending ? L(' · الباقي (' + f.pending + ') يُرسل تلقائيًا', ' · the rest (' + f.pending + ') follows automatically') : ''); }); } : null, skip: L('لم يُحدَّد بريد الاستلام', 'No e-mail set') },
+      { ar: 'تنزيل نسخة من البيانات على هذا الجهاز', en: 'Download a copy of the data to this device', fn: function () { downloadAll(); return Promise.resolve('SAFfly_Admin_HR_Data_' + S.today + '.json'); } }
+    ];
+    steps.forEach(function (x) { x.st = x.fn ? 'wait' : 'skip'; x.msg = x.fn ? '' : x.skip; });
+    var t0 = Date.now();
+    var draw = function (done) {
+      var bad = steps.filter(function (x) { return x.st === 'err'; }).length;
+      el.innerHTML = '<div class="card pr-run' + (done ? (bad ? ' bad' : ' ok') : '') + '"><h3>' + (done ? (bad ? L('اكتملت النسخة مع ملاحظات', 'Backup finished with notes') : L('تمت النسخة الشاملة ✓', 'Full backup complete ✓')) : L('جارٍ النسخ الشامل… لا تغلق الصفحة', 'Full backup running… keep this page open')) + '</h3><ol>' +
+        steps.map(function (x) { return '<li class="' + x.st + '"><i></i><div><b>' + L(x.ar, x.en) + '</b>' + (x.msg ? '<span>' + esc(x.msg) + '</span>' : x.st === 'run' ? '<span>' + L('جارٍ التنفيذ…', 'Working…') + '</span>' : '') + '</div></li>'; }).join('') + '</ol>' +
+        (done ? '<div class="hint">' + L('المدة: ', 'Time: ') + Math.max(1, Math.round((Date.now() - t0) / 1000)) + L(' ثانية · الأماكن بالأسفل', ' s · locations below') + '</div>' : '') + '</div>';
+    };
+    RUN = true; var btn = $('[data-pr-all]', z); if (btn) { btn.disabled = true; btn.classList.add('is-busy'); }
+    draw(false); el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    var i = 0;
+    var next = function () {
+      while (i < steps.length && !steps[i].fn) i++;
+      if (i >= steps.length) return finish();
+      var x = steps[i]; x.st = 'run'; draw(false);
+      x.fn().then(function (m) { x.st = 'ok'; x.msg = m || ''; }, function (e) { x.st = 'err'; x.msg = U.errMsg(e); }).then(function () { i++; next(); });
+    };
+    var finish = function () {
+      RUN = false; draw(true);
+      var bad = steps.some(function (x) { return x.st === 'err'; });
+      U.toast(bad ? L('اكتملت النسخة مع ملاحظات — راجع الخطوات', 'Backup finished with notes — check the steps') : L('تمت النسخة الاحتياطية الشاملة', 'Full backup complete'), bad ? 'info' : 'ok');
+      U.call('api_protectInfo').then(function (st) { S.protect = st; main(z, st); if (window.Dash && Dash.refreshBanner) Dash.refreshBanner(); }).catch(function () { });
+      listCopies(z); places(z);
+    };
+    next();
+  }
+
+  /* ---------- where everything is kept ---------- */
+  function places(z) {
+    var el = $('[data-pr-places]', z); if (!el) return;
+    el.innerHTML = '<div class="card"><h3>' + L('أين تُحفظ البيانات؟', 'Where is everything kept?') + '</h3><div class="empty">' + L('جارٍ التحميل…', 'Loading…') + '</div></div>';
+    U.call('api_protectPlaces').then(function (r) {
+      var row = function (ic, title, desc, links) {
+        return '<div class="pr-pl"><span class="pr-pi">' + ic + '</span><div class="grow"><b>' + title + '</b><span>' + desc + '</span></div><div class="pr-pa">' + links.filter(Boolean).map(function (k) { return '<a class="btn sm" target="_blank" rel="noopener" href="' + esc(k.url) + '">' + esc(k.label) + ' ↗</a>'; }).join('') + '</div></div>';
+      };
+      var ON = { Invoices: ['الفواتير', 'Invoices'], Housing: ['السكن والعقود', 'Housing'], 'Company Cars': ['السيارات', 'Company cars'] };
+      var orig = r.originals.map(function (f) { var k = f.name.replace(/^SAFfly Admin & HR — /, ''); return { url: f.url, label: ON[k] ? L(ON[k][0], ON[k][1]) : k }; });
+      el.innerHTML = '<div class="card"><h3>' + L('أين تُحفظ البيانات؟', 'Where is everything kept?') + '</h3>' +
+        '<p class="pr-desc">' + L('الأصل هو ما تعمل عليه المنظومة الآن، والنسخ في مكان منفصل لا تكتب عليه المنظومة إلا بالإضافة. كل الروابط تفتح في Drive بحسابك فقط.', 'The originals are what the system works on now; the copies live separately and are only ever added to. Every link opens in Drive under your own account.') + '</p>' +
+        '<div class="pr-pls">' +
+        row(IC.sheet, L('البيانات الأصلية (الشيت)', 'The live data (spreadsheet)'), L('كل السجلات والأرقام — لا تعدّل فيها يدويًا، كل التعديل من المنظومة', 'Every record and figure — do not edit it by hand; all changes go through the system') + ' · <span dir="ltr">' + esc(r.sheet.name) + '</span>', [{ url: r.sheet.url, label: L('فتح الشيت', 'Open the sheet') }]) +
+        row(IC.files, L('الملفات الأصلية', 'The original files'), L('العقود والصور والفواتير التي ترفعها — كل وحدة وسيارة في مجلدها', 'The contracts, photos and invoices you upload — each unit and car in its own folder'), orig.length ? orig : [{ url: '#', label: L('لم تُرفع ملفات بعد', 'No uploads yet') }]) +
+        row(IC.shield, L('النسخ الاحتياطية', 'The backups'), L('نسخ الشيت اليومية (آخر 30) ونسخة الملفات', 'Daily spreadsheet copies (latest 30) and the files copy') + (r.last ? ' · ' + L('آخر نسخة: ', 'latest: ') + esc(r.last.at) : ''), [{ url: r.backups.url, label: L('مجلد النسخ', 'Backups folder') }, r.last ? { url: r.last.url, label: L('آخر نسخة شيت', 'Latest sheet copy') } : null, r.mirror ? { url: r.mirror.url, label: L('نسخة الملفات', 'Files copy') } : null]) +
+        row(IC.mail, L('خارج Google (البريد)', 'Outside Google (e-mail)'), r.email ? L('رسائل بعنوان «SAFfly Admin & HR — نسخة البيانات» و«نسخة الملفات» في ', 'E-mails titled “SAFfly Admin & HR — نسخة البيانات / نسخة الملفات” in ') + '<span dir="ltr">' + esc(r.email) + '</span>' : L('لم يُحدَّد بريد بعد', 'No e-mail set yet'), []) +
+        row(IC.link, L('على جهازك', 'On your device'), L('ملف ', '') + '<span dir="ltr">SAFfly_Admin_HR_Data_….json</span>' + L(' في مجلد التنزيلات (Downloads) بعد كل نسخة شاملة', ' in your Downloads folder after every full backup'), []) +
+        '</div></div>';
+    }).catch(function (e) { el.innerHTML = '<div class="card"><div class="errbox">' + esc(U.errMsg(e)) + '</div></div>'; });
   }
 
   function integrityCard() {
