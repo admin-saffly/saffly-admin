@@ -12054,6 +12054,8 @@ var Protect = (function () {
     else if (p.weekly && p.mail_at && age(p.mail_at) > 8) out.push({ lv: 'mid', ar: 'آخر نسخة بالبريد ' + when(p.mail_at), en: 'Last e-mailed copy: ' + when(p.mail_at) });
     if (Number(p.unlinked) > 0) out.push({ lv: 'low', ar: p.unlinked + ' وحدة/سيارة بدون مجلد ثابت', en: p.unlinked + ' unit(s)/car(s) without a fixed folder' });
     if (p.mail_err) out.push({ lv: 'mid', ar: 'البريد: ' + p.mail_err, en: 'E-mail: ' + p.mail_err });
+    if (p.mailf_err) out.push({ lv: 'mid', ar: 'إرسال الملفات بالبريد: ' + p.mailf_err, en: 'E-mailing files: ' + p.mailf_err });
+    if (Number(p.mailf_pending) > 0 && !p.mailf_err) out.push({ lv: 'low', ar: p.mailf_pending + ' ملف في انتظار الإرسال بالبريد (يكتمل تلقائيًا)', en: p.mailf_pending + ' file(s) waiting to be e-mailed (completes automatically)' });
     if (p.files_err) out.push({ lv: 'mid', ar: 'الملفات: ' + p.files_err, en: 'Files: ' + p.files_err });
     return out;
   }
@@ -12086,7 +12088,7 @@ var Protect = (function () {
         '<button class="btn sm" data-pr-sheet>' + L('نسخة الآن', 'Copy now') + '</button>') +
       tile(IC.files, L('الصور والعقود والفواتير', 'Photos, contracts & invoices'), (tot ? prot + ' / ' + tot : '—'), (p.files_at ? L('آخر نسخ: ', 'Last copy: ') + esc(when(p.files_at)) + ' · ' + mb(p.files_bytes) : L('لم تُنسخ بعد — نسخة أسبوعية للملفات الجديدة فقط', 'Not copied yet — weekly copy of new files only')), p.weekly && p.files_at && !(Number(p.files_pending) > 0) && age(p.files_at) <= 8,
         '<button class="btn sm" data-pr-files>' + L('نسخ الملفات الآن', 'Copy files now') + '</button>') +
-      tile(IC.mail, L('نسخة خارج Google', 'Copy outside Google'), esc(p.mail_at ? when(p.mail_at) : L('لم تُرسل بعد', 'Not sent yet')), p.email ? L('تصل إلى ', 'Sent to ') + '<span dir="ltr">' + esc(p.email) + '</span>' : L('حدّد البريد بالأسفل', 'Set the e-mail below'), !!(p.email && p.mail_at && age(p.mail_at) <= 8),
+      tile(IC.mail, L('نسخة خارج Google', 'Copy outside Google'), esc(p.mail_at ? when(p.mail_at) : L('لم تُرسل بعد', 'Not sent yet')), p.email ? L('تصل إلى ', 'Sent to ') + '<span dir="ltr">' + esc(p.email) + '</span>' + '<br>' + (p.mailf_at ? L('البيانات + الملفات: ', 'Data + files: ') + (Number(p.mailf_sent) || 0) + ' / ' + ((Number(p.mailf_total) || 0) - (Number(p.mailf_big) || 0)) + L(' ملف', ' files') + (Number(p.mailf_big) ? L(' · ' + p.mailf_big + ' كبير على Drive فقط', ' · ' + p.mailf_big + ' too large, Drive only') : '') : L('البيانات + كل الملفات (الجديد فقط كل أسبوع)', 'Data + all files (only new ones each week)')) : L('حدّد البريد بالأسفل', 'Set the e-mail below'), !!(p.email && p.mail_at && age(p.mail_at) <= 8 && !p.mailf_err),
         '<button class="btn sm" data-pr-mail' + (p.email ? '' : ' disabled') + '>' + L('إرسال نسخة الآن', 'Send a copy now') + '</button>') +
       tile(IC.link, L('مجلد لكل وحدة وسيارة', 'A folder per unit & car'), (p.units - p.unlinked) + ' / ' + p.units, L('كل مستند يُحفظ في مجلد صاحبه تلقائيًا', 'Every document goes to its own folder automatically'), !(Number(p.unlinked) > 0),
         Number(p.unlinked) > 0 ? '<button class="btn sm" data-pr-link>' + L('ربط الكل', 'Link all') + '</button>' : '') +
@@ -12094,8 +12096,8 @@ var Protect = (function () {
       '<div class="pr-cfg"><div class="fld"><label>' + L('بريد استلام النسخة الأسبوعية', 'E-mail for the weekly copy') + '</label><input class="inp" type="email" dir="ltr" data-pr-email value="' + esc(p.email || '') + '" placeholder="name@saffly.com"><div class="hint">' + L('بريد الشركة (Outlook) — تبقى معك نسخة لو تعطّل حساب Google', 'Company e-mail (Outlook) — you keep a copy even if the Google account fails') + '</div></div>' +
       '<div class="fld"><label>' + L('يوم النسخ الأسبوعي', 'Weekly copy day') + '</label><select class="inp" data-pr-day>' + DAYS.map(function (d) { return '<option value="' + d[0] + '"' + (p.day === d[0] ? ' selected' : '') + '>' + L(d[1], d[2]) + '</option>'; }).join('') + '</select><div class="hint">' + L('الساعة ' + ((p.hour + 1) % 24) + ':00 بتوقيت القاهرة', 'At ' + ((p.hour + 1) % 24) + ':00 Cairo time') + '</div></div>' +
       '<button class="btn pri" data-pr-save>' + L('حفظ', 'Save') + '</button><span class="grow"></span><button class="btn" data-bk-json>' + L('تنزيل كل البيانات (JSON)', 'Download all data (JSON)') + '</button></div>' +
-      '<div class="infobox pr-note">' + L('<b>ماذا يحمي كل جزء؟</b> الشيت = كل الأرقام والسجلات · الملفات = العقود والصور والفواتير نفسها (لا يُحذف أي ملف من النسخة حتى لو حُذف الأصل) · البريد = نسخة خارج Google لو تعطّل الحساب. لا تُرسل كلمات المرور ولا الحسابات في أي نسخة.',
-        '<b>What does each part protect?</b> Spreadsheet = every figure and record · Files = the contracts, photos and invoices themselves (a copy is never deleted, even if the original is) · E-mail = a copy outside Google if the account fails. Passwords and accounts are never included in any copy.') + '</div></div>';
+      '<div class="infobox pr-note">' + L('<b>ماذا يحمي كل جزء؟</b> الشيت = كل الأرقام والسجلات · الملفات = العقود والصور والفواتير نفسها (لا يُحذف أي ملف من النسخة حتى لو حُذف الأصل) · البريد = البيانات والملفات خارج Google لو تعطّل الحساب. لا تُرسل كلمات المرور ولا الحسابات في أي نسخة.',
+        '<b>What does each part protect?</b> Spreadsheet = every figure and record · Files = the contracts, photos and invoices themselves (a copy is never deleted, even if the original is) · E-mail = the data and the files outside Google, in case the account fails. Passwords and accounts are never included in any copy.') + '</div></div>';
     var box = $('[data-pr-main]', z); box.innerHTML = h;
     var busy = function (b, on) { b.disabled = on; b.classList.toggle('is-busy', on); };
     var after = function (st) { S.protect = st; main(z, st); if (window.Dash && Dash.refreshBanner) Dash.refreshBanner(); };
@@ -12121,7 +12123,7 @@ var Protect = (function () {
     };
     var mb2 = $('[data-pr-mail]', box); if (mb2) mb2.onclick = function () {
       var b = this; busy(b, true);
-      U.call('api_protectMailNow').then(function (r) { if (r.mail && r.mail.ok) U.toast(L('أُرسلت النسخة إلى ', 'Copy sent to ') + r.mail.to); else U.toast((r.mail && r.mail.error) || L('تعذّر الإرسال', 'Could not send'), 1); after(r.status); })
+      U.call('api_protectMailNow').then(function (r) { if (r.mail && r.mail.ok) { var f = r.files || {}; U.toast(L('أُرسلت البيانات', 'Data sent') + (f.sent ? L(' + ' + f.sent + ' ملف في ' + f.parts + ' رسالة', ' + ' + f.sent + ' file(s) in ' + f.parts + ' e-mail(s)') : '') + (f.pending ? L(' · الباقي (' + f.pending + ') يُرسل تلقائيًا خلال دقائق', ' · the rest (' + f.pending + ') follows automatically in minutes') : '') + L(' إلى ', ' to ') + r.mail.to, f.error ? 'info' : 'ok'); } else U.toast((r.mail && r.mail.error) || L('تعذّر الإرسال', 'Could not send'), 1); after(r.status); })
         .catch(function (e) { busy(b, false); U.toast(/permission|صلاحية|authoriz/i.test(U.errMsg(e)) ? L('يحتاج إذن الإرسال مرة واحدة: افتح محرر Apps Script وشغّل الدالة weeklyProtect ثم وافق على الصلاحيات', 'Sending needs a one-time permission: open the Apps Script editor, run weeklyProtect and accept the permissions') : U.errMsg(e), 1); });
     };
     var lb = $('[data-pr-link]', box); if (lb) lb.onclick = function () {
