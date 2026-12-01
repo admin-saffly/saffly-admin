@@ -5785,7 +5785,7 @@ var Reports = (function () {
       : hdr(ctx, { title: 'Pantry & Cleaning Supplies Statement', period: rangeTxt(p.range), sub: locT + (p.category ? ' · ' + esc(p.category) : ' · pantry and cleaning supplies — separate accounts'), right: 'Stores Register' });
     h += kband([{ v: M(T.recV), l: 'Purchases (EGP)' }, { v: M(T.issV), l: 'Consumption (EGP)', hl: 1 }, { v: M(T.wasteV), l: 'Waste (EGP)' }, { v: M(T.value), l: 'Stock value (EGP)' }, { v: T.below, l: 'Below re-order level' }, { v: T.over, l: 'Above weekly allocation' }]);
     r.cats.forEach(function (c) {
-      h += '<h4>' + esc(c.cat) + '</h4>' + table([{ h: 'Code', f: function (x) { return esc(x.item.code); }, cls: 'c' }, { h: 'Item', f: function (x) { return esc(x.item.name); } }, { h: 'Unit', f: function (x) { return esc(x.item.unit); }, cls: 'c' },
+      h += '<h4>' + esc(c.cat) + '</h4>' + table([{ h: 'Code', f: function (x) { return esc(x.item.code); }, cls: 'c' }, { h: 'Item', f: function (x) { return esc(x.item.name); } }, { h: 'Unit', f: function (x) { return esc(UNIT_EN[x.item.unit] || x.item.unit || ''); }, cls: 'c' },
         { h: 'Opening', f: function (x) { return M(x.open); }, cls: 'n' }, { h: 'Received', f: function (x) { return M(x.rec); }, cls: 'n' }, { h: 'Issued', f: function (x) { return M(x.iss); }, cls: 'n' }, { h: 'Waste', f: function (x) { return M(x.waste); }, cls: 'n' },
         { h: 'Count adj.', f: function (x) { return x.variance ? M(x.variance) : ''; }, cls: 'n' }, { h: 'Closing', f: function (x) { return '<b>' + M(x.close) + '</b>'; }, cls: 'n' }, { h: 'Unit price', f: function (x) { return M(x.price, 2); }, cls: 'n' },
         { h: 'Consumption EGP', f: function (x) { return M(x.issV); }, cls: 'n' }, { h: 'Stock value', f: function (x) { return M(x.value); }, cls: 'n' },
@@ -5794,6 +5794,40 @@ var Reports = (function () {
     });
     if (!r.cats.length) h += '<div class="infoline">No items recorded.</div>';
     h += taxBox(r.taxes);
+    return page(h + signs(ctx) + foot(ctx), 'land');
+  }
+
+  var UNIT_EN = { 'قطعة': 'Nos', 'كيلو': 'Kg', 'علبة': 'Box', 'كرتونة': 'Carton', 'لتر': 'Liter', 'باكو': 'Pack', 'جالون': 'Gallon', 'كيس': 'Bag', 'عبوة': 'Pack', 'كانز': 'Can' };
+  /* pantry purchases: what came in, where, how much and at what price — item by item, from the receipts */
+  function panPurchases(ctx, p) {
+    var loc = p.panLoc || '', LN = function (l) { return l === 'Head office' ? 'Head Office' : 'Site (plant)'; };
+    var ml = function (m) { return C.MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); };
+    var R = ctx.T('pan_moves').filter(function (x) { return x.move === 'استلام' && C.inRange(x.date, p.range.from, p.range.to) && (!loc || C.panLocOf(x) === loc); }).map(function (x) {
+      var pr = C.isNum(x.price_override) ? C.num(x.price_override) : C.panPrice(ctx, x.item_id, x.date, 'pan');
+      return { row: x, item: ctx.byId('pan_items', x.item_id) || {}, loc: C.panLocOf(x), qty: C.num(x.qty), price: pr, value: C.num(x.qty) * pr, doc: x.invoice_no || '—', month: x.date.slice(0, 7) };
+    }).sort(function (a, b) { return a.row.date < b.row.date ? -1 : a.row.date > b.row.date ? 1 : 0; });
+    var tot = C.sum(R, function (x) { return x.value; }), site = C.sum(R.filter(function (x) { return x.loc === 'Site'; }), function (x) { return x.value; }), ho = tot - site;
+    var byIt = {}; R.forEach(function (x) { var k = x.item.id; var o = byIt[k] = byIt[k] || { item: x.item, site: 0, ho: 0, qty: 0, value: 0, prices: [], last: 0, lastD: '' }; o[x.loc === 'Site' ? 'site' : 'ho'] += x.qty; o.qty += x.qty; o.value += x.value; o.prices.push(x.price); if (x.row.date >= o.lastD) { o.lastD = x.row.date; o.last = x.price; } });
+    var IT = Object.keys(byIt).map(function (k) { return byIt[k]; }).sort(function (a, b) { return b.value - a.value; });
+    var byDoc = {}; R.forEach(function (x) { var k = x.row.date + '|' + x.doc + '|' + x.loc; var o = byDoc[k] = byDoc[k] || { date: x.row.date, doc: x.doc, loc: x.loc, sup: x.row.supplier || '', n: 0, value: 0 }; o.n++; o.value += x.value; });
+    var DC = Object.keys(byDoc).map(function (k) { return byDoc[k]; }).sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var months = []; R.forEach(function (x) { if (months.indexOf(x.month) < 0) months.push(x.month); });
+    var chg = []; IT.forEach(function (o) { var hist = R.filter(function (x) { return x.item.id === o.item.id; }), prev = null; hist.forEach(function (x) { if (prev != null && Math.abs(x.price - prev.price) > 0.001) chg.push({ item: o.item, from: prev.price, to: x.price, date: x.row.date, doc: x.doc }); prev = x; }); });
+    var h = hdr(ctx, { title: 'Pantry Purchases — Items, Quantities and Prices', period: rangeTxt(p.range), sub: loc ? LN(loc) + ' pantry — what was received, at what price' : 'Site (plant) and Head Office pantries — what was received, at what price', right: 'Stores Register' });
+    h += kband([{ v: M(tot, 2), l: 'Received value excl. VAT (EGP)', hl: 1 }, { v: M(site, 2), l: 'Site (plant)' }, { v: M(ho, 2), l: 'Head Office' }, { v: I(IT.length), l: 'Items' }, { v: I(DC.length), l: 'Deliveries' }]);
+    h += '<h4>By item</h4>' + table([{ h: 'Code', f: function (o) { return esc(o.item.code || ''); }, cls: 'c' }, { h: 'Item', f: function (o) { return esc(o.item.name || ''); } }, { h: 'Unit', f: function (o) { return esc(UNIT_EN[o.item.unit] || o.item.unit || ''); }, cls: 'c' },
+      { h: 'Site qty', f: function (o) { return o.site ? I(o.site) : ''; }, cls: 'n' }, { h: 'Head Office qty', f: function (o) { return o.ho ? I(o.ho) : ''; }, cls: 'n' }, { h: 'Total qty', f: function (o) { return '<b>' + I(o.qty) + '</b>'; }, cls: 'n' },
+      { h: 'Average price', f: function (o) { return M(o.value / (o.qty || 1), 2); }, cls: 'n' }, { h: 'Last price', f: function (o) { return M(o.last, 2); }, cls: 'n' },
+      { h: 'Low – high', f: function (o) { var a = Math.min.apply(null, o.prices), b = Math.max.apply(null, o.prices); return a === b ? '' : M(a, 2) + ' – ' + M(b, 2); }, cls: 'n' }, { h: 'Value (EGP)', f: function (o) { return M(o.value, 2); }, cls: 'n' }], IT,
+      [{ v: 'TOTAL', span: 9 }, { v: M(tot, 2), cls: 'n' }], { empty: 'No receipts recorded in the period.' });
+    h += '<h4>By delivery</h4>' + table([{ h: 'Date', f: function (o) { return C.fmtDate(o.date); }, cls: 'c nw' }, { h: 'Document', f: function (o) { return esc(o.doc); }, cls: 'c' }, { h: 'Store', f: function (o) { return LN(o.loc); }, cls: 'c' }, { h: 'Supplier', f: function (o) { return esc(o.sup); } }, { h: 'Lines', f: function (o) { return o.n; }, cls: 'n' }, { h: 'Value excl. VAT', f: function (o) { return M(o.value, 2); }, cls: 'n' }], DC,
+      [{ v: 'TOTAL', span: 5 }, { v: M(tot, 2), cls: 'n' }]);
+    if (months.length > 1) h += '<h4>By month</h4>' + table([{ h: 'Month', f: function (m) { return ml(m); } }, { h: 'Site (plant)', f: function (m) { return M(C.sum(R.filter(function (x) { return x.month === m && x.loc === 'Site'; }), function (x) { return x.value; }), 2); }, cls: 'n' }, { h: 'Head Office', f: function (m) { return M(C.sum(R.filter(function (x) { return x.month === m && x.loc !== 'Site'; }), function (x) { return x.value; }), 2); }, cls: 'n' }, { h: 'Total', f: function (m) { return '<b>' + M(C.sum(R.filter(function (x) { return x.month === m; }), function (x) { return x.value; }), 2) + '</b>'; }, cls: 'n' }], months);
+    if (chg.length) h += '<h4>Price changes</h4>' + table([{ h: 'Item', f: function (c) { return esc(c.item.name || ''); } }, { h: 'Date', f: function (c) { return C.fmtDate(c.date); }, cls: 'c nw' }, { h: 'Document', f: function (c) { return esc(c.doc); }, cls: 'c' }, { h: 'From', f: function (c) { return M(c.from, 2); }, cls: 'n' }, { h: 'To', f: function (c) { return M(c.to, 2); }, cls: 'n' }, { h: 'Change', f: function (c) { var d = (c.to - c.from) / (c.from || 1); return st((d > 0 ? '▲ ' : '▼ ') + Math.abs(Math.round(d * 100)) + '%'); }, cls: 'c' }], chg, null, { cls: 'log tight' });
+    var docs = {}; DC.forEach(function (o) { docs[o.doc] = 1; });
+    var noDet = ctx.T('proc_invoices').filter(function (v) { return v.section === 'pan' && C.inRange(v.date, p.range.from, p.range.to) && !docs[v.invoice_no] && (!loc || (v.location || 'Site') === loc); });
+    if (noDet.length) h += '<h4>Pantry invoices without item detail</h4>' + table([{ h: 'Invoice', f: function (v) { return esc(v.invoice_no); }, cls: 'c' }, { h: 'Date', f: function (v) { return C.fmtDate(v.date); }, cls: 'c nw' }, { h: 'Store', f: function (v) { return LN(v.location || 'Site'); }, cls: 'c' }, { h: 'Supplier', f: function (v) { return esc(v.supplier || ''); } }, { h: 'Invoice total', f: function (v) { var c = C.invCalc(ctx, v); return M(c.lines.length ? c.net : (c.paper || 0), 2); }, cls: 'n' }], noDet, null, { cls: 'log tight' }) +
+      '<div class="infoline">These invoices are booked as cost, but their items were not entered — add them as a receipt (item movement) or attach the item list to include them above.</div>';
     return page(h + signs(ctx) + foot(ctx), 'land');
   }
 
@@ -5815,7 +5849,7 @@ var Reports = (function () {
     var LN = function (l) { return l === 'Head office' ? 'Head Office' : 'Site'; };
     var h = hdr(ctx, { title: 'Pantry Daily Issues', period: rangeTxt(p.range), sub: loc ? LN(loc) + ' pantry — what was issued, by day and by item' : 'Site and Head Office pantries — what was issued, by day and by item', right: 'Stores Register' });
     h += kband([{ v: I(R.length), l: 'Issue lines' }, { v: I(DY.length), l: 'Days with issues' }, { v: M(tot, 2), l: 'Value issued (EGP)', hl: 1 }, { v: M(tot / days, 2), l: 'Average per day (EGP)' }]);
-    h += '<h4>By item</h4>' + table([{ h: 'Code', f: function (x) { return esc(x.item.code || ''); }, cls: 'c' }, { h: 'Item', f: function (x) { return esc(x.item.name || ''); } }, { h: 'Location', f: function (x) { return LN(x.loc); }, cls: 'c' }, { h: 'Unit', f: function (x) { return esc(x.item.unit || ''); }, cls: 'c' },
+    h += '<h4>By item</h4>' + table([{ h: 'Code', f: function (x) { return esc(x.item.code || ''); }, cls: 'c' }, { h: 'Item', f: function (x) { return esc(x.item.name || ''); } }, { h: 'Location', f: function (x) { return LN(x.loc); }, cls: 'c' }, { h: 'Unit', f: function (x) { return esc(UNIT_EN[x.item.unit] || x.item.unit || ''); }, cls: 'c' },
       { h: 'Issued', f: function (x) { return M(x.qty); }, cls: 'n' }, { h: 'Waste', f: function (x) { return x.waste ? M(x.waste) : ''; }, cls: 'n' }, { h: 'Per day', f: function (x) { return M(x.qty / days, 2); }, cls: 'n' }, { h: 'Value (EGP)', f: function (x) { return M(x.value, 2); }, cls: 'n' }], IT,
       [{ v: 'TOTAL', span: 7 }, { v: M(tot, 2), cls: 'n' }], { empty: 'No issues recorded in the period.' });
     h += '<h4>By day</h4>' + table([{ h: 'Date', f: function (x) { return '<span class="wd">' + C.wd3(x.date) + '</span> ' + C.fmtDate(x.date); }, cls: 'c nw' }, { h: 'Location', f: function (x) { return LN(x.loc); }, cls: 'c' }, { h: 'Lines', f: function (x) { return x.n; }, cls: 'n' }, { h: 'Value (EGP)', f: function (x) { return M(x.value, 2); }, cls: 'n' }], DY,
@@ -6082,7 +6116,7 @@ var Reports = (function () {
     wtr: [{ id: 'wtrStatement', name: 'كشف المياه', p: ['range', 'siteLoc'], fn: wtrStatement }, { id: 'wtrDaily', name: 'كشف المياه اليومي (الموقع / الميناء)', p: ['range'], fn: function (c, p) { return dailySheet(c, p, 'wtr_log'); } }],
     proc: [{ id: 'grnPrint', name: 'إذن استلام (GRN)', p: ['grn'], fn: grnPrint }, { id: 'supplierStmt', name: 'كشف حساب مورد', p: ['supplier', 'range'], fn: supplierStmt },
       { id: 'poPrint', name: 'أمر شراء (LPO)', p: ['po'], fn: poPrint }, { id: 'formPrint', name: 'طلب شراء / طلب خدمة / مطالبة مصروفات', p: ['doc'], fn: formPrint }, { id: 'grnRegister', name: 'سجل أذون الاستلام', p: ['range'], fn: grnRegisterR }, { id: 'invRegister', name: 'سجل فواتير الموردين', p: ['range'], fn: invRegisterR }],
-    pan: [{ id: 'panStatement', name: 'كشف البوفيه وأدوات النظافة', p: ['range', 'panLoc', 'panCat'], fn: panStatement }, { id: 'panIssues', name: 'المنصرف اليومي من البوفيه', p: ['range', 'panLoc'], fn: panIssues }],
+    pan: [{ id: 'panStatement', name: 'كشف البوفيه وأدوات النظافة', p: ['range', 'panLoc', 'panCat'], fn: panStatement }, { id: 'panPurchases', name: 'مشتريات البوفيه — الأصناف والكميات والأسعار', p: ['range', 'panLoc'], fn: panPurchases }, { id: 'panIssues', name: 'المنصرف اليومي من البوفيه', p: ['range', 'panLoc'], fn: panIssues }],
     acc: [{ id: 'accZorfo', name: 'كشف حساب ظرفو', p: ['months', 'asOf'], fn: accZorfo },
       { id: 'accMonthly', name: 'كشف المستحقات الشهرية', p: ['months', 'accView', 'asOf'], fn: accMonthly },
       { id: 'accRent', name: 'كشف الإيجارات فقط', p: ['months', 'accView', 'rentShow', 'asOf'], fn: accRent },
@@ -14316,6 +14350,33 @@ var Overview = (function () {
     });
     return '<div class="sov-stores">' + cards.join('') + '</div>';
   }
+  /* cleaning: who cleans where, and what we pay — the office company (fixed monthly) and the site company (by attendance) */
+  function clnCompanies(ctx, rg) {
+    var nm = function (x) { return String(x || '').trim().toLowerCase(); };
+    var K = ctx.T('svc_contracts').filter(function (k) { return k.c_status === 'ساري'; });
+    if (!K.length) return '<div class="card sov-st" style="margin:0 0 14px"><div class="sov-st-e">' + L('لا توجد عقود مسجلة بعد — سجّل شركة المكتب وشركة الموقع من «البيانات الأساسية ← عقود شركات الخدمات» (أو استورد حزمة البوفيه والنظافة).', 'No contracts recorded yet — add the office and site companies under “Master data → Service contracts” (or import the pantry & cleaning pack).') + '</div></div>';
+    var cards = [['Head office', L('عمالة المكتب الرئيسي', 'Head office cleaning')], ['Site', L('عمالة المصنع (الموقع)', 'Site (plant) cleaning')]].map(function (o) {
+      var ks = K.filter(function (k) { return (k.location || 'Site') === o[0]; });
+      if (!ks.length) return '';
+      return ks.map(function (k) {
+        var inv = ctx.T('proc_invoices').filter(function (v) { return v.section === 'cln' && nm(v.supplier) === nm(k.supplier); }).map(function (v) { var c = C.invCalc(ctx, v); return { v: v, m: String(v.month || v.date || '').slice(0, 7), amt: c.lines.length ? c.net : (c.paper || 0), due: c.lines.length ? c.due : null }; })
+          .sort(function (a, b) { return a.m < b.m ? 1 : -1; });
+        var byM = {}; inv.forEach(function (x) { byM[x.m] = (byM[x.m] || 0) + x.amt; });
+        var ms = Object.keys(byM).sort().reverse().slice(0, 3);
+        var fixed = k.billing !== 'حسب الحضور اليومي', mv = C.num(k.monthly_value), withVat = mv * (1 + C.num(k.vat_rate) / 100);
+        var att = fixed ? null : C.clnReport(ctx, rg);
+        var pay = fixed ? (mv ? money(withVat) + ' <small>EGP / ' + L('شهر', 'month') + '</small>' : '—') : money(att ? att.total : 0) + ' <small>EGP</small>';
+        return '<div class="card sov-st"><div class="sov-st-h"><h3>' + o[1] + '</h3><span class="pill">' + esc(k.supplier) + '</span><span class="grow"></span><button class="btn sm" data-clnrep>' + L('تقرير التكلفة', 'Cost report') + '</button></div>' +
+          '<div class="sov-st-k"><div><span>' + (fixed ? L('بندفع شهريًا (شامل الضريبة)', 'We pay per month (incl. VAT)') : L('تكلفة الفترة الحالية (بالحضور)', 'This period (by attendance)')) + '</span><b>' + pay + '</b></div>' +
+          (fixed && mv ? '<div><span>' + L('قبل الضريبة', 'Before VAT') + '</span><b>' + money(mv) + '</b></div>' : '') +
+          '<div><span>' + L('العمالة', 'Staff') + '</span><b>' + (C.num(k.headcount) || '—') + '</b></div>' +
+          ms.map(function (m) { return '<div><span>' + L('فاتورة ', 'Invoice ') + C.periodLabel(m) + '</span><b>' + money(byM[m]) + '</b></div>'; }).join('') + '</div>' +
+          (k.staff_detail ? '<div class="sov-st-e" dir="auto" style="margin-top:8px">' + esc(k.staff_detail) + '</div>' : '') +
+          (!k.file_url ? '<div class="sov-st-e" style="margin-top:4px;color:#b45309">' + L('ملف العقد غير مرفوع', 'Contract file not uploaded') + '</div>' : '') + '</div>';
+      }).join('');
+    });
+    return '<div class="sov-stores">' + cards.join('') + '</div>';
+  }
   function render(z, sec, logs, go) {
     var ctx = U.ctx(), keys = MAP[sec] || [sec], cy = ctx.cycle(sec === 'fw' ? 'fw' : sec), cur = ctx.currentPeriod(sec), rg = C.periodRange(cur, cy);
     var b = A.bucket(ctx, 'month', cur), pb = A.bucket(ctx, 'month', C.periodShift(cur, -1));
@@ -14350,6 +14411,7 @@ var Overview = (function () {
       (lt.length ? kp(L('آخر إدخال', 'Last entry'), last ? '<bdi dir="ltr">' + C.fmtDate(last) + '</bdi>' : '—', gap == null ? '' : gap <= 0 ? L('اليوم', 'today') : gap === 1 ? L('أمس', 'yesterday') : L('منذ ' + arDays(gap), gap + ' days ago'), gap != null && gap > 2 ? 'warn' : '') : '') +
       (lt.length ? kp(L('أيام مسجلة في الفترة', 'Days recorded'), '<bdi dir="ltr">' + Object.keys(days).length + ' / ' + elapsed + '</bdi>', inP.length + L(' سطر', ' lines')) : '') + '</div>';
     if (sec === 'pan') h += panStores(ctx, rg);
+    if (sec === 'cln') h += clnCompanies(ctx, rg);
     var mx = Math.max.apply(null, trend.map(function (t) { return t.v; }).concat([1]));
     h += '<div class="sov-grid"><div class="card sov-c"><h3>' + L('آخر 6 فترات', 'Last 6 periods') + '</h3><div class="sov-tr">' + trend.map(function (t, i) {
       return '<div class="sov-b' + (i === trend.length - 1 ? ' cur' : '') + '"><em>' + (t.v ? Charts.fmt(t.v) : '') + '</em><i style="height:' + Math.max(2, Math.round(t.v / mx * 100)) + '%"></i><span>' + esc(t.l) + '</span></div>';
@@ -14359,6 +14421,7 @@ var Overview = (function () {
       (open.length ? '<div class="sov-open">' + open.slice(0, 6).map(function (t) { return '<div class="lv-' + (t.level || 'low') + '"' + (t.go ? ' data-ovt=\'' + esc(JSON.stringify(t.go)) + '\'' : '') + '>' + esc(en ? (t.en || t.ar) : (t.ar || t.en)) + '</div>'; }).join('') + (open.length > 6 ? '<a href="#" data-ovctl>' + L('كل البنود في مركز التحكم ←', 'All items in the Control Center →') + '</a>' : '') + '</div>' : '<div class="sov-none">✓ ' + L('لا توجد بنود مفتوحة', 'Nothing open') + '</div>') + '</div></div>';
     z.innerHTML = '<div class="sov">' + h + '</div>';
     U.$$('[data-ovgo]', z).forEach(function (bt) { bt.onclick = function () { go({ page: 'sec', sec: sec, tab: bt.dataset.ovgo, explicit: true }); }; });
+    U.$$('[data-clnrep]', z).forEach(function (bt) { bt.onclick = function () { App.openReport('cln', 'clnServices', { fromMonth: ctx.today.slice(0, 4) + '-01-01', toMonth: C.monthStart(ctx.today) }); }; });
     U.$$('[data-pango]', z).forEach(function (bt) { bt.onclick = function (e) { e.preventDefault(); var p = bt.dataset.pango.split('|'); window.PAN_GO = { loc: p[0], k: p[1] }; go({ page: 'sec', sec: 'pan', tab: 'entry', explicit: true }); }; });
     U.$$('[data-ovt]', z).forEach(function (el) { el.onclick = function () { try { go(JSON.parse(el.dataset.ovt)); } catch (e) {} }; });
     var cl = z.querySelector('[data-ovctl]'); if (cl) cl.onclick = function (e) { e.preventDefault(); go({ page: 'control' }); };
