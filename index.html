@@ -3418,6 +3418,9 @@ html[dir=rtl] .rp.grn .grn-tot{margin:8px auto 0 0}
 .rp.doc h4{background:#16408F;color:#fff;border-inline-start:0;border-radius:3px;padding:4px 9px;letter-spacing:.6px}
 .rp.doc table.dockv{border:1px solid #E3E9F2;border-radius:4px}
 .rp.doc .doc-ref{margin-top:4px;text-align:center;font-size:6.4pt;color:#8C97AD;letter-spacing:.2px}
+.rp .sf-sigs.doc-sig2{display:grid;grid-template-columns:1fr 1fr;gap:14mm}
+.rp .sf-sigs.doc-sig2 .sg-left{display:grid;gap:8mm}
+.rp .sf-sigs.doc-sig2 .sg-left .sf-sg-img img{max-width:44mm}
 
 /* ============ Operations & Administration Report — 16:9 slides ============ */
 @page ops{size:13.333in 7.5in;margin:0}
@@ -5556,11 +5559,14 @@ var Reports = (function () {
   function wfTag(r) { var s = r.wf_state || 'Draft'; return s === 'Draft' ? '<span class="sf-state">DRAFT — not approved</span>' : s === 'Rejected' ? '<span class="sf-state bad">REJECTED</span>' : ''; }
   function wfSigns(t, r, extra) {
     var sg = typeof DocX !== 'undefined' ? DocX.signers(t, r) : [{ l: 'Prepared By:', name: r.prepared_by || r.contact_person || '' }, { l: 'Approved By:', name: r.appr_name || '' }];
-    var cols = sg.concat(extra || []);
-    return '<div class="sf-sigs avoid" style="grid-template-columns:repeat(' + cols.length + ',1fr)">' + cols.map(function (x) {
+    sg = sg.concat(extra || []);
+    var block = function (x) {
       return '<div class="sf-sg"><span class="sf-sg-l">' + esc(x.l) + '</span><div class="sf-sg-img">' + (x.id ? '<img data-sig="' + esc(x.id) + '" alt="">' : '') + '</div><i></i><small>Signature</small><b>' + esc(x.name || '') + '</b>' +
         (x.title ? '<span>' + esc(x.title) + '</span>' : '') + (x.name || x.title ? '<span>SAFfly Limited</span>' : '') + (x.loc ? '<span>' + esc(x.loc) + '</span>' : '') + (x.when ? '<em>e-signed ' + esc(String(x.when).slice(0, 16)) + '</em>' : '') + '</div>';
-    }).join('') + '</div>';
+    };
+    // the approver on the right of the page; the preparer (and the receiver) on the left
+    var right = sg.filter(function (x) { return x.right || /^Approved/.test(x.l); })[0], left = sg.filter(function (x) { return x !== right; });
+    return '<div class="sf-sigs doc-sig2 avoid"><div class="sg-left" style="grid-template-columns:repeat(' + Math.max(1, left.length) + ',1fr)">' + left.map(block).join('') + '</div><div class="sg-right">' + (right ? block(right) : '') + '</div></div>';
   }
   function sfFoot(ctx) { var a = ctx.set('company_address', ''); return a ? '<div class="sf-foot">' + esc(a) + '</div>' : ''; }
   function sfKV(rows) { return rows.filter(function (r) { return r; }).map(function (r) { return '<div class="sf-kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1] == null ? '' : r[1]) + '</b></div>'; }).join(''); }
@@ -5602,7 +5608,7 @@ var Reports = (function () {
       { h: 'Quantity', f: function (l) { return M(l.row.qty, 2).replace(/\.00$/, ''); }, cls: 'n', w: '11%' }, { h: 'Unit Price', f: function (l) { return M(l.row.unit_price, 2); }, cls: 'n', w: '12%' }, { h: 'Amount (EGP)', f: function (l) { return '<b>' + M(l.amount, 2) + '</b>'; }, cls: 'n', w: '15%' }], c.lines);
     h += '<div class="doc-sum avoid"><div class="doc-words"><b>Total in words</b>' + esc(C.moneyWords(c.net)) + '</div>' + dtot([['Gross Amount', c.gross]].concat(c.vat ? [[vatLbl, c.vat]] : []).concat(c.wht ? [[whtLbl, -c.wht]] : []).concat([['Net Total', c.net]])) + '</div>';
     if (g.remarks) h += '<h4>Remarks</h4><div class="notes">' + esc(g.remarks) + '</div>';
-    h += wfSigns('proc_grn', g, [{ l: 'Received By:', name: g.received_by || '' }]);
+    h += wfSigns('proc_grn', g);
     return page(h + dfoot(ctx, 'proc_grn', g), 'doc');
   }
   function poPrint(ctx, p) {
@@ -13285,10 +13291,17 @@ var DocX = (function () {
   function signers(t, r) {
     var s = Wf.state(r), prep = Sign.person(r.prep_user), appr = r.appr_user ? Sign.person(r.appr_user) : null;
     var fallbackPrep = t === 'proc_po' ? r.contact_person : r.prepared_by;
-    return [
+    var out = [
       { l: t === 'proc_docs' && !/PR|شراء|Service|خدمة/.test(r.doc_type || '') ? 'Submitted By:' : 'Prepared By:', id: s !== 'Draft' && prep ? prep.id : '', name: prep ? Sign.nameOf(prep) : (fallbackPrep || ''), title: prep ? prep.title_en : '', loc: prep ? prep.location_en : '', when: s !== 'Draft' && r.prep_at ? r.prep_at : '' },
-      { l: 'Approved By:', id: s === 'Approved' && appr ? appr.id : '', name: appr ? Sign.nameOf(appr) : (r.appr_name || ''), title: appr ? appr.title_en : (r.appr_title || ''), loc: appr ? appr.location_en : '', when: s === 'Approved' ? r.appr_at : '' }
+      { l: 'Approved By:', id: s === 'Approved' && appr ? appr.id : '', name: appr ? Sign.nameOf(appr) : (r.appr_name || ''), title: appr ? appr.title_en : (r.appr_title || ''), loc: appr ? appr.location_en : '', when: s === 'Approved' ? r.appr_at : '', right: true }
     ];
+    if (t === 'proc_grn') { // the receiver is usually the one who prepares the GRN: one block «Prepared & Received By»
+      var nm = function (x) { return String(x || '').trim().toLowerCase().replace(/\s+/g, ' '); }, rb = nm(r.received_by), p0 = out[0];
+      var same = !rb || rb === nm(p0.name) || (prep && (rb === nm(prep.name) || rb === nm(prep.name_en)));
+      if (same) p0.l = 'Prepared & Received By:';
+      else out.splice(1, 0, { l: 'Received By:', id: '', name: r.received_by, title: '', loc: '', when: '' });
+    }
+    return out;
   }
   function download(t, id) {
     var r = U.ctx().byId(t, id); if (!r) return;
@@ -13299,13 +13312,14 @@ var DocX = (function () {
       (o.after || []).forEach(function (a) { var row = []; for (var i = 0; i < n - 2; i++) row.push(''); row.push(a[0], a[1]); post.push({ cells: n >= 2 ? row : a, style: a[0] === 'Total in Words' ? 'text' : 'total' }); });
       post.push({ cells: [], ht: 10 });
       var half = Math.max(1, Math.floor(n / 2));
-      var sigRow = function (k) { var row = []; for (var i = 0; i < n; i++) row.push(''); row[0] = sg[0][k] || ''; row[half] = sg[1][k] || ''; return row; };
+      var left = sg.filter(function (x) { return !x.right; }), right = sg.filter(function (x) { return x.right; })[0] || {}, colOf = function (i) { return i === 0 ? 0 : Math.min(half - 1, 2); };
+      var sigRow = function (k) { var row = []; for (var i = 0; i < n; i++) row.push(''); left.forEach(function (x, i) { if (x[k]) row[colOf(i)] = x[k]; }); row[half] = right[k] || ''; return row; };
       post.push({ cells: sigRow('l'), style: 'bold' });
-      var imgs = []; sg.forEach(function (x, i) { var d = x.id ? Sign.data(x.id) : ''; if (d) imgs.push({ col: i ? half : 0, dataUrl: d, h: 56 }); });
+      var imgs = []; sg.forEach(function (x) { var d = x.id ? Sign.data(x.id) : ''; if (d) imgs.push({ col: x.right ? half : colOf(left.indexOf(x)), dataUrl: d, h: 56 }); });
       post.push({ cells: [], ht: 46, images: imgs });
       post.push({ cells: sigRow('name'), style: 'bold' });
       post.push({ cells: sigRow('title') });
-      post.push({ cells: (function () { var row = sigRow('loc'); row[0] = row[0] ? 'SAFfly Limited · ' + row[0] : 'SAFfly Limited'; row[half] = row[half] ? 'SAFfly Limited · ' + row[half] : 'SAFfly Limited'; return row; })() });
+      post.push({ cells: (function () { var row = sigRow('loc'); [0, half].forEach(function (c) { row[c] = row[c] ? 'SAFfly Limited · ' + row[c] : 'SAFfly Limited'; }); return row; })() });
       post.push({ cells: sigRow('when').map(function (v) { return v ? 'e-signed ' + v : ''; }), style: 'muted' });
       var pre = o.pre.map(function (a) { var row = []; for (var i = 0; i < n; i++) row.push(''); row[0] = a[0] + ':'; row[1] = a[1]; if (n > 3) { row[Math.max(2, n - 2)] = a[2] + ':'; row[n - 1] = a[3]; } return row; });
       var name = U.fileName(['SAFfly', Wf.docNo(t, r).replace(/\s+/g, '-'), r.supplier || '', r.date || '']);
