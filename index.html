@@ -3061,6 +3061,90 @@ html[dir=rtl] .dsec-d{text-align:right}
 @media (max-width:560px){.pr-all .btn{width:100%;justify-content:center}.pr-pa{width:100%}.pr-pa .btn{flex:1 1 auto;justify-content:center}}
 .pe-grid.pe-adm{grid-template-columns:1fr}
 
+/* ===== signatures · approval · profile ===== */
+.wf-chip{white-space:nowrap}
+.wf-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0 14px;padding:10px 14px;border-radius:12px;border:1px solid var(--line);background:var(--soft)}
+.wf-bar.pending{border-color:rgba(217,119,6,.35);background:rgba(217,119,6,.06)}
+.wf-bar.approved,.wf-bar.signed{border-color:rgba(22,163,74,.3);background:rgba(22,163,74,.06)}
+.wf-bar.rejected{border-color:rgba(200,50,50,.35);background:rgba(200,50,50,.06)}
+.wf-bar-t{font-size:13px;color:var(--text)}
+.wf-bn{margin:0 0 16px;border-radius:16px;padding:14px 16px;background:linear-gradient(135deg,#fff7e8,#fff1d6);border:1px solid #f3c77b;box-shadow:0 6px 18px rgba(180,110,10,.12);color:#5a3a06}
+html[data-theme="dark"] .wf-bn{background:linear-gradient(135deg,#3a2a10,#2c200c);border-color:#7a5a20;color:#f6dfb0}
+.wf-bn-h{display:flex;gap:12px;align-items:center}
+.wf-bn-h b{display:block;font-size:15px}
+.wf-bn-h small{display:block;font-size:12.5px;opacity:.85;margin-top:2px}
+.wf-bn-ic{flex:0 0 38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:#f59e0b;color:#fff;animation:wfpulse 2s ease-in-out infinite}
+@keyframes wfpulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.45)}50%{box-shadow:0 0 0 7px rgba(245,158,11,0)}}
+.wf-bn-l{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-top:12px}
+.wf-bn-l button{all:unset;cursor:pointer;display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.75);border:1px solid rgba(243,199,123,.8)}
+html[data-theme="dark"] .wf-bn-l button{background:rgba(0,0,0,.25)}
+.wf-bn-l button:hover{border-color:#d97706}
+.wf-bn-l b{font-size:13.5px}
+.wf-bn-l span{grid-column:1;font-size:12px;opacity:.85}
+.wf-bn-l i{grid-row:1/3;grid-column:2;align-self:center;font-style:normal;font-weight:700;color:#b45309;font-size:12.5px}
+.nb.wf-nb{background:#f59e0b}
+.wf-head{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+.wf-head b{display:block;font-size:16px}
+.wf-head small{color:var(--mute)}
+.wf-people{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.wf-p{border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:2px}
+.wf-p>span{font-weight:800;font-size:12.5px;color:var(--mute)}
+.wf-p b{font-size:14px}
+.wf-p small{color:var(--mute);font-size:12px}
+.wf-p em{font-style:normal;font-size:11.5px;color:var(--mute);margin-top:4px}
+.wf-sig{height:64px;display:flex;align-items:flex-end;border-bottom:1px solid var(--line);margin:4px 0 6px;background:repeating-linear-gradient(0deg,transparent 0 63px,rgba(0,0,0,.03) 63px 64px)}
+.wf-sig img{max-height:60px;max-width:100%;object-fit:contain}
+.wf-sig img:not([src]){display:none}
+.wf-file{margin-top:10px}
+.wf-send{margin-top:12px}
+.wf-send h4{margin:0 0 8px}
+.wf-opts{display:grid;gap:8px}
+.wf-o{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.wf-o:has(input:checked){border-color:var(--b-600,#16408F);background:rgba(22,64,143,.05)}
+.wf-o b{display:block;font-size:13.5px}
+.wf-o small{display:block;font-size:12px;color:var(--mute)}
+.wf-o em{margin-inline-start:auto;font-style:normal;font-size:11.5px;color:#b45309}
+.wf-ext{margin-top:10px}
+@media (max-width:640px){.wf-people{grid-template-columns:1fr}}
+/* signature dialog */
+.sg-tabs{margin-bottom:12px}
+.sg-drop{display:flex;flex-direction:column;gap:4px;align-items:center;text-align:center;padding:22px;border:2px dashed var(--line);border-radius:14px;cursor:pointer;background:var(--soft)}
+.sg-drop:hover{border-color:var(--b-600,#16408F)}
+.sg-drop b{font-size:14.5px}
+.sg-drop span{font-size:12.5px;color:var(--mute);max-width:440px}
+.sg-ctl{display:grid;grid-template-columns:1fr auto;gap:14px;margin-top:12px;align-items:end}
+.sg-rl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+.sg-pad{position:relative;height:200px;border:1px solid var(--line);border-radius:14px;background:#fff;touch-action:none}
+.sg-pad canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+.sg-base{position:absolute;left:8%;right:8%;bottom:44px;border-bottom:1px dashed #b8c2d0;pointer-events:none}
+.sg-h{margin:16px 0 8px}
+.sg-prev{display:grid;grid-template-columns:1.4fr 1fr;gap:12px}
+.sg-doc{background:#fff;color:#222;border:1px solid #e3e7ee;border-radius:10px;padding:14px 18px;display:flex;flex-direction:column;font-size:12px;line-height:1.5;background-image:linear-gradient(transparent 0 0)}
+.sg-doc .sg-l{font-weight:800;font-size:13px}
+.sg-doc .sg-img{height:70px;display:flex;align-items:flex-end}
+.sg-doc .sg-img img{max-height:68px;max-width:260px;object-fit:contain}
+.sg-doc i{display:block;border-bottom:1px solid #333;width:230px;max-width:100%}
+.sg-doc small{font-style:italic;color:#777;font-size:10.5px}
+.sg-chk{border-radius:10px;border:1px solid var(--line);display:grid;place-items:center;padding:10px;background-color:#fff;background-image:linear-gradient(45deg,#eef1f5 25%,transparent 25%),linear-gradient(-45deg,#eef1f5 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#eef1f5 75%),linear-gradient(-45deg,transparent 75%,#eef1f5 75%);background-size:16px 16px;background-position:0 0,0 8px,8px -8px,-8px 0}
+.sg-chk img{max-width:100%;max-height:90px;object-fit:contain}
+.sg-th{display:inline-flex;align-items:center;justify-content:center;min-width:120px;height:44px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:2px 8px}
+.sg-th img{max-height:38px;max-width:150px;object-fit:contain}
+.sg-th.none{font-size:11.5px;color:var(--mute);background:var(--soft)}
+.pe-sig{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+@media (max-width:640px){.sg-prev{grid-template-columns:1fr}.sg-ctl{grid-template-columns:1fr}}
+/* profile */
+.pf-hero{display:flex;gap:16px;align-items:center}
+.pf-av{flex:0 0 64px;height:64px;border-radius:20px;display:grid;place-items:center;font-size:24px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--b-600,#16408F),#3b82f6)}
+.pf-hero h2{margin:0;font-size:20px}
+.pf-sub{color:var(--mute);font-size:13px;margin-top:2px}
+.pf-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pf-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:16px}
+.pf-sig{height:110px;display:grid;place-items:center;border:1px solid var(--line);border-radius:12px;background:#fff;margin-bottom:10px}
+.pf-sig img{max-height:96px;max-width:90%;object-fit:contain}
+.wf-wait{border-color:#f3c77b}
+@media (max-width:900px){.pf-grid{grid-template-columns:1fr}}
+.sg-ctl input[type=range]{border:0;background:none;box-shadow:none;padding:0;height:30px;width:100%;accent-color:var(--b-600,#16408F)}
+
 /* ============ Report pages (A4) — same look as the Excel statements ============ */
 .rp{width:210mm;min-height:297mm;background:#fff;margin:0 auto 16px;padding:10mm 9mm;box-shadow:0 2px 10px rgba(0,0,0,.08);
   font-family:"SAF Sans",Calibri,"Segoe UI",Carlito,Arial,sans-serif;color:#2F3B45;font-size:8.2pt;direction:ltr;text-align:left;line-height:1.35;position:relative}
@@ -3271,6 +3355,46 @@ html[dir=rtl] .rp.grn .grn-tot{margin:8px auto 0 0}
 .rp table tr.bA+tr.bB td,.rp table tr.bB+tr.bA td{border-top:1.5px solid #CFD8E6}
 .rp .wd{display:inline-block;min-width:2.3em;color:#5b6884;font-weight:600}
 @media print{.rp table tr.bA td,.rp table tr.bB td{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* e-signature blocks: Prepared By / Approved By */
+.rp .sf-sigs{display:grid;gap:10mm;margin:3mm 0 4mm}
+.rp .sf-sg{display:flex;flex-direction:column;font-size:9pt;line-height:1.45;color:#222}
+.rp .sf-sg .sf-sg-l{font-weight:800;font-size:10pt;margin-bottom:1mm}
+.rp .sf-sg .sf-sg-img{height:17mm;display:flex;align-items:flex-end}
+.rp .sf-sg .sf-sg-img img{max-height:17mm;max-width:58mm;object-fit:contain;display:none}
+.rp .sf-sg .sf-sg-img img.on{display:block}
+.rp .sf-sg i{display:block;border-bottom:1px solid #333;width:62mm;max-width:100%;margin-top:.5mm}
+.rp .sf-sg small{font-size:7.5pt;font-style:italic;color:#666;margin-bottom:1.5mm}
+.rp .sf-sg b{font-size:10pt;color:#111}
+.rp .sf-sg em{font-size:7pt;color:#7a8594;font-style:normal;margin-top:.8mm}
+.rp .sf-state{display:block;width:max-content;margin:-2mm auto 3mm;padding:.6mm 3mm;border:1px solid #b45309;color:#b45309;border-radius:3px;font-size:8pt;font-weight:800;letter-spacing:.6px}
+.rp .sf-state.bad{border-color:#b91c1c;color:#b91c1c}
+
+/* ===== documents (LPO · PR · GRN · forms) in the statement design ===== */
+.rp.doc table.dockv{font-size:8pt}
+.rp.doc table.dockv td{padding:3.2px 6px;border:0;border-bottom:1px solid #EEF2F8;vertical-align:top}
+.rp.doc table.dockv td:first-child{color:#5B6884;width:36%;white-space:nowrap}
+.rp.doc table.dockv td:last-child{color:#0F1A33;font-weight:600}
+.rp.doc .doc-sum{display:grid;grid-template-columns:1fr 46%;gap:14px;align-items:start;margin-top:6px}
+.rp.doc .doc-words{background:#F5F8FC;border:1px solid #E3E9F2;border-radius:4px;padding:6px 9px;font-size:8pt;color:#25324D;line-height:1.5}
+.rp.doc .doc-words b{display:block;font-size:6.8pt;color:#5B6884;text-transform:uppercase;letter-spacing:.4px;margin-bottom:2px}
+.rp.doc table.doctot{font-size:8.2pt;margin:0}
+.rp.doc table.doctot td{padding:3.5px 8px;border:0;border-bottom:1px solid #EEF2F8}
+.rp.doc table.doctot td:first-child{color:#25324D;font-weight:600}
+.rp.doc table.doctot td.n{text-align:right;font-variant-numeric:tabular-nums}
+.rp.doc table.doctot tr.net td{background:#EEF3FB;color:#16408F;font-weight:800;font-size:10pt;border-bottom:2px solid #16408F}
+.rp.doc .doc-terms{columns:2;column-gap:16px;font-size:6.9pt;line-height:1.45;color:#25324D}
+.rp.doc .doc-terms div{break-inside:avoid;margin-bottom:1.5px}
+.rp.doc .doc-regards{margin:14px 0 2px;font-size:8.2pt;color:#25324D}
+.rp.doc .doc-addr{margin-top:12px;padding-top:5px;border-top:1px solid #E3E9F2;font-size:6.6pt;color:#5B6884;text-align:center;line-height:1.45}
+.rp.doc .sf-sigs{gap:14mm;margin:6px 0 4px}
+.rp.doc .sf-sg{font-size:7.8pt;color:#25324D;line-height:1.4}
+.rp.doc .sf-sg .sf-sg-l{font-size:7.4pt;color:#5B6884;font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-bottom:0}
+.rp.doc .sf-sg .sf-sg-img{height:16mm}
+.rp.doc .sf-sg i{border-bottom:1px solid #C5CCD3;width:100%}
+.rp.doc .sf-sg small{font-size:6.4pt;color:#8C97AD}
+.rp.doc .sf-sg b{color:#16408F;font-size:8.8pt}
+.rp.doc .sf-sg span{color:#5B6884}
+.rp.doc .sf-sg em{font-size:6.2pt;color:#8C97AD}
 
 /* ============ Operations & Administration Report — 16:9 slides ============ */
 @page ops{size:13.333in 7.5in;margin:0}
@@ -4353,6 +4477,34 @@ var Calc = (function () {
       direct: sum(rows.filter(function (r) { return r.via === 'مباشر'; }), function (r) { return r.total; }) };
   }
 
+  /* rent only — no deposit, commission, cards, Zorfo fee or expenses. Due = the contract's monthly rent for
+     each month it runs inside the range; paid = «Rent» payments for those months (a payment covering several
+     months is spread evenly over them). */
+  function accRentOnly(ctx, fromM, toM, view, asOf) {
+    var m = accModel(ctx, asOf), F = monthStart(fromM), T = monthStart(toM), rows = [];
+    var paidFor = {}; // contract key → { month → amount }
+    m.pays.forEach(function (p) {
+      if (p.row.category !== 'Rent' || !p.key) return;
+      var a = p.row.period_from ? monthStart(p.row.period_from) : p.month, b = p.row.period_to ? monthStart(p.row.period_to) : a;
+      if (b < a) b = a;
+      var n = monthsDiff(a, b) + 1, each = p.amount / n;
+      for (var mm = a, i = 0; i < n; i++, mm = addMonths(mm, 1)) { var o = paidFor[p.key] = paidFor[p.key] || {}; o[mm] = (o[mm] || 0) + each; }
+    });
+    m.contracts.forEach(function (c) {
+      if (!c.latest || !(c.sFirst <= T && c.sLast >= F)) return;
+      if (view === 'ظرفو' && c.row.via !== 'Via Zorfo') return;
+      if (view === 'مباشر' && c.row.via !== 'Direct') return;
+      var a = c.sFirst > F ? c.sFirst : F, b = c.sLast < T ? c.sLast : T, months = Math.max(0, monthsDiff(a, b) + 1), paid = 0;
+      for (var mm = F; mm <= T; mm = addMonths(mm, 1)) paid += ((paidFor[c.key] || {})[mm] || 0);
+      var due = num(c.row.monthly_rent) * months;
+      rows.push({ c: c, unit: c.row.units_covered, location: c.row.location, via: c.row.via === 'Via Zorfo' ? 'ظرفو' : 'مباشر', lessor: c.row.lessor, rent: num(c.row.monthly_rent), months: months, due: r1(due), paid: r1(paid), diff: r1(due - paid) });
+    });
+    rows.sort(function (x, y) { return x.via === y.via ? String(x.unit).localeCompare(String(y.unit)) : x.via === 'ظرفو' ? -1 : 1; });
+    var tot = {}; ['due', 'paid', 'diff', 'months'].forEach(function (k) { tot[k] = r1(sum(rows, function (r) { return r[k]; })); });
+    var part = function (v) { var rr = rows.filter(function (r) { return r.via === v; }); return { due: r1(sum(rr, function (r) { return r.due; })), paid: r1(sum(rr, function (r) { return r.paid; })), n: rr.length }; };
+    return { from: F, to: T, view: view, rows: rows, totals: tot, zorfo: part('ظرفو'), direct: part('مباشر') };
+  }
+
   function accZorfoStatement(ctx, fromM, toM, asOf) {
     var m = accModel(ctx, asOf), months = [], run = 0;
     for (var mm = monthStart(fromM); mm <= monthStart(toM); mm = addMonths(mm, 1)) {
@@ -4862,7 +5014,7 @@ var Calc = (function () {
     clnReport: clnReport, clnRate: clnRate, clnHours: clnHours, clnChecks: clnChecks, clnWorkers: clnWorkers,
     fwRefuelsCalc: fwRefuelsCalc, fwFleetReport: fwFleetReport, carPurchaseAmount: carPurchaseAmount, carMaintAmount: carMaintAmount, carMaintLines: carMaintLines, carMaintLineAmount: carMaintLineAmount, carMaintCovers: carMaintCovers, carPlans: carPlans, carDocs: carDocs, carOdometer: carOdometer, carServiceStatus: carServiceStatus, carCost: carCost, carsOverview: carsOverview, carWarnDays: carWarnDays, fwSustainability: fwSustainability, fwPrice: fwPrice, fwPriceRow: fwPriceRow, fwFreight: fwFreight, fwRow: fwRow, wtrRow: wtrRow, wtrReport: wtrReport, grnCalc: grnCalc, poCalc: poCalc, invCalc: invCalc, priceRowFor: priceRowFor, supplierStatement: supplierStatement, moneyWords: moneyWords, fwSupplyReport: fwSupplyReport,
     panPrice: panPrice, panReport: panReport,
-    accModel: accModel, accFiles: accFiles, ACC_DOCS: ACC_DOCS, parseLatLng: parseLatLng, accMonthlyDues: accMonthlyDues, accZorfoStatement: accZorfoStatement, accRegister: accRegister, accOccupancy: accOccupancy, accCost: accCost,
+    accModel: accModel, accFiles: accFiles, ACC_DOCS: ACC_DOCS, parseLatLng: parseLatLng, accMonthlyDues: accMonthlyDues, accRentOnly: accRentOnly, accZorfoStatement: accZorfoStatement, accRegister: accRegister, accOccupancy: accOccupancy, accCost: accCost,
     mealRows: mealRows, accPeriodCost: accPeriodCost, clnWorkersAll: clnWorkers,
     secTotal: secTotal, costLedger: costLedger, LEDGER_SVC: LEDGER_SVC, LEDGER_SVC_AR: LEDGER_SVC_AR, genOverview: genOverview, genAlerts: genAlerts, savingOf: savingOf,
     opsData: opsData, opsAutofill: opsAutofill, opsLocked: opsLocked, opsLive: opsLive, opsServices: opsServices, opsKpi: opsKpi, opsText: opsText, opsMonth: opsMonth, OPS_LOCS: OPS_LOCS,
@@ -5376,6 +5528,17 @@ var Reports = (function () {
   /* ---------- SAFfly forms (same layout as the company's Excel forms) ---------- */
   function sfHead(title, no) { return '<div class="sf-logo"><span class="logo-b"></span></div><div class="sf-title">' + esc(title) + (no ? '<span>' + esc(no) + '</span>' : '') + '</div>'; }
   function sfSigns(cells) { return '<table class="sf-sign avoid"><tbody>' + cells.map(function (row) { return '<tr>' + row.map(function (c) { return '<td><span>' + esc(c[0]) + '</span><b>' + esc(c[1] || '') + '</b><i></i></td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>'; }
+  /* Prepared By / Approved By with the e-signatures (filled in after drawing by Sign.fill) */
+  function wfNo(t, r) { var no = r[{ proc_docs: 'doc_no', proc_po: 'po_no', proc_grn: 'grn_no' }[t]] || ''; return no + (C.num(r.wf_rev) ? ' Rev.' + C.num(r.wf_rev) : ''); }
+  function wfTag(r) { var s = r.wf_state || 'Draft'; return s === 'Draft' ? '<span class="sf-state">DRAFT — not approved</span>' : s === 'Rejected' ? '<span class="sf-state bad">REJECTED</span>' : ''; }
+  function wfSigns(t, r, extra) {
+    var sg = typeof DocX !== 'undefined' ? DocX.signers(t, r) : [{ l: 'Prepared By:', name: r.prepared_by || r.contact_person || '' }, { l: 'Approved By:', name: r.appr_name || '' }];
+    var cols = sg.concat(extra || []);
+    return '<div class="sf-sigs avoid" style="grid-template-columns:repeat(' + cols.length + ',1fr)">' + cols.map(function (x) {
+      return '<div class="sf-sg"><span class="sf-sg-l">' + esc(x.l) + '</span><div class="sf-sg-img">' + (x.id ? '<img data-sig="' + esc(x.id) + '" alt="">' : '') + '</div><i></i><small>Signature</small><b>' + esc(x.name || '') + '</b>' +
+        (x.title ? '<span>' + esc(x.title) + '</span>' : '') + (x.name || x.title ? '<span>SAFfly Limited</span>' : '') + (x.loc ? '<span>' + esc(x.loc) + '</span>' : '') + (x.when ? '<em>e-signed ' + esc(String(x.when).slice(0, 16)) + '</em>' : '') + '</div>';
+    }).join('') + '</div>';
+  }
   function sfFoot(ctx) { var a = ctx.set('company_address', ''); return a ? '<div class="sf-foot">' + esc(a) + '</div>' : ''; }
   function sfKV(rows) { return rows.filter(function (r) { return r; }).map(function (r) { return '<div class="sf-kv"><span>' + esc(r[0]) + '</span><b>' + esc(r[1] == null ? '' : r[1]) + '</b></div>'; }).join(''); }
   function sfDate(d) { return d ? C.fmtDMY(d) : ''; }
@@ -5384,46 +5547,48 @@ var Reports = (function () {
     for (var i = 0; i < n; i++) { var r = rows[i]; body += '<tr' + (r ? '' : ' class="sf-empty"') + '>' + cols.map(function (c) { return '<td class="' + (c.cls || '') + '">' + (r ? c.f(r, i) : (c.k === 'sn' ? (i + 1) : '')) + '</td>'; }).join('') + '</tr>'; }
     return '<table class="sf-t"><colgroup>' + cols.map(function (c) { return '<col' + (c.w ? ' style="width:' + c.w + '"' : '') + '>'; }).join('') + '</colgroup><thead><tr>' + cols.map(function (c) { return '<th>' + c.h + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table>';
   }
+  /* ---------- documents in the statement design: LPO · PR · GRN · Service request · Expense claim ---------- */
+  function dkv(rows) { return '<table class="dockv"><tbody>' + rows.filter(function (r) { return r && r[1] !== undefined; }).map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + (r[2] ? r[1] : esc(r[1] == null || r[1] === '' ? '—' : r[1])) + '</td></tr>'; }).join('') + '</tbody></table>'; }
+  function dtot(rows) { return '<table class="doctot"><tbody>' + rows.map(function (x, k) { return '<tr' + (k === rows.length - 1 ? ' class="net"' : '') + '><td>' + esc(x[0]) + '</td><td class="n">' + (x[1] < 0 ? '(' + M(-x[1], 2) + ')' : M(x[1], 2)) + '</td></tr>'; }).join('') + '</tbody></table>'; }
+  function dstate(r) { var s = r.wf_state || 'Draft'; return s === 'Approved' ? 'Approved' + (r.appr_at ? ' · ' + C.fmtDate(String(r.appr_at).slice(0, 10)) : '') : s === 'Signed' ? 'Approved — signed copy' : s === 'Pending' ? 'Awaiting approval' : s === 'Rejected' ? 'Rejected' : 'Draft — not approved'; }
+  function dfoot(ctx) { var a = ctx.set('company_address', ''); return (a ? '<div class="doc-addr">' + esc(a) + '</div>' : '') + foot(ctx); }
+  function supBox(sp, name) { return [['Company', sp.company_name || name || ''], ['Attention', [sp.contact || sp.contact_person || '', sp.contact_title || ''].filter(Boolean).join(' – ')], ['Contact No.', [sp.phone ? 'Mob. ' + sp.phone : '', sp.fax ? 'Tel. ' + sp.fax : ''].filter(Boolean).join(' | ')], ['E-mail', sp.email || '']].concat(sp.tax_reg_no ? [['Tax Reg. No.', sp.tax_reg_no]] : []); }
   function grnPrint(ctx, p) {
     var g = p.grn && ctx.byId('proc_grn', p.grn);
     if (!g) return page('<div class="infoline">No GRN selected.</div>');
     var c = C.grnCalc(ctx, g), sp = ctx.T('core_suppliers').filter(function (x) { return x.name === g.supplier; })[0] || {};
     var vatLbl = c.vatRates.length ? 'VAT ' + c.vatRates.join('/') + '%' + (c.vatOn.length === 1 && c.vatOn[0] === 'نقل (نولون)' ? ' (on freight)' : '') : 'VAT';
     var whtLbl = c.whtRates.length ? 'Withholding Tax ' + c.whtRates.join('/') + '%' + (c.whtOn.length === 1 && c.whtOn[0] === 'نقل (نولون)' ? ' (on freight)' : '') : 'Withholding Tax';
-    var h = sfHead('GOODS RECEIPT NOTE') +
-      '<table class="sf-box"><thead><tr><th>Supplier Details</th><th>GRN Details</th></tr></thead><tbody><tr><td>' +
-      sfKV([['Name', g.supplier], sp.contact_person ? ['Contact Person', sp.contact_person] : null, sp.phone ? ['Mob. / Tel.', sp.phone] : null, sp.email ? ['Email', sp.email] : null, sp.tax_reg_no ? ['Tax Reg. No.', sp.tax_reg_no] : null, sp.contract_ref ? ['Contract', sp.contract_ref] : null, ['Invoice No.', g.invoice_no], ['Invoice Recd. Date', sfDate(g.invoice_date)]]) + '</td><td>' +
-      sfKV([['GRN No.', g.grn_no], ['GRN Date', sfDate(g.date)], ['Requisition No.', g.pr_no || (c.po ? c.po.pr_no : '')], ['LPO No.', c.po ? c.po.po_no : ''], ['LPO Date', c.po ? sfDate(c.po.date) : ''], ['Delivery Location', g.delivery_location]]) + '</td></tr></tbody></table>';
-    h += sfLines([{ h: 'S. No.', k: 'sn', f: function (l) { return l.row.line_no; }, cls: 'c', w: '8%' }, { h: 'Description', f: function (l) { return esc(l.row.description); } }, { h: 'Units', f: function (l) { return esc(l.row.unit || ''); }, cls: 'c', w: '9%' },
-      { h: 'Quantity', f: function (l) { return M(l.row.qty, 2).replace(/\.00$/, ''); }, cls: 'n', w: '11%' }, { h: 'Unit Price', f: function (l) { return M(l.row.unit_price, 2); }, cls: 'n', w: '12%' }, { h: 'Amount (EGP)', f: function (l) { return M(l.amount, 2); }, cls: 'n', w: '16%' }], c.lines, c.lines.length < 6 ? 4 : 0);
-    h += '<table class="sf-tot avoid"><tbody><tr><td>Gross Amount =</td><td>' + M(c.gross, 2) + '</td></tr>' + (c.vat ? '<tr><td>' + vatLbl + ' =</td><td>' + M(c.vat, 2) + '</td></tr>' : '') +
-      (c.wht ? '<tr><td>' + whtLbl + ' =</td><td>(' + M(c.wht, 2) + ')</td></tr>' : '') + '<tr class="net"><td>Net Total =</td><td>' + M(c.net, 2) + '</td></tr></tbody></table>';
-    h += '<div class="sf-words"><b>Total:</b> ' + M(c.net, 2) + ' EGP – ' + esc(C.moneyWords(c.net)) + '</div>';
-    if (g.remarks) h += '<div class="sf-rem">' + esc(g.remarks) + '</div>';
-    h += sfSigns([[['Prepared By:', ctx.set('prepared_by_name', '')], ['Authorised Person:', '']], [['Receiver\'s Signature:', g.received_by || ''], ['Authorised Signatory:', '']]]);
-    return page(h + sfFoot(ctx), 'sf');
+    var h = hdr(ctx, { title: 'Goods Receipt Note', period: wfNo('proc_grn', g), sub: 'Received ' + C.fmtDateLong(g.date) + ' · ' + esc(sp.company_name || g.supplier || ''), right: dstate(g) });
+    h += kband([{ v: I(c.lines.length), l: 'Lines' }, { v: I(C.sum(c.lines, function (l) { return l.row.qty; })), l: 'Quantity received' }, { v: M(c.gross, 2), l: 'Gross (EGP)' }].concat(c.vat ? [{ v: M(c.vat, 2), l: vatLbl }] : []).concat(c.wht ? [{ v: '(' + M(c.wht, 2) + ')', l: whtLbl }] : []).concat([{ v: M(c.net, 2), l: 'Net total (EGP)', hl: 1 }]));
+    h += '<div class="cols avoid"><div><h4>Supplier</h4>' + dkv(supBox(sp, g.supplier).concat(sp.contract_ref ? [['Contract', sp.contract_ref]] : [])) + '</div><div><h4>Receipt details</h4>' +
+      dkv([['Invoice No.', g.invoice_no], ['Invoice received', sfDate(g.invoice_date)], ['LPO No.', c.po ? c.po.po_no + (c.po.date ? '  ·  ' + sfDate(c.po.date) : '') : ''], ['Requisition No.', g.pr_no || (c.po ? c.po.pr_no : '')], ['Delivery location', g.delivery_location], ['Received by', g.received_by]]) + '</div></div>';
+    h += '<h4>Items received</h4>' + table([{ h: 'S. No.', f: function (l) { return l.row.line_no; }, cls: 'c', w: '7%' }, { h: 'Description', f: function (l) { return esc(l.row.description); } }, { h: 'Units', f: function (l) { return esc(l.row.unit || ''); }, cls: 'c', w: '9%' },
+      { h: 'Quantity', f: function (l) { return M(l.row.qty, 2).replace(/\.00$/, ''); }, cls: 'n', w: '11%' }, { h: 'Unit Price', f: function (l) { return M(l.row.unit_price, 2); }, cls: 'n', w: '12%' }, { h: 'Amount (EGP)', f: function (l) { return '<b>' + M(l.amount, 2) + '</b>'; }, cls: 'n', w: '15%' }], c.lines);
+    h += '<div class="doc-sum avoid"><div class="doc-words"><b>Total in words</b>' + esc(C.moneyWords(c.net)) + '</div>' + dtot([['Gross Amount', c.gross]].concat(c.vat ? [[vatLbl, c.vat]] : []).concat(c.wht ? [[whtLbl, -c.wht]] : []).concat([['Net Total', c.net]])) + '</div>';
+    if (g.remarks) h += '<h4>Remarks</h4><div class="notes">' + esc(g.remarks) + '</div>';
+    h += wfSigns('proc_grn', g, [{ l: 'Received By:', name: g.received_by || '' }]);
+    return page(h + dfoot(ctx), 'doc');
   }
   function poPrint(ctx, p) {
     var po = p.po && ctx.byId('proc_po', p.po);
     if (!po) return page('<div class="infoline">No purchase order selected.</div>');
-    var c = C.poCalc(ctx, po), sp = ctx.T('core_suppliers').filter(function (x) { return x.name === po.supplier; })[0] || {};
-    var net = Math.floor(c.gross), sig = String(po.approved_by || ctx.set('po_signatory', '')).split(/\s+[—-]\s+/);
-    var h = sfHead('Local Purchase Order (LPO)') +
-      '<table class="sf-grid"><tbody><tr><th>LPO Number:</th><td><b>' + esc(po.po_no) + '</b></td><th>Dated:</th><td>' + sfDate(po.date) + '</td></tr>' +
-      '<tr><td colspan="4" class="sf-note">Purchase Order number should appear on all related correspondence, shipping papers and invoices</td></tr>' +
-      '<tr><th>To:</th><td colspan="3">' + esc(sp.contact_person || '') + '</td></tr><tr><th>Company Name</th><td colspan="3"><b>' + esc(po.supplier) + '</b></td></tr>' +
-      '<tr><th>Contact No.</th><td colspan="3">' + esc(sp.phone || '') + '</td></tr><tr><th>E-mail :</th><td colspan="3">' + esc(sp.email || '') + '</td></tr></tbody></table>' +
-      '<table class="sf-grid c"><thead><tr><th>Quotation Ref No.</th><th>Payment Terms</th><th>Delivery Terms</th></tr></thead><tbody><tr><td>' + esc(po.quotation_ref || '') + '</td><td>' + esc(po.payment_terms || '') + '</td><td>' + esc(po.delivery_terms || '') + '</td></tr></tbody>' +
-      '<thead><tr><th>Contact Person</th><th>Delivery Location</th><th>Requisition No.</th></tr></thead><tbody><tr><td>' + esc(po.contact_person || '') + '</td><td>' + esc(po.delivery_location || '') + '</td><td>' + esc(po.pr_no || '') + '</td></tr></tbody></table>';
-    h += sfLines([{ h: 'SN.', k: 'sn', f: function (l) { return l.row.line_no; }, cls: 'c', w: '6%' }, { h: 'Item Description', f: function (l) { return esc(l.row.description); } }, { h: 'Units', f: function (l) { return esc(l.row.unit || ''); }, cls: 'c', w: '9%' }, { h: 'Quantity', f: function (l) { return I(l.row.qty); }, cls: 'n', w: '10%' },
-      { h: 'Unit Price', f: function (l) { return M(l.row.unit_price, 2); }, cls: 'n', w: '12%' }, { h: 'Amount (EGP)', f: function (l) { return M(l.amount, 2); }, cls: 'n', w: '15%' }], c.lines, 0);
-    h += '<table class="sf-tot avoid"><tbody><tr><td>Gross Amount</td><td>' + M(c.gross, 2) + '</td></tr><tr><td>Less Discount</td><td>' + M(0, 2) + '</td></tr><tr class="net"><td>Net Total</td><td>' + I(net) + '</td></tr></tbody></table>';
-    h += '<div class="sf-words"><b>Total in Words:</b> ' + esc(C.moneyWords(net)) + (C.num(po.vat_rate) ? ' (excluding ' + C.num(po.vat_rate) + '% VAT)' : '') + '</div>';
+    var c = C.poCalc(ctx, po), sp = ctx.T('core_suppliers').filter(function (x) { return x.name === po.supplier; })[0] || {}, showP = po.show_prices !== false && po.show_prices !== 'false';
+    var T = typeof DocX !== 'undefined' ? DocX.poTotals(po, c.gross) : { rows: [['Gross Amount', c.gross], ['Less Discount', 0], ['Net Total', Math.floor(c.gross)]], words: C.moneyWords(Math.floor(c.gross)), net: Math.floor(c.gross) };
+    var h = hdr(ctx, { title: 'Local Purchase Order', period: wfNo('proc_po', po), sub: 'Dated ' + C.fmtDateLong(po.date) + ' · The purchase order number must appear on all correspondence, delivery notes and invoices', right: dstate(po) });
+    var qty = C.sum(c.lines, function (l) { return l.row.qty; });
+    h += kband([{ v: I(c.lines.length), l: 'Items' }, { v: I(qty), l: 'Total quantity' }].concat(showP ? [{ v: M(c.gross, 2), l: 'Gross (EGP)' }, { v: M(T.net, 2), l: T.rows[T.rows.length - 1][0] + ' (EGP)', hl: 1 }] : [{ v: esc(po.delivery_terms || '—'), l: 'Delivery terms' }]));
+    h += '<div class="cols avoid"><div><h4>Supplier</h4>' + dkv(supBox(sp, po.supplier)) + '</div><div><h4>Order details</h4>' +
+      dkv([['Quotation Ref.', po.quotation_ref], ['Requisition No.', po.pr_no], ['Payment terms', po.payment_terms], ['Delivery terms', po.delivery_terms], ['Delivery location', po.delivery_location], ['Contact person', po.contact_person]]) + '</div></div>';
+    var cols = [{ h: 'SN.', f: function (l) { return l.row.line_no; }, cls: 'c', w: '6%' }, { h: 'Item Description', f: function (l) { return esc(l.row.description); } }, { h: 'Units', f: function (l) { return esc(l.row.unit || ''); }, cls: 'c', w: '9%' }, { h: 'Quantity', f: function (l) { return I(l.row.qty); }, cls: 'n', w: '10%' }];
+    if (showP) cols.push({ h: 'Unit Price', f: function (l) { return M(l.row.unit_price, 2); }, cls: 'n', w: '12%' }, { h: 'Amount (EGP)', f: function (l) { return '<b>' + M(l.amount, 2) + '</b>'; }, cls: 'n', w: '15%' });
+    h += '<h4>Items</h4>' + table(cols, c.lines);
+    if (showP) h += '<div class="doc-sum avoid"><div class="doc-words"><b>Total in words</b>' + esc(T.words) + '</div>' + dtot(T.rows) + '</div>';
     var terms = String(ctx.set('po_terms', '')).split(/\n+/).filter(function (x) { return x.trim(); });
-    if (terms.length) h += '<div class="sf-terms avoid"><b>General Terms and Conditions:</b>' + terms.map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('') + '</div>';
-    if (po.notes) h += '<div class="sf-rem">' + esc(po.notes) + '</div>';
-    h += '<div class="sf-regards avoid">Thanks &amp; Regards,<i></i><b>' + esc(sig[0] || '') + '</b><span>' + esc(sig[1] || '') + '</span><span>SAFfly limited</span><span>Cairo-Egypt</span></div>';
-    return page(h + sfFoot(ctx), 'sf');
+    if (terms.length) h += '<div class="avoid"><h4>General terms and conditions</h4><div class="doc-terms">' + terms.map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('') + '</div></div>';
+    if (po.notes) h += '<h4>Notes</h4><div class="notes">' + esc(po.notes) + '</div>';
+    h += '<div class="doc-regards">Thanks &amp; Regards,</div>' + wfSigns('proc_po', po);
+    return page(h + dfoot(ctx), 'doc');
   }
   /* PR · Service request · Expense claim (proc_docs) */
   function formPrint(ctx, p) {
@@ -5431,25 +5596,31 @@ var Reports = (function () {
     if (!d) return page('<div class="infoline">No form selected.</div>');
     var t = d.doc_type || '', kind = /PR|شراء/.test(t) ? 'PR' : /Service|خدمة/.test(t) ? 'SR' : 'EXP';
     var lines = ctx.T('proc_doc_lines').filter(function (l) { return l.doc_id === d.id; }).sort(function (a, b) { return C.num(a.line_no) - C.num(b.line_no); });
-    var h = '';
+    var h = '', sp = ctx.T('core_suppliers').filter(function (x) { return x.name === d.supplier; })[0] || {};
     if (kind === 'EXP') {
       var tot = C.sum(lines, function (l) { return l.amount; });
-      h = sfHead('EXPENSE CLAIM SHEET') + '<table class="sf-grid"><tbody><tr><th>To</th><td>' + esc(d.to || 'Financial Controller') + '</td><th>Date:</th><td>' + sfDate(d.date) + '</td></tr><tr><th>From</th><td>' + esc(d.prepared_by || '') + '</td><th>Ref. No:</th><td>' + esc(d.doc_no) + '</td></tr></tbody></table>' +
-        '<div class="sf-para">I submit hereunder for approval a statement of expenses which I hereby declare have been incurred by me as per details here below and documents attached.</div>' +
-        sfLines([{ h: 'S.No.', k: 'sn', f: function (l, i) { return i + 1; }, cls: 'c', w: '7%' }, { h: 'Date', f: function (l) { return sfDate(l.line_date); }, cls: 'c', w: '13%' }, { h: 'Description', f: function (l) { return esc(l.description); } }, { h: 'Supporting Voucher No. (If any)', f: function (l) { return esc(l.voucher || ''); }, cls: 'c', w: '17%' }, { h: 'Amount (EGP)', f: function (l) { return M(l.amount, 2); }, cls: 'n', w: '15%' }], lines, Math.max(10, lines.length)) +
-        '<table class="sf-tot avoid"><tbody><tr class="net"><td>Total EGP.</td><td>' + M(tot, 2) + '</td></tr></tbody></table><div class="sf-words">' + esc(C.moneyWords(tot)) + '</div>' +
-        '<div class="sf-rem"><b>Remarks:</b> ' + esc(d.notes || '') + '</div>' + sfSigns([[['Submitted by', d.prepared_by], ['Approved by', d.approved_by]]]);
+      h = hdr(ctx, { title: 'Expense Claim', period: wfNo('proc_docs', d), sub: 'Dated ' + C.fmtDateLong(d.date) + ' · To ' + esc(d.to || 'Financial Controller'), right: dstate(d) });
+      h += kband([{ v: I(lines.length), l: 'Lines' }, { v: esc(d.prepared_by || '—'), l: 'Claimant' }, { v: M(tot, 2), l: 'Total (EGP)', hl: 1 }]);
+      h += '<div class="notes" style="margin:6px 0 2px">I submit hereunder for approval a statement of expenses which I hereby declare have been incurred by me as per details here below and documents attached.</div>';
+      h += '<h4>Expenses</h4>' + table([{ h: 'S.No.', f: function (l, i) { return i + 1; }, cls: 'c', w: '7%' }, { h: 'Date', f: function (l) { return sfDate(l.line_date); }, cls: 'c', w: '13%' }, { h: 'Description', f: function (l) { return esc(l.description); } }, { h: 'Supporting Voucher No.', f: function (l) { return esc(l.voucher || ''); }, cls: 'c', w: '18%' }, { h: 'Amount (EGP)', f: function (l) { return '<b>' + M(l.amount, 2) + '</b>'; }, cls: 'n', w: '15%' }], lines);
+      h += '<div class="doc-sum avoid"><div class="doc-words"><b>Total in words</b>' + esc(C.moneyWords(tot)) + '</div>' + dtot([['Total', tot]]) + '</div>';
+      if (d.notes) h += '<h4>Remarks</h4><div class="notes">' + esc(d.notes) + '</div>';
+      h += wfSigns('proc_docs', d);
     } else {
-      var isSR = kind === 'SR';
-      h = sfHead(isSR ? 'SERVICE REQUEST FORM' : 'PURCHASE REQUISITION') +
-        '<table class="sf-grid c"><thead><tr><th>Manager</th><th>Department</th><th>Required by which Date</th></tr></thead><tbody><tr><td>' + esc(d.manager || '') + '</td><td>' + esc(d.department || '') + '</td><td>' + sfDate(d.required_by) + '</td></tr></tbody>' +
-        '<thead><tr><th>Contact Person</th><th>Location</th><th>Requisition No. &amp; Date</th></tr></thead><tbody><tr><td>' + esc(d.contact_person || '') + '</td><td>' + esc(d.location || '') + '</td><td>No. ' + esc(d.doc_no) + '&nbsp;&nbsp;&nbsp;' + sfDate(d.date) + '</td></tr></tbody></table>' +
-        (isSR ? sfLines([{ h: 'S. No.', k: 'sn', f: function (l, i) { return i + 1; }, cls: 'c', w: '8%' }, { h: 'Service Description', f: function (l) { return esc(l.description); } }, { h: 'Category', f: function (l) { return esc(l.brand || ''); }, cls: 'c', w: '15%' }, { h: 'Priority', f: function (l) { return esc(l.priority || ''); }, cls: 'c', w: '11%' }, { h: 'Quantity / Details', f: function (l) { return esc(l.notes || (l.qty ? I(l.qty) : '')); }, w: '22%' }], lines, Math.max(12, lines.length))
-          : sfLines([{ h: 'S. No.', k: 'sn', f: function (l, i) { return i + 1; }, cls: 'c', w: '8%' }, { h: 'Description', f: function (l) { return esc(l.description); } }, { h: 'Brand', f: function (l) { return esc(l.brand || ''); }, cls: 'c', w: '14%' }, { h: 'Unit', f: function (l) { return esc(l.unit || ''); }, cls: 'c', w: '10%' }, { h: 'Quantity', f: function (l) { return l.qty !== '' && l.qty != null ? I(l.qty) : ''; }, cls: 'n', w: '11%' }], lines, Math.max(15, lines.length))) +
-        (d.notes ? '<div class="sf-rem">' + esc(d.notes) + '</div>' : '') +
-        '<div class="sf-regards avoid">Thanks &amp; Regards,</div>' + sfSigns([[['Prepared By:', d.prepared_by], ['Authorised Person:', d.approved_by]], [['SAFfly Limited — Cairo, Egypt', ''], ['Authorised Signatory:', '']]]);
+      var isSR = kind === 'SR', showP = !isSR && (d.show_prices === true || d.show_prices === 'true'), est = C.sum(lines, function (l) { return C.num(l.qty) * C.num(l.unit_price); });
+      h = hdr(ctx, { title: isSR ? 'Service Request' : 'Purchase Requisition', period: wfNo('proc_docs', d), sub: 'Dated ' + C.fmtDateLong(d.date) + (d.required_by ? ' · Required by ' + C.fmtDateLong(d.required_by) : ''), right: dstate(d) });
+      h += kband([{ v: I(lines.length), l: isSR ? 'Services' : 'Items' }].concat(isSR ? [] : [{ v: I(C.sum(lines, function (l) { return l.qty; })), l: 'Total quantity' }]).concat([{ v: d.required_by ? C.fmtDate(d.required_by) : '—', l: 'Required by' }]).concat(showP ? [{ v: M(est, 2), l: 'Estimated total (EGP)', hl: 1 }] : []));
+      h += '<div class="cols avoid"><div><h4>Request</h4>' + dkv([['Department', d.department], ['Manager', d.manager], ['Contact person', d.contact_person], ['Location', d.location]]) + '</div><div><h4>' + (d.supplier ? 'Supplier' : 'Reference') + '</h4>' +
+        (d.supplier ? dkv(supBox(sp, d.supplier).concat(d.quotation_ref ? [['Quotation Ref.', d.quotation_ref]] : [])) : dkv([['Requisition No.', wfNo('proc_docs', d)], ['Date', sfDate(d.date)]])) + '</div></div>';
+      h += '<h4>' + (isSR ? 'Services requested' : 'Items requested') + '</h4>' + (isSR
+        ? table([{ h: 'S. No.', f: function (l, i) { return i + 1; }, cls: 'c', w: '7%' }, { h: 'Service Description', f: function (l) { return esc(l.description); } }, { h: 'Category', f: function (l) { return esc(l.brand || ''); }, cls: 'c', w: '15%' }, { h: 'Priority', f: function (l) { return esc(l.priority || ''); }, cls: 'c', w: '11%' }, { h: 'Quantity / Details', f: function (l) { return esc(l.notes || (l.qty ? I(l.qty) : '')); }, w: '22%' }], lines)
+        : table([{ h: 'S. No.', f: function (l, i) { return i + 1; }, cls: 'c', w: '7%' }, { h: 'Description', f: function (l) { return esc(l.description); } }, { h: 'Brand', f: function (l) { return esc(l.brand || ''); }, cls: 'c', w: '14%' }, { h: 'Unit', f: function (l) { return esc(l.unit || ''); }, cls: 'c', w: '10%' }, { h: 'Quantity', f: function (l) { return l.qty !== '' && l.qty != null ? I(l.qty) : ''; }, cls: 'n', w: '11%' }]
+          .concat(showP ? [{ h: 'Unit Price', f: function (l) { return C.num(l.unit_price) ? M(l.unit_price, 2) : ''; }, cls: 'n', w: '12%' }, { h: 'Amount (EGP)', f: function (l) { return C.num(l.unit_price) ? '<b>' + M(C.num(l.qty) * C.num(l.unit_price), 2) + '</b>' : ''; }, cls: 'n', w: '14%' }] : []), lines));
+      if (showP) h += '<div class="doc-sum avoid"><div class="doc-words"><b>Estimated total in words</b>' + esc(C.moneyWords(est)) + '</div>' + dtot([['Estimated Total', est]]) + '</div>';
+      if (d.notes) h += '<h4>Notes</h4><div class="notes">' + esc(d.notes) + '</div>';
+      h += '<div class="doc-regards">Thanks &amp; Regards,</div>' + wfSigns('proc_docs', d);
     }
-    return page(h + sfFoot(ctx), 'sf');
+    return page(h + dfoot(ctx), 'doc');
   }
   function supplierStmt(ctx, p) {
     var r = C.supplierStatement(ctx, p.supplier, p.range && p.range.from, p.range && p.range.to), info = r.info || {};
@@ -5558,6 +5729,26 @@ var Reports = (function () {
       { h: 'صيانة وأخرى', f: function (r) { return Z(r.other); }, cls: 'n' }, { h: 'الخدمات ' + fee + '%', f: function (r) { return Z(r.fee); }, cls: 'n' }, { h: 'الإجمالي', f: function (r) { return '<b>' + M(r.total) + '</b>'; }, cls: 'n' },
       { h: 'ملاحظة', f: function (r) { return r.c && r.c.sFirst >= d.from && r.c.sFirst <= d.to ? 'شهر أول' : ''; } }], rows,
       [{ v: '' }, { v: 'الإجمالي', span: 3 }, { v: M(T.deposit), cls: 'n' }, { v: M(T.rent), cls: 'n' }, { v: M(T.commission), cls: 'n' }, { v: M(T.cards), cls: 'n' }, { v: M(T.other), cls: 'n' }, { v: M(T.fee), cls: 'n' }, { v: M(T.total), cls: 'n' }, { v: '' }]);
+    return page(h + signs(ctx, true) + foot(ctx), 'ar');
+  }
+
+  function accRent(ctx, p) {
+    var d = C.accRentOnly(ctx, p.fromMonth, p.toMonth, p.view || 'الكل', p.asOf), T = d.totals, paid = p.rentShow === 'paid', all = (p.view || 'الكل') === 'الكل';
+    var h = hdr(ctx, { ar: 1, company: 'SAFfly', title: 'كشف الإيجارات', period: 'من ' + C.periodLabelAr(d.from.slice(0, 7)) + '  إلى  ' + C.periodLabelAr(d.to.slice(0, 7)), sub: 'الإيجار فقط — بدون التأمين والعمولة والكروت والمصروفات ورسوم الخدمات', right: 'عرض: ' + esc(p.view || 'الكل') });
+    var bands = [];
+    if (all) bands.push({ v: M(d.zorfo.due), l: 'عن طريق ظرفو (' + d.zorfo.n + ' وحدة)' }, { v: M(d.direct.due), l: 'مباشر (' + d.direct.n + ' وحدة)' });
+    bands.push({ v: M(T.due), l: 'إجمالي الإيجار', hl: !paid });
+    if (paid) bands.push({ v: M(T.paid), l: 'المسجّل كمدفوع' }, { v: M(T.diff), l: T.diff >= 0 ? 'غير مسجّل سداده' : 'مدفوع زيادة', hl: 1 });
+    h += kband(bands);
+    var cols = [{ h: 'م', f: function (r, i) { return i + 1; }, cls: 'c' }, { h: 'الوحدة', f: function (r) { return '<b>' + esc(r.unit) + '</b>'; } }, { h: 'المكان', f: function (r) { return esc(r.location); } }, { h: 'عن طريق', f: function (r) { return esc(r.via); }, cls: 'c' }, { h: 'المالك', f: function (r) { return esc(r.lessor); }, cls: 'wrap' },
+      { h: 'الإيجار الشهري', f: function (r) { return M(r.rent); }, cls: 'n' }, { h: 'عدد الشهور', f: function (r) { return r.months; }, cls: 'n' }, { h: 'الإيجار المستحق', f: function (r) { return '<b>' + M(r.due) + '</b>'; }, cls: 'n' }];
+    var tot = [{ v: '' }, { v: 'الإجمالي', span: 5 }, { v: T.months, cls: 'n' }, { v: M(T.due), cls: 'n' }];
+    if (paid) {
+      cols.push({ h: 'المسجّل كمدفوع', f: function (r) { return Z(r.paid); }, cls: 'n' }, { h: 'الفرق', f: function (r) { return Math.abs(r.diff) < 1 ? '<span class="ok">✓</span>' : M(r.diff); }, cls: 'n' });
+      tot.push({ v: M(T.paid), cls: 'n' }, { v: M(T.diff), cls: 'n' });
+    }
+    h += table(cols, d.rows, tot, { empty: 'لا توجد عقود في هذه الفترة' });
+    h += '<div class="notes">الإيجار المستحق = الإيجار الشهري في العقد × عدد شهور العقد داخل الفترة.' + (paid ? ' المسجّل كمدفوع = دفعات بند «Rent» المسجلة عن شهور الفترة (الدفعة عن أكثر من شهر تُوزَّع على شهورها). الفرق الموجب = سداد لم يُسجَّل في المنظومة بعد.' : '') + '</div>';
     return page(h + signs(ctx, true) + foot(ctx), 'ar');
   }
 
@@ -5756,6 +5947,7 @@ var Reports = (function () {
     pan: [{ id: 'panStatement', name: 'كشف البوفيه وأدوات النظافة', p: ['range', 'panCat'], fn: panStatement }],
     acc: [{ id: 'accZorfo', name: 'كشف حساب ظرفو', p: ['months', 'asOf'], fn: accZorfo },
       { id: 'accMonthly', name: 'كشف المستحقات الشهرية', p: ['months', 'accView', 'asOf'], fn: accMonthly },
+      { id: 'accRent', name: 'كشف الإيجارات فقط', p: ['months', 'accView', 'rentShow', 'asOf'], fn: accRent },
       { id: 'accRegister', name: 'سجل الوحدات', p: ['asOf', 'inclEx'], fn: accRegisterR },
       { id: 'accOccupancy', name: 'Staff Accommodation Statement (الإشغال)', p: ['asOf', 'inclEx'], fn: accOccupancy },
       { id: 'accCost', name: 'Accommodation Cost Statement (التكلفة)', p: ['asOf', 'range', 'inclEx'], fn: accCost }],
@@ -6516,6 +6708,8 @@ var XLSX = (function () {
     return new Blob(parts.concat(central, [end]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   }
   function x(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
+  function b64bytes(b) { var s = typeof atob === 'function' ? atob(b) : Buffer.from(b, 'base64').toString('binary'), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function pngSize(u) { if (u.length < 24) return { w: 1, h: 1 }; var rd = function (o) { return ((u[o] << 24) | (u[o + 1] << 16) | (u[o + 2] << 8) | u[o + 3]) >>> 0; }; return { w: rd(16) || 1, h: rd(20) || 1 }; }
   function col(i) { var s = ''; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
   function serial(d) { var p = String(d).slice(0, 10).split('-'); if (p.length < 3) return null; return (Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(1899, 11, 30)) / 86400000; }
   // styles (xf index): 0 text · 1 header · 2 money · 3 date · 4 title · 5 total money · 6 total text · 7 percent · 8 integer
@@ -6525,10 +6719,10 @@ var XLSX = (function () {
   var AL = '<alignment vertical="center"/>', ALW = '<alignment vertical="center" wrapText="1"/>';
   var STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<numFmts count="3"><numFmt numFmtId="164" formatCode="dd\\-mmm\\-yyyy"/><numFmt numFmtId="165" formatCode="#,##0.00;[Red]\\-#,##0.00"/><numFmt numFmtId="166" formatCode="#,##0;[Red]\\-#,##0"/></numFmts>' +
-    '<fonts count="6"><font><sz val="10.5"/><color rgb="FF1E2B40"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF14306E"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FF14306E"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF5E6B78"/><name val="Calibri"/></font><font><b/><sz val="9"/><color rgb="FF2257C6"/><name val="Calibri"/></font></fonts>' +
+    '<fonts count="8"><font><sz val="10.5"/><color rgb="FF1E2B40"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF14306E"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FF14306E"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF5E6B78"/><name val="Calibri"/></font><font><b/><sz val="9"/><color rgb="FF2257C6"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FF1E2B40"/><name val="Calibri"/></font><font><sz val="8.5"/><color rgb="FF8A95A3"/><name val="Calibri"/></font></fonts>' +
     '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14306E"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3EBFA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF5F8FD"/></patternFill></fill></fills>' +
     '<borders count="3"><border/>' + B + BT + '</borders><cellStyleXfs count="1"><xf/></cellStyleXfs>' +
-    '<cellXfs count="16">' +
+    '<cellXfs count="19">' +
     '<xf borderId="1" applyBorder="1">' + ALW + '</xf>' +
     '<xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
     '<xf numFmtId="165" borderId="1" applyNumberFormat="1" applyBorder="1">' + AL + '</xf>' +
@@ -6545,6 +6739,9 @@ var XLSX = (function () {
     '<xf numFmtId="166" fillId="4" borderId="1" applyNumberFormat="1" applyFill="1" applyBorder="1">' + AL + '</xf>' +
     '<xf fontId="4" applyFont="1">' + AL + '</xf>' +
     '<xf fontId="5" applyFont="1">' + AL + '</xf>' +
+    '<xf fontId="6" applyFont="1">' + AL + '</xf>' +
+    '<xf applyFont="1">' + AL + '</xf>' +
+    '<xf fontId="7" applyFont="1">' + AL + '</xf>' +
     '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   function sheetXml(sh, rtl) {
     var rows = [], r = 1, cols = sh.columns || [], merges = [];
@@ -6561,10 +6758,26 @@ var XLSX = (function () {
     if (sh.title) { rows.push('<row r="' + r + '" ht="26" customHeight="1">' + cell(sh.title, 0, r, 4) + '</row>'); merges.push('A' + r + ':' + last + r); r++; }
     if (sh.subtitle) { rows.push('<row r="' + r + '" ht="18" customHeight="1">' + cell(sh.subtitle, 0, r, 14) + '</row>'); merges.push('A' + r + ':' + last + r); r++; }
     r++;
+    // document header lines (label: value pairs) before the table
+    (sh.pre || []).forEach(function (cells) { rows.push('<row r="' + r + '" ht="18" customHeight="1">' + cells.map(function (v, i) { return v === '' || v == null ? '' : cell(v, i, r, /:$/.test(String(v)) ? 16 : 17); }).join('') + '</row>'); r++; });
+    if ((sh.pre || []).length) r++;
     var head = r;
     rows.push('<row r="' + r + '" ht="30" customHeight="1">' + cols.map(function (c, i) { return cell(c.h, i, r, 1); }).join('') + '</row>'); r++;
     (sh.rows || []).forEach(function (row, k) { var z = k % 2 === 1; rows.push('<row r="' + r + '" ht="18" customHeight="1">' + cols.map(function (c, i) { return cell(row[i], i, r, null, c.t, z); }).join('') + '</row>'); r++; });
     if (sh.totals) { rows.push('<row r="' + r + '" ht="22" customHeight="1">' + cols.map(function (c, i) { var v = sh.totals[i], t = c.t; return (t === 'n' || t === 'i') && v !== '' && v != null ? cell(v, i, r, 5, 'n') : cell(v, i, r, 6); }).join('') + '</row>'); r++; }
+    // after the table: totals lines, signature rows and their pictures
+    var imgs = [];
+    (sh.post || []).forEach(function (p) {
+      var st = p.style === 'bold' ? 16 : p.style === 'muted' ? 18 : 17;
+      rows.push('<row r="' + r + '"' + (p.ht ? ' ht="' + p.ht + '" customHeight="1"' : '') + '>' + (p.cells || []).map(function (v, i) {
+        if (v === '' || v == null) return '';
+        if (p.style === 'total') return typeof v === 'number' ? cell(v, i, r, 5, 'n') : cell(v, i, r, 6);
+        return typeof v === 'number' ? cell(v, i, r, null, 'n') : cell(v, i, r, st);
+      }).join('') + '</row>');
+      (p.images || []).forEach(function (im) { imgs.push({ row: r - 1, col: im.col || 0, dataUrl: im.dataUrl, h: im.h || 50 }); });
+      r++;
+    });
+    sh._images = imgs;
     // column widths: given, or fitted to the content (Arabic counts a bit wider)
     var widths = '<cols>' + cols.map(function (c, i) {
       var w = c.w;
@@ -6578,19 +6791,37 @@ var XLSX = (function () {
       (merges.length ? '<mergeCells count="' + merges.length + '">' + merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>' : '') +
       '<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.25" footer="0.25"/>' +
       '<pageSetup paperSize="9" orientation="' + (cols.length > 7 ? 'landscape' : 'portrait') + '" fitToWidth="1" fitToHeight="0"/>' +
-      '<headerFooter><oddFooter>&amp;L' + x(sh.title || '').replace(/&amp;/g, '&amp;&amp;') + '&amp;RPage &amp;P of &amp;N</oddFooter></headerFooter></worksheet>';
+      '<headerFooter><oddFooter>&amp;L' + x(sh.title || '').replace(/&amp;/g, '&amp;&amp;') + '&amp;RPage &amp;P of &amp;N</oddFooter></headerFooter>' + (sh._images && sh._images.length ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
   }
   function build(sheets, opt) {
     opt = opt || {};
     var names = {}, safe = sheets.map(function (s, i) { var n = String(s.name || ('Sheet' + (i + 1))).replace(/[\\\/\?\*\[\]:]/g, ' ').slice(0, 31) || ('Sheet' + (i + 1)); while (names[n]) n = n.slice(0, 28) + ' ' + i; names[n] = 1; return n; });
+    var SX = sheets.map(function (s) { return sheetXml(s, opt.rtl); }); // also collects each sheet's pictures
     var files = [];
-    files.push({ name: '[Content_Types].xml', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' + sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>') });
+    files.push({ name: '[Content_Types].xml', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Default Extension="png" ContentType="image/png"/>' + sheets.map(function (s, i) { return s._images && s._images.length ? '<Override PartName="/xl/drawings/drawing' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''; }).join('') + sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>') });
     files.push({ name: '_rels/.rels', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>') });
     files.push({ name: 'docProps/core.xml', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + x(opt.title || 'SAFfly Admin & HR') + '</dc:title><dc:creator>' + x(opt.author || 'SAFfly Admin & HR System') + '</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + new Date().toISOString().slice(0, 19) + 'Z</dcterms:created></cp:coreProperties>') });
     files.push({ name: 'xl/workbook.xml', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + safe.map(function (n, i) { return '<sheet name="' + x(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' + '</workbook>') });
     files.push({ name: 'xl/_rels/workbook.xml.rels', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>') });
     files.push({ name: 'xl/styles.xml', data: utf8(STYLES) });
-    sheets.forEach(function (s, i) { files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: utf8(sheetXml(s, opt.rtl)) }); });
+    var media = 0;
+    sheets.forEach(function (s, i) {
+      files.push({ name: 'xl/worksheets/sheet' + (i + 1) + '.xml', data: utf8(SX[i]) });
+      var ims = s._images || []; if (!ims.length) return;
+      var NS = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+      files.push({ name: 'xl/worksheets/_rels/sheet' + (i + 1) + '.xml.rels', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="' + NS + '/drawing" Target="../drawings/drawing' + (i + 1) + '.xml"/></Relationships>') });
+      var anchors = '', rels = '';
+      ims.forEach(function (im, k) {
+        var bytes = b64bytes(String(im.dataUrl).split(',')[1] || ''), wh = pngSize(bytes), h = im.h * 9525, w = Math.round(h * (wh.w / (wh.h || 1)));
+        media++; files.push({ name: 'xl/media/image' + media + '.png', data: bytes });
+        rels += '<Relationship Id="rId' + (k + 1) + '" Type="' + NS + '/image" Target="../media/image' + media + '.png"/>';
+        anchors += '<xdr:oneCellAnchor><xdr:from><xdr:col>' + im.col + '</xdr:col><xdr:colOff>76200</xdr:colOff><xdr:row>' + im.row + '</xdr:row><xdr:rowOff>19050</xdr:rowOff></xdr:from><xdr:ext cx="' + w + '" cy="' + h + '"/>' +
+          '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (k + 2) + '" name="Signature ' + (k + 1) + '"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId' + (k + 1) + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>' +
+          '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + w + '" cy="' + h + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>';
+      });
+      files.push({ name: 'xl/drawings/drawing' + (i + 1) + '.xml', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + NS + '">' + anchors + '</xdr:wsDr>') });
+      files.push({ name: 'xl/drawings/_rels/drawing' + (i + 1) + '.xml.rels', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + rels + '</Relationships>') });
+    });
     return zip(files);
   }
   function download(fileName, sheets, opt) {
@@ -7968,6 +8199,7 @@ var UX = (function () {
     add(G.nav, L('مركز التحكم', 'Control Center'), L('ما يحتاج انتباهك', 'What needs attention'), I.radar, function () { App.go({ page: 'control' }); }, 'control center مركز التحكم tasks alerts');
     add(G.nav, L('المالية والتحليلات', 'Finance & analytics'), L('الموازنة، المقارنات، الإنفاق غير المعتاد', 'Budget, comparisons, unusual spending'), I.trend, function () { App.go({ page: 'fin' }); }, 'finance budget analytics مالية موازنة');
     add(G.nav, L('المظهر والتخصيص', 'Appearance'), '', I.palette, function () { App.go({ page: 'prefs' }); }, 'theme dark light accent مظهر ليلي');
+    add(G.nav, L('ملفي الشخصي والتوقيع', 'My profile & signature'), '', I.palette, function () { App.go({ page: 'profile' }); }, 'profile signature approve توقيع اعتماد بروفايل');
     if (S.user.role === 'Admin') add(G.nav, L('الإعدادات والمستخدمون', 'Settings & users'), '', ic.gear, function () { App.go({ page: 'settings' }); }, 'settings users إعدادات');
     var has = function (c) { return S.sections.some(function (x) { return x.code === c; }); };
     if (has('proc')) {
@@ -9138,7 +9370,7 @@ var Entry = (function () {
   function nextGrnNo() {
     var pre = U.ctx().set('grn_prefix', 'GRN-'), mx = 0;
     U.rows('proc_grn').forEach(function (r) { var m = /(\d+)\s*$/.exec(String(r.grn_no || '')); if (m && +m[1] > mx) mx = +m[1]; });
-    var n = String(mx + 1); while (n.length < 2) n = '0' + n; return pre + n;
+    var n = String(Math.max(mx + 1, C.num(U.ctx().set('grn_start_no', '')) || 0)); while (n.length < 2) n = '0' + n; return pre + n; // «numbering starts at» in Settings
   }
   function hdrFields(h, opts) {
     opts = opts || {};
@@ -9411,9 +9643,10 @@ var Entry = (function () {
   function grnRegister(z) {
     var ctx = U.ctx(), G = U.rows('proc_grn').filter(function (g) { return g.status !== 'Cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     z.innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>GRN</th><th>' + L('التاريخ', 'Date') + '</th><th>' + L('المورد', 'Supplier') + '</th><th>' + L('القسم', 'Section') + '</th><th>' + L('الفاتورة', 'Invoice') + '</th><th>LPO</th><th class="n">' + L('الإجمالي', 'Gross') + '</th><th class="n">' + L('الصافي', 'Net') + '</th><th>' + L('النسخة الموقّعة', 'Signed copy') + '</th><th></th></tr></thead><tbody>' +
-      (G.length ? G.map(function (g) { var c = C.grnCalc(ctx, g); return '<tr><td><b>' + esc(g.grn_no) + '</b></td><td>' + C.fmtDate(g.date) + '</td><td>' + esc(g.supplier) + '</td><td>' + esc(U.secName(g.section)) + '</td><td>' + esc(g.invoice_no || '—') + '</td><td>' + esc(c.po ? c.po.po_no : '—') + '</td><td class="n">' + M(c.gross, 2) + '</td><td class="n"><b>' + M(c.net, 2) + '</b></td><td>' + signedCell(g) + '</td><td><button class="btn sm" data-gp="' + g.id + '">' + L('طباعة', 'Print') + '</button></td></tr>'; }).join('') : '<tr><td colspan="10" class="empty">' + L('لا توجد أذون استلام', 'No GRNs yet') + '</td></tr>') + '</tbody></table></div>';
+      (G.length ? G.map(function (g) { var c = C.grnCalc(ctx, g); return '<tr><td><b>' + esc(g.grn_no) + '</b></td><td>' + C.fmtDate(g.date) + '</td><td>' + esc(g.supplier) + '</td><td>' + esc(U.secName(g.section)) + '</td><td>' + esc(g.invoice_no || '—') + '</td><td>' + esc(c.po ? c.po.po_no : '—') + '</td><td class="n">' + M(c.gross, 2) + '</td><td class="n"><b>' + M(c.net, 2) + '</b></td><td class="nowrap">' + Wf.chip(g) + ' ' + signedCell(g) + '</td><td class="nowrap"><button class="btn sm" data-wfpanel="proc_grn|' + g.id + '">' + L('الاعتماد', 'Approval') + '</button> <button class="btn sm" data-gp="' + g.id + '">' + L('طباعة', 'Print') + '</button></td></tr>'; }).join('') : '<tr><td colspan="10" class="empty">' + L('لا توجد أذون استلام', 'No GRNs yet') + '</td></tr>') + '</tbody></table></div>';
     $$('[data-gp]', z).forEach(function (b) { b.onclick = function () { App.openReport('proc', 'grnPrint', { grn: b.dataset.gp }); }; });
     bindSigned(z, function () { grnRegister(z); });
+    Wf.bindBar(z, function () { grnRegister(z); });
   }
   /* GRN cycle: issue → print → sign → upload the signed copy (kept with the GRN) */
   function signedCell(g) {
@@ -9426,7 +9659,7 @@ var Entry = (function () {
     inp.onchange = function () {
       var f = inp.files && inp.files[0]; if (!f) return;
       U.fileB64(f).then(function (b64) { return U.call('api_uploadFile', (g.grn_no || 'GRN') + ' — signed' + (f.name.match(/\.[a-z0-9]+$/i) || [''])[0], f.type || 'application/octet-stream', b64, 'GRN/' + (g.grn_no || id), ''); })
-        .then(function (res) { var o = typeof res === 'string' ? JSON.parse(res) : res; return U.call('api_save', 'proc_grn', { id: id, signed_file: o.url, signed_at: U.S().today }); })
+        .then(function (res) { var o = typeof res === 'string' ? JSON.parse(res) : res; return U.call('api_wfSigned', 'proc_grn', id, o.url, '', ''); })
         .then(function (res) { if (res.row) U.upsert('proc_grn', res.row); U.rebuild(); U.toast(L('تم حفظ النسخة الموقّعة مع الإذن ✓', 'Signed copy saved with the GRN ✓')); if (done) done(); })
         .catch(function (e) { U.toast(U.errMsg(e), 1); });
     };
@@ -11558,7 +11791,8 @@ var Forms = (function () {
   function nextNo(kind) {
     var pre = TYPES[kind].pre, mx = 0, rows = kind === 'LPO' ? U.rows('proc_po').map(function (r) { return r.po_no; }) : U.rows('proc_docs').filter(function (d) { return typeOf(d) === kind; }).map(function (r) { return r.doc_no; });
     rows.forEach(function (n) { var m = /(\d+)\s*$/.exec(String(n || '')); if (m && +m[1] > mx) mx = +m[1]; });
-    var s = String(mx + 1); while (s.length < 4) s = '0' + s; return pre + s;
+    var start = C.num(U.ctx().set(kind === 'LPO' ? 'po_start_no' : kind === 'PR' ? 'pr_start_no' : '', '')); // «numbering starts at» in Settings
+    var s = String(Math.max(mx + 1, start || 0)); while (s.length < 4) s = '0' + s; return pre + s;
   }
   function linesOf(kind, id) {
     if (!id) return [];
@@ -11566,8 +11800,8 @@ var Forms = (function () {
     return U.rows('proc_doc_lines').filter(function (l) { return l.doc_id === id; }).sort(function (a, b) { return C.num(a.line_no) - C.num(b.line_no); });
   }
   var COLS = {
-    PR: [['description', L('البيان', 'Description'), 'text', 5], ['brand', L('الماركة', 'Brand'), 'text', 2], ['unit', L('الوحدة', 'Unit'), 'text', 1.4], ['qty', L('الكمية', 'Quantity'), 'num', 1.4]],
-    LPO: [['item_code', L('الكود', 'Code'), 'code', 1.6], ['description', L('البيان', 'Item description'), 'text', 5], ['unit', L('الوحدة', 'Unit'), 'text', 1.3], ['qty', L('الكمية', 'Quantity'), 'num', 1.3], ['unit_price', L('سعر الوحدة', 'Unit price'), 'num', 1.6], ['_amt', L('المبلغ', 'Amount'), 'calc', 1.8]],
+    PR: [['description', L('البيان', 'Description'), 'item', 5], ['brand', L('الماركة', 'Brand'), 'text', 2], ['unit', L('الوحدة', 'Unit'), 'text', 1.4], ['qty', L('الكمية', 'Quantity'), 'num', 1.4], ['unit_price', L('سعر الوحدة', 'Unit price'), 'num', 1.6, 'price'], ['_amt', L('المبلغ', 'Amount'), 'calc', 1.8, 'price']],
+    LPO: [['item_code', L('الكود', 'Code'), 'code', 1.6], ['description', L('البيان', 'Item description'), 'item', 5], ['unit', L('الوحدة', 'Unit'), 'text', 1.3], ['qty', L('الكمية', 'Quantity'), 'num', 1.3], ['unit_price', L('سعر الوحدة', 'Unit price'), 'num', 1.6], ['_amt', L('المبلغ', 'Amount'), 'calc', 1.8]],
     SR: [['description', L('وصف الخدمة', 'Service description'), 'text', 5], ['brand', L('التصنيف', 'Category'), 'text', 2], ['priority', L('الأولوية', 'Priority'), 'prio', 1.5], ['notes', L('الكمية / التفاصيل', 'Qty / details'), 'text', 2.5]],
     EXP: [['line_date', L('التاريخ', 'Date'), 'date', 1.8], ['description', L('البيان', 'Description'), 'text', 5], ['voucher', L('رقم المستند', 'Voucher no.'), 'text', 1.8], ['amount', L('المبلغ', 'Amount'), 'num', 1.8]]
   };
@@ -11577,8 +11811,8 @@ var Forms = (function () {
   function render(z) {
     var S = U.S(), ctx = U.ctx();
     var canD = S.schema.proc_docs && S.schema.proc_docs.canWrite, canP = S.schema.proc_po.canWrite;
-    var docs = U.rows('proc_docs').map(function (d) { return { kind: typeOf(d), no: d.doc_no, date: d.date, who: d.supplier || d.contact_person || d.to || '', status: d.doc_status || '', id: d.id, total: typeOf(d) === 'EXP' ? C.sum(linesOf('EXP', d.id), function (l) { return l.amount; }) : null, lines: linesOf(typeOf(d), d.id).length, po: d.po_id }; })
-      .concat(U.rows('proc_po').map(function (p) { var c = C.poCalc(ctx, p); return { kind: 'LPO', no: p.po_no, date: p.date, who: p.supplier, status: c.state === 'Received' ? L('مستلم', 'Received') : c.state === 'Open' ? L('لم يُستلم', 'Open') : L('مستلم جزئيًا', 'Part-received'), id: p.id, total: c.total, lines: c.lines.length, pct: c.pct }; }))
+    var docs = U.rows('proc_docs').map(function (d) { return { kind: typeOf(d), no: Wf.docNo('proc_docs', d), row: d, t: 'proc_docs', date: d.date, who: d.supplier || d.contact_person || d.to || '', status: d.po_id ? L('تحوّل لأمر شراء', 'Converted to LPO') : '', id: d.id, total: typeOf(d) === 'EXP' ? C.sum(linesOf('EXP', d.id), function (l) { return l.amount; }) : null, lines: linesOf(typeOf(d), d.id).length, po: d.po_id }; })
+      .concat(U.rows('proc_po').map(function (p) { var c = C.poCalc(ctx, p); return { kind: 'LPO', no: Wf.docNo('proc_po', p), row: p, t: 'proc_po', date: p.date, who: p.supplier, status: c.state === 'Received' ? L('مستلم', 'Received') : c.state === 'Open' ? L('لم يُستلم', 'Open') : L('مستلم جزئيًا', 'Part-received'), id: p.id, total: c.total, lines: c.lines.length, pct: c.pct }; }))
       .filter(function (d) { return (st.flt === 'all' || d.kind === st.flt) && (!st.q || Combo.norm([d.no, d.who].join(' ')).indexOf(Combo.norm(st.q)) >= 0); })
       .sort(function (a, b) { return String(b.date) < String(a.date) ? -1 : String(b.date) > String(a.date) ? 1 : String(b.no) < String(a.no) ? -1 : 1; });
     var tile = function (k) { var t = TYPES[k], ok = k === 'LPO' ? canP : canD; return '<button type="button" class="fm-new" data-fnew="' + k + '"' + (ok ? '' : ' disabled') + '><span class="fm-ic">' + IC[t.icon] + '</span><b>' + (I18N.get() === 'en' ? t.en : t.ar) + '</b><small>' + (I18N.get() === 'en' ? t.ar : t.en) + '</small><i>' + IC.plus + '</i></button>'; };
@@ -11586,8 +11820,8 @@ var Forms = (function () {
       '<div class="card"><div class="rng-bar"><div class="seg">' + [['all', L('الكل', 'All')], ['PR', 'PR'], ['LPO', 'LPO'], ['SR', L('خدمة', 'Service')], ['EXP', L('مصروفات', 'Expenses')]].map(function (o) { return '<button type="button" data-ff="' + o[0] + '" class="' + (st.flt === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div><span class="grow"></span><input class="inp" style="max-width:280px" data-fq placeholder="' + L('ابحث بالرقم أو المورد…', 'Search number or supplier…') + '" value="' + esc(st.q) + '"></div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th>' + L('النموذج', 'Form') + '</th><th>' + L('الرقم', 'No.') + '</th><th>' + L('التاريخ', 'Date') + '</th><th>' + L('المورد / الجهة', 'Supplier / party') + '</th><th class="n">' + L('البنود', 'Lines') + '</th><th class="n">' + L('الإجمالي', 'Total') + '</th><th>' + L('الحالة', 'Status') + '</th><th></th></tr></thead><tbody>' +
       (docs.length ? docs.map(function (d) {
-        return '<tr class="click" data-fo="' + d.kind + '|' + d.id + '"><td><span class="pill fm-k ' + d.kind + '">' + (d.kind === 'SR' ? L('خدمة', 'Service') : d.kind === 'EXP' ? L('مصروفات', 'Expenses') : d.kind) + '</span></td><td><b>' + esc(d.no) + '</b></td><td>' + C.fmtDate(d.date) + '</td><td>' + esc(d.who) + '</td><td class="n">' + d.lines + '</td><td class="n">' + (d.total != null ? M(d.total) : '—') + '</td><td>' + esc(d.status) + '</td>' +
-          '<td class="nowrap"><button class="btn sm" data-fp="' + d.kind + '|' + d.id + '">' + IC.print + L('طباعة', 'Print') + '</button>' + (d.kind === 'PR' && !d.po && canP ? ' <button class="btn sm" data-f2po="' + d.id + '">→ LPO</button>' : '') + '</td></tr>';
+        return '<tr class="click" data-fo="' + d.kind + '|' + d.id + '"><td><span class="pill fm-k ' + d.kind + '">' + (d.kind === 'SR' ? L('خدمة', 'Service') : d.kind === 'EXP' ? L('مصروفات', 'Expenses') : d.kind) + '</span></td><td><b>' + esc(d.no) + '</b></td><td>' + C.fmtDate(d.date) + '</td><td>' + esc(d.who) + '</td><td class="n">' + d.lines + '</td><td class="n">' + (d.total != null ? M(d.total) : '—') + '</td><td class="nowrap">' + Wf.chip(d.row) + (d.status ? ' <small class="muted">' + esc(d.status) + '</small>' : '') + '</td>' +
+          '<td class="nowrap"><button class="btn sm" data-wfpanel="' + d.t + '|' + d.id + '">' + L('الاعتماد', 'Approval') + '</button> <button class="btn sm" data-fp="' + d.kind + '|' + d.id + '">' + IC.print + L('طباعة', 'Print') + '</button>' + (d.kind === 'PR' && !d.po && canP ? ' <button class="btn sm" data-f2po="' + d.id + '">→ LPO</button>' : '') + '</td></tr>';
       }).join('') : '<tr><td colspan="8" class="empty">' + L('لا توجد نماذج بعد — ابدأ من البطاقات أعلاه.', 'No forms yet — start from the cards above.') + '</td></tr>') + '</tbody></table></div></div>';
     $$('[data-fnew]', z).forEach(function (b) { b.onclick = function () { editor(z, b.dataset.fnew, null); }; });
     $$('[data-ff]', z).forEach(function (b) { b.onclick = function () { st.flt = b.dataset.ff; render(z); }; });
@@ -11595,6 +11829,7 @@ var Forms = (function () {
     $$('[data-fo]', z).forEach(function (tr) { tr.onclick = function (e) { if (e.target.closest('button')) return; var p = tr.dataset.fo.split('|'); editor(z, p[0], p[1]); }; });
     $$('[data-fp]', z).forEach(function (b) { b.onclick = function () { var p = b.dataset.fp.split('|'); print(p[0], p[1]); }; });
     $$('[data-f2po]', z).forEach(function (b) { b.onclick = function () { toLpo(z, b.dataset.f2po); }; });
+    Wf.bindBar(z, function () { render(z); });
   }
   function print(kind, id) {
     if (kind === 'LPO') App.openReport('proc', 'poPrint', { po: id });
@@ -11602,75 +11837,142 @@ var Forms = (function () {
   }
   function toLpo(z, prId) {
     var pr = U.ctx().byId('proc_docs', prId); if (!pr) return;
-    var lines = linesOf('PR', prId).map(function (l) { return { description: l.description, unit: l.unit, qty: l.qty, unit_price: '' }; });
+    var lines = linesOf('PR', prId).map(function (l) { var it = itemFor(pr.supplier, l.description); return { description: l.description, unit: l.unit, qty: l.qty, item_code: l.item_code || (it && it.code) || '', unit_price: C.num(l.unit_price) || (it ? C.num(it.last_price) : '') || '' }; });
     editor(z, 'LPO', null, { pr: pr, lines: lines });
   }
+
+  /* ---------- supplier items (catalogue) ---------- */
+  function norm(x) { return String(x || '').trim().toLowerCase().replace(/\s+/g, ' '); }
+  function itemsOf(sup) { var k = norm(sup); return k ? U.rows('proc_items').filter(function (i) { return i.status !== 'Cancelled' && norm(i.supplier) === k; }) : []; }
+  function itemFor(sup, desc) { var d = norm(desc); return d ? itemsOf(sup).filter(function (i) { return norm(i.description) === d; })[0] || null : null; }
+  /* the last LPO prices of an item from this supplier (newest first) */
+  function priceHistory(sup, desc) {
+    var d = norm(desc), k = norm(sup), out = [];
+    U.rows('proc_po').forEach(function (po) { if (po.status === 'Cancelled' || norm(po.supplier) !== k) return; U.rows('proc_po_lines').forEach(function (l) { if (l.po_id === po.id && l.status !== 'Cancelled' && norm(l.description) === d && C.num(l.unit_price)) out.push({ date: po.date, no: po.po_no, price: C.num(l.unit_price) }); }); });
+    return out.sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  }
+  /* keep the catalogue up to date from a saved PR / LPO: new items added, LPO prices become the last price */
+  function learnItems(kind, h, lines) {
+    if (!h.supplier || (kind !== 'PR' && kind !== 'LPO')) return Promise.resolve();
+    var saves = [], seen = {};
+    lines.forEach(function (l) {
+      var d = String(l.description || '').trim(); if (!d || seen[norm(d)]) return; seen[norm(d)] = 1;
+      var it = itemFor(h.supplier, d), price = kind === 'LPO' ? C.num(l.unit_price) : 0;
+      if (!it) { var o = { supplier: h.supplier, description: d, unit: l.unit || '', brand: l.brand || '', code: l.item_code || '' }; if (price) { o.last_price = price; o.price_date = h.date; o.price_ref = h.po_no; } saves.push(o); return; }
+      var upd = { id: it.id }, ch = false;
+      if (price && (!it.price_date || String(h.date) >= String(it.price_date)) && (C.num(it.last_price) !== price || it.price_ref !== h.po_no)) { upd.last_price = price; upd.price_date = h.date; upd.price_ref = h.po_no; ch = true; } // an older LPO never overwrites a newer price
+      if (!it.unit && l.unit) { upd.unit = l.unit; ch = true; }
+      if (ch) saves.push(upd);
+    });
+    if (!saves.length || !U.S().schema.proc_items || !U.S().schema.proc_items.canWrite) return Promise.resolve();
+    return U.call('api_saveBatch', 'proc_items', saves, []).then(function (r) { (r.rows || []).forEach(function (x) { U.upsert('proc_items', x); }); }).catch(function () { });
+  }
+  function supplierRow(name) { var k = norm(name); return k ? U.rows('core_suppliers').filter(function (x) { return x.status !== 'Cancelled' && norm(x.name) === k; })[0] || null : null; }
 
   /* ---------- editor ---------- */
   function editor(z, kind, id, seed) {
     var S = U.S(), ctx = U.ctx(), en = I18N.get() === 'en', T = TYPES[kind];
-    var tbl = kind === 'LPO' ? 'proc_po' : 'proc_docs', rec = id ? ctx.byId(tbl, id) : null, can = S.schema[tbl] && S.schema[tbl].canWrite;
+    var tbl = kind === 'LPO' ? 'proc_po' : 'proc_docs', rec = id ? ctx.byId(tbl, id) : null, canW = S.schema[tbl] && S.schema[tbl].canWrite, lock = rec && Wf.locked(rec), can = canW && !lock;
     var h = Object.assign({}, rec || {});
     if (!rec) {
       h.date = S.today;
-      if (kind === 'LPO') Object.assign(h, { po_no: nextNo('LPO'), delivery_location: 'SAFfly Site – Ain Sokhna', payment_terms: '30 Days After Delivery', delivery_terms: 'IMMEDIATE', vat_rate: 14, contact_person: (S.user && (S.user.name_en || S.user.name)) || '', approved_by: ctx.set('po_signatory', ''), section: seed && seed.pr ? seed.pr.section : 'pan', pr_no: seed && seed.pr ? seed.pr.doc_no : '', supplier: seed && seed.pr ? seed.pr.supplier : '' });
-      else Object.assign(h, { doc_type: T.list, doc_no: nextNo(kind), department: 'OMD', location: 'SAFfly Site – Ain Sokhna', prepared_by: (S.user && (S.user.name_en || S.user.name)) || '', doc_status: 'مسودة', to: kind === 'EXP' ? 'Financial Controller' : '', contact_person: kind === 'EXP' ? '' : ((S.user && (S.user.name_en || S.user.name)) || '') });
+      var me = (S.user && (S.user.name_en || S.user.name)) || '';
+      if (kind === 'LPO') {
+        var sup0 = seed && seed.pr ? supplierRow(seed.pr.supplier) : null;
+        Object.assign(h, { po_no: nextNo('LPO'), delivery_location: 'SAFfly Site – Ain Sokhna', payment_terms: (sup0 && sup0.payment_terms) || '30 Days After Invoice', delivery_terms: (sup0 && sup0.delivery_terms) || 'IMMEDIATE', vat_rate: sup0 && sup0.vat_rate !== '' && sup0.vat_rate != null ? sup0.vat_rate : 14, wht_rate: sup0 && sup0.wht_rate !== '' ? sup0.wht_rate : '', show_prices: true, show_taxes: false, discount: '', contact_person: me, section: seed && seed.pr ? seed.pr.section : 'pan', pr_no: seed && seed.pr ? seed.pr.doc_no : '', supplier: seed && seed.pr ? seed.pr.supplier : '', quotation_ref: seed && seed.pr ? seed.pr.quotation_ref || '' : '' });
+      } else Object.assign(h, { doc_type: T.list, doc_no: nextNo(kind), department: 'OMD', location: 'SAFfly Site – Ain Sokhna', prepared_by: me, to: kind === 'EXP' ? 'Financial Controller' : '', contact_person: kind === 'EXP' ? '' : me, show_prices: false });
     }
+    var showP = function () { return kind === 'LPO' ? !(h.show_prices === false || h.show_prices === 'false') : kind === 'PR' && (h.show_prices === true || h.show_prices === 'true'); };
     var lines = (seed && seed.lines) || linesOf(kind, id).map(function (l) { return Object.assign({}, l); });
     if (!lines.length) for (var i = 0; i < 3; i++) lines.push({});
     var removed = [];
-    var cols = COLS[kind], sups = (S.dyn && S.dyn.suppliers) || [];
-    var items = kind === 'LPO' ? U.rows(h.section === 'ofs' ? 'ofs_items' : 'pan_items') : [];
+    var colsAll = COLS[kind], cols = function () { return colsAll.filter(function (c) { return c[4] !== 'price' || showP(); }); };
+    var supNames = U.rows('core_suppliers').filter(function (x) { return x.status !== 'Cancelled'; }).map(function (x) { return x.name; });
+    ((S.dyn && S.dyn.suppliers) || []).forEach(function (n) { if (supNames.indexOf(n) < 0) supNames.push(n); });
+    var legacy = kind === 'LPO' ? U.rows(h.section === 'ofs' ? 'ofs_items' : 'pan_items') : [];
     function hf(k, lab, type, opts) {
       opts = opts || {};
       var v = h[k] == null ? '' : h[k], dis = can ? '' : ' disabled';
       if (type === 'sel') return '<div class="fld"><label>' + lab + '</label><select data-h="' + k + '"' + dis + '>' + opts.o.map(function (x) { var val = x.v != null ? x.v : x, l = x.l != null ? x.l : x; return '<option value="' + esc(val) + '"' + (String(val) === String(v) ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select></div>';
-      if (type === 'dl') return '<div class="fld"><label>' + lab + '</label><input data-h="' + k + '" list="dl_fm_' + k + '" value="' + esc(v) + '"' + dis + ' autocomplete="off"><datalist id="dl_fm_' + k + '">' + opts.o.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist></div>';
-      return '<div class="fld' + (opts.wide ? ' wide' : '') + '"><label>' + lab + '</label><input ' + (type ? 'type="' + type + '" ' : '') + 'data-h="' + k + '" value="' + esc(v) + '"' + dis + '></div>';
+      if (type === 'dl') return '<div class="fld' + (opts.wide ? ' wide' : '') + '"><label>' + lab + '</label><input data-h="' + k + '" list="dl_fm_' + k + '" value="' + esc(v) + '"' + dis + ' autocomplete="off"><datalist id="dl_fm_' + k + '">' + opts.o.map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist>' + (opts.hint ? '<div class="hint">' + opts.hint + '</div>' : '') + '</div>';
+      if (type === 'chk') return '<div class="fld"><label class="chk"><input type="checkbox" data-h="' + k + '"' + (v === true || v === 'true' ? ' checked' : '') + dis + '> ' + lab + '</label>' + (opts.hint ? '<div class="hint">' + opts.hint + '</div>' : '') + '</div>';
+      return '<div class="fld' + (opts.wide ? ' wide' : '') + '"><label>' + lab + '</label><input ' + (type ? 'type="' + type + '" ' : '') + 'data-h="' + k + '" value="' + esc(v) + '"' + dis + '>' + (opts.hint ? '<div class="hint">' + opts.hint + '</div>' : '') + '</div>';
     }
     var secs = S.allSections.filter(function (x) { return x.code !== 'gen'; }).map(function (x) { return { v: x.code, l: x.name }; });
+    var supHint = function () { var sp = supplierRow(h.supplier); return sp ? esc([sp.contact, sp.phone, sp.email].filter(Boolean).join(' · ')) || L('بيانات المورد من «الموردون»', 'From the supplier\'s data') : (h.supplier ? L('مورد غير مسجل — أضفه في الإعدادات ← الموردون لتظهر بياناته', 'Not in Suppliers — add it under Settings → Suppliers') : ''); };
     var head;
-    if (kind === 'LPO') head = hf('po_no', L('رقم أمر الشراء', 'LPO No.')) + hf('date', L('التاريخ', 'Date'), 'date') + hf('supplier', L('المورد', 'Supplier'), 'dl', { o: sups }) + hf('section', L('القسم', 'Section'), 'sel', { o: secs }) +
-      hf('quotation_ref', L('مرجع عرض السعر', 'Quotation ref.')) + hf('pr_no', L('رقم طلب الشراء', 'Requisition No.')) + hf('payment_terms', L('شروط الدفع', 'Payment terms'), 'dl', { o: ['30 Days After Delivery', '15 Days After Delivery', '10 Days After Delivery', 'Cash on Delivery', 'Ten (10) working days after delivery.'] }) + hf('delivery_terms', L('شروط التسليم', 'Delivery terms'), 'dl', { o: ['IMMEDIATE'] }) +
-      hf('delivery_location', L('مكان التسليم', 'Delivery location')) + hf('contact_person', L('مسؤول التواصل', 'Contact person')) + hf('vat_rate', L('ضريبة القيمة المضافة %', 'VAT %'), 'number') + hf('approved_by', L('المعتمد', 'Approved by')) + hf('notes', L('ملاحظات', 'Notes'), '', { wide: 1 });
-    else if (kind === 'PR') head = hf('doc_no', L('رقم الطلب', 'Requisition No.')) + hf('date', L('التاريخ', 'Date'), 'date') + hf('department', L('الإدارة', 'Department')) + hf('manager', L('المدير', 'Manager')) + hf('required_by', L('مطلوب بتاريخ', 'Required by'), 'date') + hf('contact_person', L('مسؤول التواصل', 'Contact person')) + hf('location', L('المكان', 'Location')) + hf('section', L('القسم', 'Section'), 'sel', { o: [{ v: '', l: '—' }].concat(secs) }) + hf('supplier', L('المورد المقترح', 'Suggested supplier'), 'dl', { o: sups }) + hf('prepared_by', L('إعداد', 'Prepared by')) + hf('approved_by', L('اعتماد', 'Authorised by')) + hf('doc_status', L('الحالة', 'Status'), 'sel', { o: S.lists.proc_doc_status || ['مسودة'] }) + hf('notes', L('ملاحظات', 'Notes'), '', { wide: 1 });
-    else if (kind === 'SR') head = hf('doc_no', L('رقم الطلب', 'Request No.')) + hf('date', L('التاريخ', 'Date'), 'date') + hf('department', L('الإدارة', 'Department')) + hf('manager', L('المدير', 'Manager')) + hf('required_by', L('مطلوب بتاريخ', 'Required by'), 'date') + hf('contact_person', L('مسؤول التواصل', 'Contact person')) + hf('location', L('المكان', 'Location')) + hf('section', L('القسم', 'Section'), 'sel', { o: [{ v: '', l: '—' }].concat(secs) }) + hf('prepared_by', L('إعداد', 'Prepared by')) + hf('approved_by', L('اعتماد', 'Authorised by')) + hf('doc_status', L('الحالة', 'Status'), 'sel', { o: S.lists.proc_doc_status || ['مسودة'] }) + hf('notes', L('ملاحظات', 'Notes'), '', { wide: 1 });
-    else head = hf('doc_no', L('الرقم المرجعي', 'Ref. No.')) + hf('date', L('التاريخ', 'Date'), 'date') + hf('to', L('إلى', 'To')) + hf('prepared_by', L('من (مقدم المطالبة)', 'From (claimant)')) + hf('section', L('القسم', 'Section'), 'sel', { o: [{ v: '', l: '—' }].concat(secs) }) + hf('approved_by', L('اعتماد', 'Approved by')) + hf('doc_status', L('الحالة', 'Status'), 'sel', { o: S.lists.proc_doc_status || ['مسودة'] }) + hf('notes', L('ملاحظات (Remarks)', 'Remarks'), '', { wide: 1 });
+    if (kind === 'LPO') head = hf('po_no', L('رقم أمر الشراء', 'LPO No.')) + hf('date', L('التاريخ', 'Date'), 'date') + hf('supplier', L('المورد', 'Supplier'), 'dl', { o: supNames, hint: supHint(), wide: 1 }) + hf('section', L('القسم', 'Section'), 'sel', { o: secs }) +
+      hf('quotation_ref', L('مرجع عرض السعر', 'Quotation ref.')) + hf('pr_no', L('رقم طلب الشراء', 'Requisition No.')) + hf('payment_terms', L('شروط الدفع', 'Payment terms'), 'dl', { o: ['30 Days After Invoice', '30 Days After Delivery', '15 Days After Delivery', '10 Days After Delivery', 'Cash on Delivery', 'Ten (10) working days after delivery.'] }) + hf('delivery_terms', L('شروط التسليم', 'Delivery terms'), 'dl', { o: ['IMMEDIATE'] }) +
+      hf('delivery_location', L('مكان التسليم', 'Delivery location')) + hf('contact_person', L('مسؤول التواصل', 'Contact person')) + hf('vat_rate', L('ضريبة القيمة المضافة %', 'VAT %'), 'number') + hf('wht_rate', L('خصم من المنبع %', 'Withholding tax %'), 'number') + hf('discount', L('خصم (مبلغ)', 'Discount (amount)'), 'number') +
+      hf('show_taxes', L('إظهار الضرائب في الإجمالي', 'Show taxes in the total'), 'chk', { hint: L('بدونها: الإجمالي بدون الضريبة (excluding VAT)', 'Off: total excluding VAT') }) + hf('show_prices', L('إظهار الأسعار', 'Show prices'), 'chk') + hf('notes', L('ملاحظات', 'Notes'), '', { wide: 1 });
+    else if (kind === 'PR') head = hf('doc_no', L('رقم الطلب', 'Requisition No.')) + hf('date', L('التاريخ', 'Date'), 'date') + hf('supplier', L('المورد', 'Supplier'), 'dl', { o: supNames, hint: supHint(), wide: 1 }) + hf('department', L('الإدارة', 'Department')) + hf('manager', L('المدير', 'Manager')) + hf('required_by', L('مطلوب بتاريخ', 'Required by'), 'date') + hf('contact_person', L('مسؤول التواصل', 'Contact person')) + hf('location', L('المكان', 'Location')) + hf('section', L('القسم', 'Section'), 'sel', { o: [{ v: '', l: '—' }].concat(secs) }) +
+      hf('quotation_ref', L('مرجع عرض السعر (بعد رد المورد)', 'Quotation ref. (when the supplier replies)')) + hf('show_prices', L('إظهار الأسعار في الطلب', 'Show prices on the request'), 'chk', { hint: L('عادة بدون أسعار — المورد يرد بعرض السعر', 'Usually without prices — the supplier quotes') }) + hf('notes', L('ملاحظات', 'Notes'), '', { wide: 1 });
+    else if (kind === 'SR') head = hf('doc_no', L('رقم الطلب', 'Request No.')) + hf('date', L('التاريخ', 'Date'), 'date') + hf('department', L('الإدارة', 'Department')) + hf('manager', L('المدير', 'Manager')) + hf('required_by', L('مطلوب بتاريخ', 'Required by'), 'date') + hf('contact_person', L('مسؤول التواصل', 'Contact person')) + hf('location', L('المكان', 'Location')) + hf('section', L('القسم', 'Section'), 'sel', { o: [{ v: '', l: '—' }].concat(secs) }) + hf('supplier', L('المورد / الجهة', 'Supplier / party'), 'dl', { o: supNames }) + hf('notes', L('ملاحظات', 'Notes'), '', { wide: 1 });
+    else head = hf('doc_no', L('الرقم المرجعي', 'Ref. No.')) + hf('date', L('التاريخ', 'Date'), 'date') + hf('to', L('إلى', 'To')) + hf('prepared_by', L('من (مقدم المطالبة)', 'From (claimant)')) + hf('section', L('القسم', 'Section'), 'sel', { o: [{ v: '', l: '—' }].concat(secs) }) + hf('notes', L('ملاحظات (Remarks)', 'Remarks'), '', { wide: 1 });
     function lineRow(l, i) {
-      return '<tr data-li="' + i + '"><td class="c">' + (i + 1) + '</td>' + cols.map(function (c) {
+      return '<tr data-li="' + i + '"><td class="c">' + (i + 1) + '</td>' + cols().map(function (c) {
         var v = l[c[0]] == null ? '' : l[c[0]], dis = can ? '' : ' disabled';
         if (c[2] === 'calc') return '<td class="n fm-amt" data-amt="' + i + '">' + (C.num(l.qty) && C.num(l.unit_price) ? M(C.num(l.qty) * C.num(l.unit_price)) : '') + '</td>';
         if (c[2] === 'code') return '<td><input class="fm-in" data-lk="item_code" list="dl_fm_codes" value="' + esc(v) + '"' + dis + '></td>';
+        if (c[2] === 'item') return '<td><input class="fm-in" data-lk="description" list="dl_fm_items" value="' + esc(v) + '"' + dis + ' autocomplete="off"></td>';
         if (c[2] === 'prio') return '<td><select class="fm-in" data-nocombo data-lk="priority"' + dis + '>' + ['', 'High', 'Medium', 'Low'].map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></td>';
-        return '<td><input class="fm-in' + (c[2] === 'num' ? ' n' : '') + '" data-lk="' + c[0] + '"' + (c[2] === 'num' ? ' type="number" step="any" inputmode="decimal"' : c[2] === 'date' ? ' type="date"' : '') + ' value="' + esc(v) + '"' + dis + '></td>';
+        var tip = '';
+        if (c[0] === 'unit_price' && h.supplier && l.description) { var ph = priceHistory(h.supplier, l.description).slice(0, 4); if (ph.length) tip = ' title="' + esc(L('أسعار سابقة: ', 'Previous prices: ') + ph.map(function (x) { return M(x.price) + ' (' + x.no + ' · ' + C.fmtDate(x.date) + ')'; }).join(' · ')) + '"'; }
+        return '<td><input class="fm-in' + (c[2] === 'num' ? ' n' : '') + '" data-lk="' + c[0] + '"' + (c[2] === 'num' ? ' type="number" step="any" inputmode="decimal"' : c[2] === 'date' ? ' type="date"' : '') + ' value="' + esc(v) + '"' + dis + tip + '></td>';
       }).join('') + '<td>' + (can ? '<button type="button" class="fm-del" data-ldel="' + i + '" title="' + L('حذف السطر', 'Remove line') + '">' + IC.x + '</button>' : '') + '</td></tr>';
     }
     function totals() {
-      if (kind === 'LPO') { var g = C.sum(lines, function (l) { return C.num(l.qty) * C.num(l.unit_price); }), v = g * C.num(h.vat_rate) / 100; return '<div class="fm-tot"><div><span>' + L('الإجمالي قبل الضريبة', 'Gross amount') + '</span><b>' + M(g) + '</b></div><div><span>' + L('ضريبة القيمة المضافة', 'VAT') + ' ' + C.num(h.vat_rate) + '%</span><b>' + M(v) + '</b></div><div class="hl"><span>' + L('الإجمالي شامل الضريبة', 'Total incl. VAT') + '</span><b>' + M(g + v) + '</b></div></div><div class="fm-words">' + esc(C.moneyWords(Math.floor(g))) + ' (excluding ' + C.num(h.vat_rate) + '% VAT)</div>'; }
+      if (kind === 'LPO') {
+        if (!showP()) return '<div class="fm-tot"><div><span>' + L('عدد البنود', 'Lines') + '</span><b>' + lines.filter(function (l) { return l.description; }).length + '</b></div></div>';
+        var g = C.sum(lines, function (l) { return C.num(l.qty) * C.num(l.unit_price); }), T2 = DocX.poTotals(h, g);
+        return '<div class="fm-tot">' + T2.rows.map(function (x, k) { return '<div' + (k === T2.rows.length - 1 ? ' class="hl"' : '') + '><span>' + esc(x[0]) + '</span><b>' + (x[1] < 0 ? '(' + M(-x[1]) + ')' : M(x[1])) + '</b></div>'; }).join('') + '</div><div class="fm-words">' + esc(T2.words) + '</div>';
+      }
+      if (kind === 'PR' && showP()) { var gp = C.sum(lines, function (l) { return C.num(l.qty) * C.num(l.unit_price); }); return '<div class="fm-tot"><div class="hl"><span>' + L('الإجمالي التقديري', 'Estimated total') + '</span><b>' + M(gp) + '</b></div></div>'; }
       if (kind === 'EXP') { var t = C.sum(lines, function (l) { return l.amount; }); return '<div class="fm-tot"><div class="hl"><span>' + L('الإجمالي', 'Total') + '</span><b>' + M(t) + ' EGP</b></div></div><div class="fm-words">' + esc(C.moneyWords(t)) + '</div>'; }
       return '<div class="fm-tot"><div><span>' + L('عدد البنود', 'Lines') + '</span><b>' + lines.filter(function (l) { return l.description; }).length + '</b></div></div>';
     }
-    z.innerHTML = '<div class="fm-ed card"><div class="fm-top"><button class="btn sm ghost" data-fback>← ' + L('رجوع', 'Back') + '</button><div class="fm-title"><span class="fm-ic">' + IC[T.icon] + '</span><div><b>' + (en ? T.en : T.ar) + '</b><small>' + esc(h.doc_no || h.po_no || '') + (rec && rec.status === 'Cancelled' ? ' · ' + L('ملغي', 'Cancelled') : '') + '</small></div></div><span class="grow"></span>' +
-      (id ? '<button class="btn" data-fprint>' + IC.print + L('طباعة', 'Print') + '</button>' : '') + (id && kind === 'LPO' && S.schema.proc_grn.canWrite ? '<button class="btn" data-frecv>' + L('استلام (GRN)', 'Receive (GRN)') + '</button>' : '') + (id && kind === 'PR' && !h.po_id && S.schema.proc_po.canWrite ? '<button class="btn" data-f2po>' + L('تحويل لأمر شراء', 'Convert to LPO') + '</button>' : '') + '</div>' +
-      (seed && seed.pr ? '<div class="infobox">' + L('أمر شراء من طلب الشراء ', 'LPO from requisition ') + esc(seed.pr.doc_no) + ' — ' + L('اكتب الأسعار من عرض السعر.', 'enter the prices from the quotation.') + '</div>' : '') +
+    function itemsDl() {
+      var its = itemsOf(h.supplier);
+      return '<datalist id="dl_fm_items">' + its.map(function (it) { return '<option value="' + esc(it.description) + '">' + esc([it.unit, it.brand, C.num(it.last_price) ? M(it.last_price) : ''].filter(Boolean).join(' · ')) + '</option>'; }).join('') + '</datalist>' +
+        (legacy.length ? '<datalist id="dl_fm_codes">' + legacy.map(function (it) { return '<option value="' + esc(it.code) + '">' + esc(it.name) + '</option>'; }).join('') + '</datalist>' : '');
+    }
+    function linesTable() {
+      var cs = cols();
+      return '<table class="t fm-lines"><colgroup><col style="width:44px">' + cs.map(function (c) { return '<col style="width:' + c[3] * 10 + '%">'; }).join('') + '<col style="width:40px"></colgroup><thead><tr><th class="c">#</th>' + cs.map(function (c) { return '<th' + (c[2] === 'num' || c[2] === 'calc' ? ' class="n"' : '') + '>' + c[1] + '</th>'; }).join('') + '<th></th></tr></thead><tbody data-lines>' + lines.map(lineRow).join('') + '</tbody></table>';
+    }
+    var nItems = itemsOf(h.supplier).length;
+    z.innerHTML = '<div class="fm-ed card"><div class="fm-top"><button class="btn sm ghost" data-fback>← ' + L('رجوع', 'Back') + '</button><div class="fm-title"><span class="fm-ic">' + IC[T.icon] + '</span><div><b>' + (en ? T.en : T.ar) + '</b><small>' + esc(rec ? Wf.docNo(tbl, rec) : (h.doc_no || h.po_no || '')) + (rec && rec.status === 'Cancelled' ? ' · ' + L('ملغي', 'Cancelled') : '') + '</small></div></div><span class="grow"></span>' +
+      (id ? '<button class="btn" data-fprint>' + IC.print + L('طباعة / PDF', 'Print / PDF') + '</button><button class="btn" data-fxl>Excel</button>' : '') + (id && kind === 'LPO' && S.schema.proc_grn.canWrite ? '<button class="btn" data-frecv>' + L('استلام (GRN)', 'Receive (GRN)') + '</button>' : '') + (id && kind === 'PR' && !h.po_id && S.schema.proc_po.canWrite ? '<button class="btn" data-f2po>' + L('تحويل لأمر شراء', 'Convert to LPO') + '</button>' : '') + '</div>' +
+      Wf.bar(tbl, rec) +
+      (lock ? '<div class="infobox"><div>' + (Wf.state(rec) === 'Pending' ? L('المستند مُرسل للاعتماد — لا يمكن تعديله. اسحبه من «تفاصيل الاعتماد» لو احتجت تعديلًا.', 'Sent for approval — locked. Recall it from «Approval details» to edit.') : L('المستند معتمد ومقفول. للتعديل: «تفاصيل الاعتماد» ← «نسخة معدّلة (Rev)».', 'Approved and locked. To change it: «Approval details» → «New revision (Rev)».')) + '</div></div>' : '') +
+      (seed && seed.pr ? '<div class="infobox">' + L('أمر شراء من طلب الشراء ', 'LPO from requisition ') + esc(seed.pr.doc_no) + ' — ' + L('اكتب الأسعار من عرض السعر، وعدّل الكميات أو البنود لو تغيّرت.', 'enter the quoted prices; change quantities or lines if needed.') + '</div>' : '') +
       '<div class="fgrid fm-head">' + head + '</div>' +
-      '<h4 class="fm-h4">' + L('البنود', 'Lines') + '</h4><div class="tbl-wrap"><table class="t fm-lines"><colgroup><col style="width:44px">' + cols.map(function (c) { return '<col style="width:' + c[3] * 10 + '%">'; }).join('') + '<col style="width:40px"></colgroup><thead><tr><th class="c">#</th>' + cols.map(function (c) { return '<th' + (c[2] === 'num' || c[2] === 'calc' ? ' class="n"' : '') + '>' + c[1] + '</th>'; }).join('') + '<th></th></tr></thead><tbody data-lines>' + lines.map(lineRow).join('') + '</tbody></table></div>' +
-      (items.length ? '<datalist id="dl_fm_codes">' + items.map(function (it) { return '<option value="' + esc(it.code) + '">' + esc(it.name) + '</option>'; }).join('') + '</datalist>' : '') +
-      (can ? '<div class="fm-add"><button class="btn sm" data-ladd>' + IC.plus + L('سطر', 'Line') + '</button><button class="btn sm" data-ladd5>+5</button>' + (kind === 'LPO' && items.length ? '<span class="hint" style="margin:0">' + L('أدخل كود الصنف (مثل PN-001) ليُملأ الاسم والوحدة وآخر سعر تلقائيًا، ويُربط بالمخزن عند الاستلام.', 'Type an item code (e.g. PN-001) to fill the name, unit and last price — it links to stock on receipt.') + '</span>' : '') + '</div>' : '') +
+      '<h4 class="fm-h4">' + L('البنود', 'Lines') + (h.supplier && (kind === 'PR' || kind === 'LPO') ? ' <small class="muted" data-nitems>' + (nItems ? L('اكتب أو اختر من أصناف المورد (' + nItems + ')', 'type or pick from the supplier\'s items (' + nItems + ')') : L('الأصناف الجديدة تُضاف لقائمة المورد عند الحفظ', 'New items are added to the supplier\'s list on save')) + '</small>' : '') + '</h4><div class="tbl-wrap" data-ltbl>' + linesTable() + '</div><div data-dls>' + itemsDl() + '</div>' +
+      (can ? '<div class="fm-add"><button class="btn sm" data-ladd>' + IC.plus + L('سطر', 'Line') + '</button><button class="btn sm" data-ladd5>+5</button></div>' : '') +
       '<div data-ftot>' + totals() + '</div>' +
-      '<div class="dz-act">' + (can ? '<button class="btn pri lg" data-fsave>' + L('حفظ', 'Save') + '</button><button class="btn" data-fsavep>' + IC.print + L('حفظ وطباعة', 'Save & print') + '</button>' : '') + '<span class="grow"></span>' + (id && can && rec.status !== 'Cancelled' ? '<button class="btn sm danger" data-fcancel>' + L('إلغاء النموذج', 'Cancel form') + '</button>' : '') + '</div></div>';
+      '<div class="dz-act">' + (can ? '<button class="btn pri lg" data-fsave>' + L('حفظ', 'Save') + '</button><button class="btn" data-fsavep>' + IC.print + L('حفظ وطباعة', 'Save & print') + '</button>' : '') + '<span class="grow"></span>' + (id && canW && rec.status !== 'Cancelled' ? '<button class="btn sm danger" data-fcancel>' + L('إلغاء النموذج', 'Cancel form') + '</button>' : '') + '</div></div>';
     function readAll() {
-      $$('[data-h]', z).forEach(function (x) { h[x.dataset.h] = x.value; });
+      $$('[data-h]', z).forEach(function (x) { h[x.dataset.h] = x.type === 'checkbox' ? x.checked : x.value; });
       $$('[data-li]', z).forEach(function (tr) { var i = +tr.dataset.li, l = lines[i]; $$('[data-lk]', tr).forEach(function (x) { l[x.dataset.lk] = x.value; }); });
     }
-    function redrawLines() { readAll(); $('[data-lines]', z).innerHTML = lines.map(lineRow).join(''); bindLines(); $('[data-ftot]', z).innerHTML = totals(); }
+    function redrawLines() { readAll(); $('[data-ltbl]', z).innerHTML = linesTable(); bindLines(); $('[data-ftot]', z).innerHTML = totals(); }
     function bindLines() {
       $$('[data-ldel]', z).forEach(function (b) { b.onclick = function () { readAll(); var l = lines.splice(+b.dataset.ldel, 1)[0]; if (l && l.id) removed.push(l.id); if (!lines.length) lines.push({}); redrawLines(); }; });
       $$('[data-lk="item_code"]', z).forEach(function (x) {
         x.onchange = function () {
-          var it = items.filter(function (i) { return String(i.code).toLowerCase() === String(x.value).trim().toLowerCase(); })[0]; if (!it) return;
+          var it = legacy.filter(function (i) { return String(i.code).toLowerCase() === String(x.value).trim().toLowerCase(); })[0]; if (!it) return;
           readAll(); var l = lines[+x.closest('tr').dataset.li]; l.item_code = it.code; if (!l.description) l.description = it.name; if (!l.unit) l.unit = it.unit || '';
           if (!C.num(l.unit_price)) { var pr = C.panPrice(U.ctx(), it.id, h.date || S.today, h.section === 'ofs' ? 'ofs' : 'pan'); if (pr) l.unit_price = pr; }
+          redrawLines();
+        };
+      });
+      // a supplier item: fill unit / brand and (LPO) the last price
+      $$('[data-lk="description"]', z).forEach(function (x) {
+        x.onchange = function () {
+          var it = itemFor(h.supplier, x.value); if (!it) return;
+          readAll(); var l = lines[+x.closest('tr').dataset.li];
+          if (!l.unit) l.unit = it.unit || ''; if (!l.brand && it.brand) l.brand = it.brand; if (!l.item_code && it.code) l.item_code = it.code;
+          if (kind === 'LPO' && !C.num(l.unit_price) && C.num(it.last_price)) l.unit_price = it.last_price;
           redrawLines();
         };
       });
@@ -11678,16 +11980,32 @@ var Forms = (function () {
     z.oninput = function (e) {
       if (!e.target.closest('[data-li]') && !e.target.dataset.h) return;
       readAll();
-      if (kind === 'LPO') $$('[data-amt]', z).forEach(function (td) { var l = lines[+td.dataset.amt]; td.textContent = C.num(l.qty) && C.num(l.unit_price) ? M(C.num(l.qty) * C.num(l.unit_price)) : ''; });
+      $$('[data-amt]', z).forEach(function (td) { var l = lines[+td.dataset.amt]; td.textContent = C.num(l.qty) && C.num(l.unit_price) ? M(C.num(l.qty) * C.num(l.unit_price)) : ''; });
       $('[data-ftot]', z).innerHTML = totals();
     };
+    // supplier picked → his data and items; price / tax switches → redraw
+    $$('[data-h]', z).forEach(function (x) {
+      if (x.dataset.h === 'supplier') x.addEventListener('change', function () {
+        readAll(); var sp = supplierRow(h.supplier);
+        if (sp && kind === 'LPO') {
+          var set = function (k, v) { var el = $('[data-h="' + k + '"]', z); if (el && v !== '' && v != null) { el.value = v; h[k] = v; } };
+          set('payment_terms', sp.payment_terms); set('delivery_terms', sp.delivery_terms); if (sp.vat_rate !== '' && sp.vat_rate != null) set('vat_rate', sp.vat_rate); set('wht_rate', sp.wht_rate === '' ? '' : sp.wht_rate);
+        }
+        var hint = x.parentNode.querySelector('.hint'); if (hint) hint.innerHTML = supHint(); else x.insertAdjacentHTML('afterend', '<div class="hint">' + supHint() + '</div>');
+        $('[data-dls]', z).innerHTML = itemsDl(); var ni = $('[data-nitems]', z); if (ni) { var n2 = itemsOf(h.supplier).length; ni.textContent = n2 ? L('اكتب أو اختر من أصناف المورد (' + n2 + ')', 'type or pick from the supplier\'s items (' + n2 + ')') : L('الأصناف الجديدة تُضاف لقائمة المورد عند الحفظ', 'New items are added to the supplier\'s list on save'); }
+        $('[data-ftot]', z).innerHTML = totals();
+      });
+      if (x.dataset.h === 'show_prices' || x.dataset.h === 'show_taxes') x.addEventListener('change', function () { redrawLines(); });
+    });
     bindLines();
     var back = function () { render(z); };
     $('[data-fback]', z).onclick = back;
+    Wf.bindBar(z, function (row) { editor(z, kind, (row && row.id) || id); });
     var b;
     if ((b = $('[data-ladd]', z))) b.onclick = function () { readAll(); lines.push({}); redrawLines(); var ins = $$('[data-li]:last-child input', z); if (ins[0]) ins[0].focus(); };
     if ((b = $('[data-ladd5]', z))) b.onclick = function () { readAll(); for (var k = 0; k < 5; k++) lines.push({}); redrawLines(); };
     if ((b = $('[data-fprint]', z))) b.onclick = function () { print(kind, id); };
+    if ((b = $('[data-fxl]', z))) b.onclick = function () { DocX.download(tbl, id); };
     if ((b = $('[data-frecv]', z))) b.onclick = function () { App.go({ page: 'sec', sec: 'proc', tab: 'entry', explicit: true, sub: 'po', po: id }); };
     if ((b = $('[data-f2po]', z))) b.onclick = function () { toLpo(z, id); };
     if ((b = $('[data-fcancel]', z))) b.onclick = function () { U.promptBox(L('إلغاء النموذج', 'Cancel form'), L('سبب الإلغاء', 'Reason'), '').then(function (reason) { if (!reason) return; U.call('api_cancel', tbl, id, reason).then(function (res) { U.upsert(tbl, res.row); U.rebuild(); U.toast(L('تم الإلغاء', 'Cancelled')); back(); }); }); };
@@ -11695,7 +12013,7 @@ var Forms = (function () {
       readAll();
       var good = lines.filter(function (l) { return String(l.description || '').trim(); });
       if (!good.length) { U.toast(L('اكتب بند واحد على الأقل', 'Enter at least one line'), 1); return; }
-      var hdr = {}; U.sch(tbl).fields.forEach(function (f) { if (h[f.k] !== undefined) hdr[f.k] = h[f.k]; }); if (rec) hdr.id = rec.id;
+      var hdr = {}; U.sch(tbl).fields.forEach(function (f) { if (h[f.k] !== undefined && !f.wf) hdr[f.k] = h[f.k]; }); if (rec) hdr.id = rec.id;
       U.call('api_save', tbl, hdr).then(function (res) {
         if (!res.ok) { U.toast((res.errors || []).join(' • '), 1); throw null; }
         U.upsert(tbl, res.row); var hid = res.row.id;
@@ -11705,8 +12023,8 @@ var Forms = (function () {
         return U.call('api_saveBatch', LT, saves, gone).then(function (r2) {
           if (!r2.ok) { U.toast(L('حصل خطأ في البنود: ', 'Line error: ') + JSON.stringify(r2.batchErrors || '').slice(0, 200), 1); throw null; }
           (r2.rows || []).forEach(function (x) { U.upsert(LT, x); }); (r2.cancelled || []).forEach(function (x) { U.upsert(LT, x); });
-          var after = Promise.resolve();
-          if (seed && seed.pr && kind === 'LPO') after = U.call('api_save', 'proc_docs', { id: seed.pr.id, po_id: hid, doc_status: 'تحوّل لأمر شراء' }).then(function (r3) { if (r3.ok) U.upsert('proc_docs', r3.row); });
+          var after = learnItems(kind, Object.assign({}, h, { po_no: res.row.po_no }), good);
+          if (seed && seed.pr && kind === 'LPO') after = after.then(function () { return U.call('api_save', 'proc_docs', { id: seed.pr.id, po_id: hid, doc_status: 'تحوّل لأمر شراء' }).then(function (r3) { if (r3.ok) U.upsert('proc_docs', r3.row); }); });
           return after.then(function () { U.rebuild(); U.toast(L('تم الحفظ ✓', 'Saved ✓')); editor(z, kind, hid); if (andPrint) print(kind, hid); });
         });
       }).catch(function (e) { if (e) U.toast(U.errMsg(e), 1); });
@@ -12579,6 +12897,407 @@ var MealOrders = (function () {
   }
   var WA_IC = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true" style="margin-inline-end:6px;vertical-align:-3px"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.9 11.9 0 0 0 4.6 4c1.7.7 2.4.8 3.2.7.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.5-.3z"/></svg>';
   return { render: render, message: message };
+})();
+
+/* ============================================================
+   SAFfly Admin — Signatures · Profile · Document approval
+   Sign  : transparent signatures (upload a photo/scan → ink only, or draw)
+   Wf    : approval of PR / SR / EXP / LPO / GRN — send, approve, reject,
+           signed copy, revision; the special notice for the approver
+   DocX  : a document (LPO / PR / GRN) as an Excel sheet with the signatures
+   Profile: «My profile» — name, title, signature, my documents
+   ============================================================ */
+var Sign = (function () {
+  'use strict';
+  var esc = U.esc, $ = U.$, $$ = U.$$;
+  var CACHE = {}; // userId → { ts, data }
+  function staff() { return (U.S() && U.S().staff) || []; }
+  function person(id) { return staff().filter(function (s) { return s.id === id; })[0] || null; }
+  function nameOf(p) { return p ? (p.name_en || p.name || '') : ''; }
+  /* load the signatures of these users (cached by their version stamp) */
+  function load(ids) {
+    var need = (ids || []).filter(function (id, i, a) { var p = person(id); return id && a.indexOf(id) === i && p && p.sign_ts && (!CACHE[id] || CACHE[id].ts !== p.sign_ts); });
+    if (!need.length) return Promise.resolve(get());
+    return U.call('api_signatures', need).then(function (m) { need.forEach(function (id) { var p = person(id); CACHE[id] = { ts: p ? p.sign_ts : '', data: m[id] || '' }; }); return get(); }).catch(function () { return get(); });
+  }
+  function get() { var o = {}; for (var k in CACHE) o[k] = CACHE[k].data; return o; }
+  function data(id) { var p = person(id); return p && p.sign_ts && CACHE[id] && CACHE[id].ts === p.sign_ts ? CACHE[id].data : ''; }
+  /* fill every <img data-sig="userId"> inside el */
+  function fill(el) {
+    var imgs = $$('img[data-sig]', el); if (!imgs.length) return Promise.resolve();
+    return load(imgs.map(function (i) { return i.dataset.sig; })).then(function () {
+      imgs.forEach(function (i) { var d = data(i.dataset.sig); if (d) { i.src = d; i.classList.add('on'); } else i.removeAttribute('src'); });
+    });
+  }
+
+  /* ---------- cleaning: photo / scan → only the ink, transparent background ---------- */
+  function lum(r, g, b) { return 0.299 * r + 0.587 * g + 0.114 * b; }
+  function clean(img, opt) {
+    opt = opt || {};
+    var strength = opt.strength == null ? 0.5 : opt.strength, ink = opt.ink || 'auto';
+    var maxW = 1400, k = Math.min(1, maxW / img.width), W = Math.max(1, Math.round(img.width * k)), H = Math.max(1, Math.round(img.height * k));
+    var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var cx = cv.getContext('2d'); cx.fillStyle = '#fff'; cx.fillRect(0, 0, W, H); cx.drawImage(img, 0, 0, W, H);
+    var id = cx.getImageData(0, 0, W, H), d = id.data, N = W * H, Y = new Float32Array(N), i, x, y;
+    for (i = 0; i < N; i++) Y[i] = lum(d[i * 4], d[i * 4 + 1], d[i * 4 + 2]);
+    // paper level per block (bright percentile) → removes shadows and coloured / grey paper
+    var B = Math.max(16, Math.round(Math.max(W, H) / 36)), gw = Math.ceil(W / B), gh = Math.ceil(H / B), G = new Float32Array(gw * gh);
+    for (var by = 0; by < gh; by++) for (var bx = 0; bx < gw; bx++) {
+      var vals = [];
+      for (y = by * B; y < Math.min(H, (by + 1) * B); y += 2) for (x = bx * B; x < Math.min(W, (bx + 1) * B); x += 2) vals.push(Y[y * W + x]);
+      vals.sort(function (a, b) { return a - b; });
+      G[by * gw + bx] = vals.length ? vals[Math.floor(vals.length * 0.9)] : 255;
+    }
+    var bg = function (x, y) { // bilinear between block centres
+      var fx = Math.min(gw - 1, Math.max(0, x / B - 0.5)), fy = Math.min(gh - 1, Math.max(0, y / B - 0.5)), x0 = Math.floor(fx), y0 = Math.floor(fy), x1 = Math.min(gw - 1, x0 + 1), y1 = Math.min(gh - 1, y0 + 1), ax = fx - x0, ay = fy - y0;
+      return (G[y0 * gw + x0] * (1 - ax) + G[y0 * gw + x1] * ax) * (1 - ay) + (G[y1 * gw + x0] * (1 - ax) + G[y1 * gw + x1] * ax) * ay;
+    };
+    var A = new Float32Array(N), t0 = 0.08 + 0.16 * strength, t1 = t0 + 0.2;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) { i = y * W + x; var dk = 1 - Y[i] / Math.max(40, bg(x, y)); A[i] = dk <= t0 ? 0 : dk >= t1 ? 1 : (dk - t0) / (t1 - t0); }
+    // keep the strokes: drop specks and paper edges (connected pieces of the ink mask)
+    var M = new Int32Array(N), comp = [], stack = [];
+    for (i = 0; i < N; i++) if (A[i] > 0.35 && !M[i]) {
+      var cid = comp.length + 1, area = 0, minx = W, maxx = 0, miny = H, maxy = 0, edge = false; M[i] = cid; stack.push(i);
+      while (stack.length) {
+        var p = stack.pop(), px = p % W, py = (p / W) | 0; area++;
+        if (px < minx) minx = px; if (px > maxx) maxx = px; if (py < miny) miny = py; if (py > maxy) maxy = py;
+        if (px === 0 || py === 0 || px === W - 1 || py === H - 1) edge = true;
+        var nb = [p - 1, p + 1, p - W, p + W];
+        for (var q = 0; q < 4; q++) { var n = nb[q]; if (n < 0 || n >= N) continue; if ((q === 0 && px === 0) || (q === 1 && px === W - 1)) continue; if (!M[n] && A[n] > 0.35) { M[n] = cid; stack.push(n); } }
+      }
+      comp.push({ area: area, edge: edge, w: maxx - minx + 1, h: maxy - miny + 1 });
+    }
+    var minArea = Math.max(10, N * 0.00012 * (1 + 2 * strength)), keep = comp.map(function (c) { return c.area >= minArea && !(c.edge && (c.w > W * 0.45 || c.h > H * 0.45)); });
+    // grow the kept strokes by 2px so their soft edges stay; everything else is cleared
+    var K = new Uint8Array(N);
+    for (i = 0; i < N; i++) if (M[i] && keep[M[i] - 1]) K[i] = 1;
+    for (var pass = 0; pass < 2; pass++) { var K2 = K.slice(); for (y = 1; y < H - 1; y++) for (x = 1; x < W - 1; x++) { i = y * W + x; if (!K[i] && (K[i - 1] || K[i + 1] || K[i - W] || K[i + W])) K2[i] = 1; } K = K2; }
+    // ink colour: as written (the average of the strong pixels), or forced blue / black
+    var sr = 0, sg = 0, sb = 0, sn = 0;
+    for (i = 0; i < N; i++) if (K[i] && A[i] > 0.85) { sr += d[i * 4]; sg += d[i * 4 + 1]; sb += d[i * 4 + 2]; sn++; }
+    var col = ink === 'black' ? [24, 26, 32] : ink === 'blue' ? [22, 52, 140] : sn ? [sr / sn, sg / sn, sb / sn] : [22, 52, 140];
+    if (ink === 'auto') { var mx = Math.max(col[0], col[1], col[2]); if (mx > 120) col = col.map(function (v) { return v * 120 / mx; }); } // make pale ink readable
+    var minX = W, maxX = -1, minY = H, maxY = -1;
+    for (y = 0; y < H; y++) for (x = 0; x < W; x++) {
+      i = y * W + x; var a = K[i] ? A[i] : 0;
+      d[i * 4] = col[0]; d[i * 4 + 1] = col[1]; d[i * 4 + 2] = col[2]; d[i * 4 + 3] = Math.round(255 * Math.min(1, a * 1.08));
+      if (a > 0.1) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    }
+    if (maxX < 0) return null;
+    cx.putImageData(id, 0, 0);
+    return crop(cv, minX, minY, maxX, maxY);
+  }
+  function crop(cv, minX, minY, maxX, maxY) {
+    var pad = 6; minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad); maxX = Math.min(cv.width - 1, maxX + pad); maxY = Math.min(cv.height - 1, maxY + pad);
+    var w = maxX - minX + 1, h = maxY - minY + 1, s = Math.min(1, 220 / h, 760 / w);
+    var out = document.createElement('canvas'); out.width = Math.max(1, Math.round(w * s)); out.height = Math.max(1, Math.round(h * s));
+    var oc = out.getContext('2d'); oc.imageSmoothingQuality = 'high'; oc.drawImage(cv, minX, minY, w, h, 0, 0, out.width, out.height);
+    var url = out.toDataURL('image/png');
+    if (url.length > 120000) { var c2 = document.createElement('canvas'); c2.width = Math.round(out.width * 0.7); c2.height = Math.round(out.height * 0.7); c2.getContext('2d').drawImage(out, 0, 0, c2.width, c2.height); url = c2.toDataURL('image/png'); }
+    return url;
+  }
+  function trimCanvas(cv) {
+    var c = cv.getContext('2d'), d = c.getImageData(0, 0, cv.width, cv.height).data, minX = cv.width, maxX = -1, minY = cv.height, maxY = -1;
+    for (var y = 0; y < cv.height; y++) for (var x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3] > 20) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+    return maxX < 0 ? null : crop(cv, minX, minY, maxX, maxY);
+  }
+
+  /* ---------- the dialog: upload or draw → preview on a document → save ---------- */
+  function dialog(userId, done) {
+    var p = person(userId) || {}, me = (U.S().user || {}).id === userId, st = { tab: 'up', img: null, strength: 0.5, ink: 'auto', url: '' };
+    var ov = U.modal(L('التوقيع', 'Signature') + (me ? '' : ' — ' + nameOf(p)),
+      '<div class="sg-tabs seg"><button type="button" data-sgt="up" class="on">' + L('رفع صورة أو سكان', 'Upload a photo / scan') + '</button><button type="button" data-sgt="draw">' + L('الرسم على الشاشة', 'Draw on screen') + '</button></div>' +
+      '<div data-sgp="up"><label class="sg-drop"><input type="file" accept="image/*" data-sgf hidden><b>' + L('اختر صورة التوقيع', 'Choose the signature photo') + '</b><span>' + L('امضِ بقلم أزرق أو أسود على ورقة بيضاء، ثم صوّرها أو اعمل سكان. الخلفية تُزال تلقائيًا.', 'Sign with a blue or black pen on white paper, then photograph or scan it. The background is removed automatically.') + '</span></label>' +
+      '<div class="sg-ctl" hidden><div class="fld"><label>' + L('قوة التنظيف', 'Cleaning') + '</label><input type="range" min="0" max="1" step="0.05" value="0.5" data-sgs><div class="sg-rl"><span>' + L('خفيف', 'Light') + '</span><span>' + L('قوي', 'Strong') + '</span></div></div>' +
+      '<div class="fld"><label>' + L('لون الحبر', 'Ink colour') + '</label><div class="seg sm"><button type="button" data-sgi="auto" class="on">' + L('كما هو', 'As written') + '</button><button type="button" data-sgi="blue">' + L('أزرق', 'Blue') + '</button><button type="button" data-sgi="black">' + L('أسود', 'Black') + '</button></div></div></div></div>' +
+      '<div data-sgp="draw" hidden><div class="sg-pad"><canvas data-sgc></canvas><span class="sg-base"></span></div><div class="bar"><button type="button" class="btn sm" data-sgclr>' + L('مسح', 'Clear') + '</button><span class="hint">' + L('امضِ بإصبعك أو بالماوس داخل المربع', 'Sign with your finger or the mouse inside the box') + '</span></div></div>' +
+      '<h4 class="sg-h">' + L('المعاينة على المستند', 'Preview on the document') + '</h4><div class="sg-prev"><div class="sg-doc" dir="ltr"><span class="sg-l">Approved By:</span><div class="sg-img"><img data-sgo alt=""></div><i></i><small>Signature</small><b>' + esc(nameOf(p) || 'Name') + '</b><span>' + esc(p.title_en || '') + '</span></div><div class="sg-chk"><img data-sgo2 alt=""></div></div>' +
+      '<div class="hint">' + L('يظهر التوقيع على المستندات فقط عندما يرسلها أو يعتمدها صاحبه من حسابه.', 'The signature appears on documents only when its owner sends or approves them from his own account.') + '</div>',
+      (p.sign_ts ? '<button class="btn danger sm" data-sgdel>' + L('حذف التوقيع الحالي', 'Remove current signature') + '</button><span class="grow"></span>' : '') + '<button class="btn" data-close>' + L('رجوع', 'Back') + '</button><button class="btn pri" data-sgsave disabled>' + L('حفظ التوقيع', 'Save signature') + '</button>', { wide: 1, sticky: 1 });
+    var out = $('[data-sgo]', ov), out2 = $('[data-sgo2]', ov), save = $('[data-sgsave]', ov);
+    var show = function (url) { st.url = url || ''; out.src = st.url || ''; out2.src = st.url || ''; out.style.visibility = out2.style.visibility = st.url ? 'visible' : 'hidden'; save.disabled = !st.url; };
+    if (p.sign_ts) load([userId]).then(function () { if (!st.url) { var cur = data(userId); out.src = cur; out2.src = cur; out.style.visibility = out2.style.visibility = cur ? 'visible' : 'hidden'; } });
+    else show('');
+    var redo = function () { if (!st.img) return; var u = clean(st.img, { strength: st.strength, ink: st.ink }); if (!u) { U.toast(L('لم يُعثر على توقيع في الصورة — جرّب تنظيفًا أخف', 'No signature found — try lighter cleaning'), 1); } show(u); };
+    $$('[data-sgt]', ov).forEach(function (b) { b.onclick = function () { st.tab = b.dataset.sgt; $$('[data-sgt]', ov).forEach(function (x) { x.classList.toggle('on', x === b); }); $$('[data-sgp]', ov).forEach(function (x) { x.hidden = x.dataset.sgp !== st.tab; }); if (st.tab === 'draw') pad(); show(st.tab === 'up' && st.img ? clean(st.img, st) : ''); }; });
+    $('[data-sgf]', ov).onchange = function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      var rd = new FileReader(); rd.onload = function () { var im = new Image(); im.onload = function () { st.img = im; $('.sg-ctl', ov).hidden = false; redo(); }; im.onerror = function () { U.toast(L('تعذّر قراءة الصورة', 'Could not read the image'), 1); }; im.src = rd.result; }; rd.readAsDataURL(f);
+    };
+    $('[data-sgs]', ov).oninput = function () { st.strength = +this.value; clearTimeout(st.t); st.t = setTimeout(redo, 120); };
+    $$('[data-sgi]', ov).forEach(function (b) { b.onclick = function () { st.ink = b.dataset.sgi; $$('[data-sgi]', ov).forEach(function (x) { x.classList.toggle('on', x === b); }); redo(); }; });
+    var padOn = false;
+    function pad() {
+      if (padOn) return; padOn = true;
+      var cv = $('[data-sgc]', ov), box = cv.parentNode, dpr = Math.max(1, window.devicePixelRatio || 1);
+      cv.width = box.clientWidth * dpr; cv.height = box.clientHeight * dpr;
+      var c = cv.getContext('2d'); c.scale(dpr, dpr); c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = '#16348c'; c.lineWidth = 2.6;
+      var down = false, last = null, pts = [];
+      var pos = function (e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+      cv.onpointerdown = function (e) { e.preventDefault(); cv.setPointerCapture(e.pointerId); down = true; last = pos(e); pts = [last]; };
+      cv.onpointermove = function (e) { if (!down) return; var q = pos(e); pts.push(q); if (pts.length >= 3) { var a = pts[pts.length - 3], b = pts[pts.length - 2], m1 = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, m2 = { x: (b.x + q.x) / 2, y: (b.y + q.y) / 2 }; c.beginPath(); c.moveTo(m1.x, m1.y); c.quadraticCurveTo(b.x, b.y, m2.x, m2.y); c.stroke(); } last = q; };
+      cv.onpointerup = cv.onpointercancel = function () { if (!down) return; down = false; if (pts.length < 3 && last) { c.beginPath(); c.arc(last.x, last.y, 1.3, 0, 7); c.fillStyle = '#16348c'; c.fill(); } show(trimCanvas(cv)); };
+      $('[data-sgclr]', ov).onclick = function () { c.clearRect(0, 0, cv.width, cv.height); show(''); };
+    }
+    save.onclick = function () {
+      if (!st.url) return; save.disabled = true;
+      U.call('api_saveSignature', userId, st.url).then(function (r) { if (r.staff) U.S().staff = r.staff; CACHE[userId] = { ts: r.ts, data: st.url }; U.close(ov); U.toast(L('تم حفظ التوقيع ✓', 'Signature saved ✓')); if (done) done(); }).catch(function (e) { save.disabled = false; U.toast(U.errMsg(e), 1); });
+    };
+    var del = $('[data-sgdel]', ov);
+    if (del) del.onclick = function () { U.confirmBox(L('حذف التوقيع؟ المستندات المعتمدة سابقًا ستظهر بدون صورة التوقيع.', 'Remove the signature? Documents approved earlier will show without the image.'), L('حذف', 'Remove')).then(function (ok) { if (!ok) return; U.call('api_saveSignature', userId, '').then(function (r) { if (r.staff) U.S().staff = r.staff; delete CACHE[userId]; U.close(ov); U.toast(L('حُذف التوقيع', 'Signature removed')); if (done) done(); }).catch(function (e) { U.toast(U.errMsg(e), 1); }); }); };
+  }
+  /* small preview box used in lists */
+  function thumb(userId) { var p = person(userId); return p && p.sign_ts ? '<span class="sg-th"><img data-sig="' + esc(userId) + '" alt=""></span>' : '<span class="sg-th none">' + L('لا يوجد توقيع', 'No signature') + '</span>'; }
+  return { load: load, fill: fill, data: data, dialog: dialog, thumb: thumb, person: person, nameOf: nameOf, staff: staff, clean: clean };
+})();
+
+/* ============================================================ approval workflow */
+var Wf = (function () {
+  'use strict';
+  var C = Calc, esc = U.esc, $ = U.$, $$ = U.$$;
+  var NO = { proc_docs: 'doc_no', proc_po: 'po_no', proc_grn: 'grn_no' };
+  var STATES = {
+    Draft: ['مسودة', 'Draft', ''], Pending: ['بانتظار الاعتماد', 'Awaiting approval', 'warn'], Approved: ['معتمد', 'Approved', 'ok'],
+    Rejected: ['مرفوض', 'Rejected', 'bad'], Signed: ['معتمد — نسخة موقّعة', 'Approved — signed copy', 'ok']
+  };
+  function me() { return U.S().user || {}; }
+  function state(r) { return (r && r.wf_state) || 'Draft'; }
+  function locked(r) { var s = state(r); return s === 'Pending' || s === 'Approved' || s === 'Signed'; }
+  function kindName(t, r) {
+    if (t === 'proc_po') return L('أمر شراء', 'LPO');
+    if (t === 'proc_grn') return L('إذن استلام', 'GRN');
+    var x = (r && r.doc_type) || ''; return /PR|شراء/.test(x) ? L('طلب شراء', 'PR') : /Service|خدمة/.test(x) ? L('طلب خدمة', 'Service request') : L('مطالبة مصروفات', 'Expense claim');
+  }
+  function docNo(t, r) { var n = (r && r[NO[t]]) || ''; return n + (Number(r && r.wf_rev) ? ' Rev.' + Number(r.wf_rev) : ''); }
+  function chip(r) { var s = STATES[state(r)] || STATES.Draft; return '<span class="pill wf-chip ' + s[2] + '">' + L(s[0], s[1]) + '</span>'; }
+  function total(t, r) {
+    var ctx = U.ctx();
+    try { if (t === 'proc_po') return C.poCalc(ctx, r).total; if (t === 'proc_grn') return C.grnCalc(ctx, r).net; } catch (e) { }
+    return null;
+  }
+  /* documents waiting for MY approval */
+  function mine() {
+    var id = me().id, out = [];
+    Object.keys(NO).forEach(function (t) { U.rows(t).forEach(function (r) { if (r.status !== 'Cancelled' && state(r) === 'Pending' && r.appr_user === id) out.push({ t: t, r: r }); }); });
+    return out.sort(function (a, b) { return String(a.r.prep_at) < String(b.r.prep_at) ? -1 : 1; });
+  }
+  function mySent() {
+    var id = me().id, out = [];
+    Object.keys(NO).forEach(function (t) { U.rows(t).forEach(function (r) { if (r.status !== 'Cancelled' && r.prep_user === id) out.push({ t: t, r: r }); }); });
+    return out.sort(function (a, b) { return String(a.r.prep_at) < String(b.r.prep_at) ? 1 : -1; });
+  }
+  /* the special notice: a band on top of every page while something waits for my approval */
+  function banner(m) {
+    var old = document.getElementById('wf-bn'); if (old) old.remove();
+    var L1 = mine(); if (!L1.length || !m) return;
+    var el = document.createElement('div'); el.id = 'wf-bn'; el.className = 'wf-bn';
+    el.innerHTML = '<div class="wf-bn-h"><span class="wf-bn-ic">✍</span><div><b>' + L('طلبات اعتماد بانتظارك', 'Waiting for your approval') + ' (' + L1.length + ')</b><small>' + L('افتح المستند، راجعه، واعتمده بتوقيعك أو ارفضه مع السبب.', 'Open, review, then approve with your signature or reject with a reason.') + '</small></div></div>' +
+      '<div class="wf-bn-l">' + L1.slice(0, 6).map(function (x) {
+        var p = Sign.person(x.r.prep_user), tt = total(x.t, x.r);
+        return '<button type="button" data-wfo="' + x.t + '|' + x.r.id + '"><b>' + esc(kindName(x.t, x.r)) + ' ' + esc(docNo(x.t, x.r)) + '</b><span>' + esc([x.r.supplier || '', tt != null ? C.fmtMoney(tt, 0) + ' ' + L('ج.م', 'EGP') : '', p ? L('من ', 'from ') + Sign.nameOf(p) : ''].filter(Boolean).join(' · ')) + '</span><i>' + L('فتح ←', 'Open →') + '</i></button>';
+      }).join('') + '</div>';
+    m.insertBefore(el, m.firstChild);
+    $$('[data-wfo]', el).forEach(function (b) { b.onclick = function () { var p = b.dataset.wfo.split('|'); panel(p[0], p[1]); }; });
+  }
+  function personBlock(label, p, name, title, sig, when) {
+    return '<div class="wf-p"><span>' + label + '</span>' + (sig ? '<div class="wf-sig"><img data-sig="' + esc(sig) + '" alt=""></div>' : '<div class="wf-sig empty"></div>') + '<b>' + esc(name || '—') + '</b>' + (title ? '<small>' + esc(title) + '</small>' : '') + (when ? '<em>' + esc(when) + '</em>' : '') + '</div>';
+  }
+  /* everything about one document's approval in one window */
+  function panel(t, id, after) {
+    var r = U.ctx().byId(t, id); if (!r) return;
+    var s = state(r), u = me(), canW = U.S().schema[t] && U.S().schema[t].canWrite, isAppr = s === 'Pending' && r.appr_user === u.id;
+    var prep = Sign.person(r.prep_user), appr = r.appr_user ? Sign.person(r.appr_user) : null, ext = s !== 'Draft' && !r.appr_user;
+    var signedUrl = r.signed_file || r.file_url || '';
+    var body = '<div class="wf-head"><div><b>' + esc(kindName(t, r)) + ' ' + esc(docNo(t, r)) + '</b><small>' + esc([r.supplier || '', C.fmtDate(r.date)].filter(Boolean).join(' · ')) + '</small></div>' + chip(r) + '</div>' +
+      (s === 'Rejected' && r.appr_note ? '<div class="errbox">' + L('سبب الرفض: ', 'Rejected: ') + esc(r.appr_note) + '</div>' : '') +
+      (s === 'Approved' && r.appr_note ? '<div class="infobox"><div>' + L('ملاحظة المعتمد: ', 'Approver note: ') + esc(r.appr_note) + '</div></div>' : '') +
+      '<div class="wf-people">' +
+      personBlock('Prepared By', prep, prep ? Sign.nameOf(prep) : '', prep ? prep.title_en : '', s !== 'Draft' && prep && prep.sign_ts ? r.prep_user : '', r.prep_at ? L('أُرسل ', 'Sent ') + r.prep_at : '') +
+      personBlock('Approved By', appr, appr ? Sign.nameOf(appr) : r.appr_name || (ext ? L('خارج المنظومة', 'Outside the system') : ''), appr ? appr.title_en : r.appr_title, (s === 'Approved') && appr && appr.sign_ts ? r.appr_user : '', r.appr_at && s !== 'Pending' ? (s === 'Rejected' ? L('رُفض ', 'Rejected ') : L('اعتُمد ', 'Approved ')) + r.appr_at : '') +
+      '</div>' +
+      (signedUrl ? '<div class="wf-file"><a class="btn sm" target="_blank" rel="noopener" href="' + esc(signedUrl) + '">📎 ' + L('النسخة الموقّعة', 'Signed copy') + '</a></div>' : '') +
+      '<div data-wfx></div>';
+    var btn = function (k, label, cls) { return '<button class="btn ' + (cls || '') + '" data-wfa="' + k + '">' + label + '</button>'; };
+    var foot = btn('print', L('طباعة / PDF', 'Print / PDF')) + btn('xl', 'Excel');
+    if (isAppr) foot = btn('rej', L('رفض', 'Reject'), 'danger') + '<span class="grow"></span>' + foot + btn('ok', '✓ ' + L('اعتماد بتوقيعي', 'Approve with my signature'), 'pri');
+    else if ((s === 'Draft' || s === 'Rejected') && canW && r.status !== 'Cancelled') foot = btn('paper', L('رفع نسخة موقّعة', 'Upload a signed copy')) + '<span class="grow"></span>' + foot + btn('send', L('إرسال للاعتماد', 'Send for approval'), 'pri');
+    else if (s === 'Pending') foot = ((r.prep_user === u.id || u.full) ? btn('recall', L('سحب الطلب', 'Recall')) : '') + (ext && canW ? btn('paper', L('رفع النسخة الموقّعة', 'Upload the signed copy'), 'pri') : '') + '<span class="grow"></span>' + foot;
+    else if (locked(r)) foot = (canW ? btn('rev', L('نسخة معدّلة (Rev)', 'New revision (Rev)')) : '') + (canW && !signedUrl ? btn('paper', L('إرفاق النسخة الموقّعة', 'Attach the signed copy')) : '') + '<span class="grow"></span>' + foot;
+    var ov = U.modal(L('الاعتماد والتوقيع', 'Approval & signature'), body, foot, { wide: 1 });
+    Sign.fill(ov);
+    var done = function (res, msg) { if (res && res.row) U.upsert(t, res.row); U.rebuild(); U.close(ov); U.toast(msg); var mm = document.getElementById('main'); banner(mm); if (after) after(res && res.row); };
+    var act = {
+      print: function () { U.close(ov); print(t, id); },
+      xl: function () { DocX.download(t, id); },
+      ok: function () { var b = this; b.disabled = true; U.call('api_wfDecide', t, id, true, '').then(function (res) { done(res, L('تم الاعتماد بتوقيعك ✓', 'Approved with your signature ✓')); }).catch(function (e) { b.disabled = false; U.toast(U.errMsg(e), 1); }); },
+      rej: function () { U.promptBox(L('رفض المستند', 'Reject'), L('سبب الرفض', 'Reason'), L('يظهر لمن أعدّ المستند', 'Shown to the preparer')).then(function (why) { if (!why) return; U.call('api_wfDecide', t, id, false, why).then(function (res) { done(res, L('تم الرفض وإبلاغ المُعد', 'Rejected')); }).catch(function (e) { U.toast(U.errMsg(e), 1); }); }); },
+      recall: function () { U.call('api_wfRecall', t, id).then(function (res) { done(res, L('سُحب الطلب — يمكنك التعديل', 'Recalled — you can edit')); }).catch(function (e) { U.toast(U.errMsg(e), 1); }); },
+      rev: function () { U.promptBox(L('نسخة معدّلة', 'New revision'), L('سبب التعديل', 'Reason for the change'), L('تُمسح التوقيعات ويعود المستند مسودة للاعتماد من جديد', 'Signatures are cleared and the document goes back to draft')).then(function (why) { if (!why) return; U.call('api_wfRevise', t, id, why).then(function (res) { done(res, L('نسخة معدّلة Rev.', 'Revision Rev.') + (res.row.wf_rev || '') + ' — ' + L('عدّل ثم أرسل للاعتماد', 'edit then send for approval')); }).catch(function (e) { U.toast(U.errMsg(e), 1); }); }); },
+      send: function () { sendForm($('[data-wfx]', ov), t, r, function (res) { done(res, L('أُرسل للاعتماد ✓', 'Sent for approval ✓')); }); },
+      paper: function () { paperForm($('[data-wfx]', ov), t, r, function (res) { done(res, L('حُفظت النسخة الموقّعة ✓', 'Signed copy saved ✓')); }); }
+    };
+    $$('[data-wfa]', ov).forEach(function (b) { b.onclick = function () { act[b.dataset.wfa].call(b); }; });
+  }
+  function sendForm(box, t, r, cb) {
+    var u = me(), list = Sign.staff().filter(function (p) { return p.approver && p.id !== u.id; });
+    var last = (function () { try { return localStorage.getItem('saf_wf_last') || ''; } catch (e) { return ''; } })();
+    box.innerHTML = '<div class="card wf-send"><h4>' + L('لمن يُرسل؟', 'Send to') + '</h4>' +
+      '<div class="wf-opts">' + list.map(function (p) { return '<label class="wf-o"><input type="radio" name="wfto" value="' + esc(p.id) + '"' + (p.id === last ? ' checked' : '') + '><span><b>' + esc(Sign.nameOf(p)) + '</b><small>' + esc(p.title_en || p.name || '') + '</small></span>' + (p.sign_ts ? '' : '<em>' + L('بدون توقيع', 'no signature') + '</em>') + '</label>'; }).join('') +
+      '<label class="wf-o"><input type="radio" name="wfto" value="__ext"' + (!list.length || last === '__ext' ? ' checked' : '') + '><span><b>' + L('شخص خارج المنظومة', 'Someone outside the system') + '</b><small>' + L('يُطبع المستند بتوقيعك ويمضي هو بخط يده، ثم ترفع النسخة الموقّعة', 'Print with your signature; he signs by hand; upload the signed copy') + '</small></span></label></div>' +
+      '<div class="fgrid wf-ext" hidden><div class="fld"><label>' + L('الاسم (اختياري)', 'Name (optional)') + '</label><input data-wfn></div><div class="fld"><label>' + L('المسمى (اختياري)', 'Title (optional)') + '</label><input data-wft></div><div class="hint wide">' + L('اتركهما فارغين لتظهر خانة «Approved By» فارغة يمضي عليها أي معتمد.', 'Leave empty for a blank «Approved By» box anyone can sign.') + '</div></div>' +
+      (!(Sign.person(u.id) || {}).sign_ts ? '<div class="infobox"><div>' + L('لا يوجد لك توقيع بعد — سيظهر اسمك فقط. أضف توقيعك من «ملفي الشخصي».', 'You have no signature yet — only your name will show. Add it from «My profile».') + '</div></div>' : '') +
+      '<div class="bar"><button class="btn pri" data-wfgo>' + L('إرسال', 'Send') + '</button></div></div>';
+    var sync = function () { var v = ($('input[name="wfto"]:checked', box) || {}).value; $('.wf-ext', box).hidden = v !== '__ext'; };
+    $$('input[name="wfto"]', box).forEach(function (x) { x.onchange = sync; }); sync();
+    $('[data-wfgo]', box).onclick = function () {
+      var v = ($('input[name="wfto"]:checked', box) || {}).value; if (!v) { U.toast(L('اختر المعتمد', 'Choose the approver'), 1); return; }
+      try { localStorage.setItem('saf_wf_last', v); } catch (e) { }
+      var to = v === '__ext' ? { name: $('[data-wfn]', box).value, title: $('[data-wft]', box).value } : { user: v }, b = this; b.disabled = true;
+      U.call('api_wfSend', t, r.id, to).then(function (res) { cb(res); if (v === '__ext') setTimeout(function () { print(t, r.id); }, 300); }).catch(function (e) { b.disabled = false; U.toast(U.errMsg(e), 1); });
+    };
+  }
+  function paperForm(box, t, r, cb) {
+    box.innerHTML = '<div class="card wf-send"><h4>' + L('رفع النسخة الموقّعة', 'Upload the signed copy') + '</h4><div class="fgrid"><div class="fld"><label>' + L('من اعتمدها (اختياري)', 'Signed by (optional)') + '</label><input data-wfn value="' + esc(r.appr_name || '') + '"></div><div class="fld"><label>' + L('المسمى (اختياري)', 'Title (optional)') + '</label><input data-wft value="' + esc(r.appr_title || '') + '"></div></div>' +
+      '<div class="bar"><button class="btn pri" data-wfup>⬆ ' + L('اختر الصورة أو ملف PDF', 'Choose the photo or PDF') + '</button></div></div>';
+    $('[data-wfup]', box).onclick = function () {
+      var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*,application/pdf';
+      inp.onchange = function () {
+        var f = inp.files && inp.files[0]; if (!f) return;
+        var no = (r[NO[t]] || r.id) + (Number(r.wf_rev) ? ' Rev.' + Number(r.wf_rev) : ''), folder = (t === 'proc_po' ? 'LPO/' : t === 'proc_grn' ? 'GRN/' : 'Forms/') + no;
+        U.toast(L('جارٍ الرفع…', 'Uploading…'), 'info');
+        U.fileB64(f).then(function (b64) { return U.call('api_uploadFile', no + ' — signed' + ((f.name.match(/\.[a-z0-9]+$/i) || [''])[0]), f.type || 'application/octet-stream', b64, folder, ''); })
+          .then(function (o) { o = typeof o === 'string' ? JSON.parse(o) : o; return U.call('api_wfSigned', t, r.id, o.url, $('[data-wfn]', box).value, $('[data-wft]', box).value); })
+          .then(cb).catch(function (e) { U.toast(U.errMsg(e), 1); });
+      };
+      inp.click();
+    };
+  }
+  function print(t, id) {
+    if (t === 'proc_po') App.openReport('proc', 'poPrint', { po: id });
+    else if (t === 'proc_grn') App.openReport('proc', 'grnPrint', { grn: id });
+    else App.openReport('proc', 'formPrint', { doc: id });
+  }
+  /* the compact bar inside an editor */
+  function bar(t, r) {
+    if (!r) return '<div class="wf-bar draft">' + chip(null) + '<span class="hint" style="margin:0">' + L('احفظ المستند ثم أرسله للاعتماد', 'Save, then send for approval') + '</span></div>';
+    var s = state(r), u = me(), who = r.appr_user ? Sign.nameOf(Sign.person(r.appr_user)) : (r.appr_name || L('خارج المنظومة', 'outside the system'));
+    var txt = s === 'Pending' ? L('مُرسل إلى ', 'Sent to ') + who : s === 'Approved' ? L('اعتمده ', 'Approved by ') + who + ' · ' + String(r.appr_at || '').slice(0, 16) : s === 'Signed' ? L('نسخة موقّعة', 'Signed copy') + (r.appr_name ? ' — ' + r.appr_name : '') : s === 'Rejected' ? L('رُفض: ', 'Rejected: ') + (r.appr_note || '') : L('مسودة — يمكن التعديل', 'Draft — editable');
+    var main = s === 'Pending' && r.appr_user === u.id ? L('مراجعة واعتماد', 'Review & approve') : s === 'Draft' || s === 'Rejected' ? L('إرسال للاعتماد', 'Send for approval') : L('تفاصيل الاعتماد', 'Approval details');
+    return '<div class="wf-bar ' + s.toLowerCase() + '">' + chip(r) + '<span class="wf-bar-t">' + esc(txt) + '</span>' + (Number(r.wf_rev) ? '<span class="pill">Rev.' + Number(r.wf_rev) + '</span>' : '') + '<span class="grow"></span><button type="button" class="btn sm' + (s === 'Draft' || s === 'Rejected' || (s === 'Pending' && r.appr_user === u.id) ? ' pri' : '') + '" data-wfpanel="' + t + '|' + r.id + '">' + main + '</button></div>';
+  }
+  function bindBar(z, after) { $$('[data-wfpanel]', z).forEach(function (b) { b.onclick = function (e) { e.preventDefault(); var p = b.dataset.wfpanel.split('|'); panel(p[0], p[1], after); }; }); }
+  return { panel: panel, bar: bar, bindBar: bindBar, banner: banner, mine: mine, mySent: mySent, chip: chip, state: state, locked: locked, kindName: kindName, docNo: docNo, print: print, total: total };
+})();
+
+/* ============================================================ a document as an Excel sheet (with signatures) */
+var DocX = (function () {
+  'use strict';
+  var C = Calc;
+  function rowsOf(t, r) {
+    var ctx = U.ctx(), out = { cols: [], lines: [], totals: null, pre: [], title: '', after: [] };
+    var sp = ctx.T('core_suppliers').filter(function (x) { return x.name === r.supplier; })[0] || {};
+    if (t === 'proc_po') {
+      var c = C.poCalc(ctx, r), showP = r.show_prices !== false && r.show_prices !== 'false';
+      out.title = 'Local Purchase Order (LPO) — ' + Wf.docNo(t, r);
+      out.pre = [['LPO Number', Wf.docNo(t, r), 'Dated', C.fmtDMY(r.date)], ['To', [sp.contact || '', sp.contact_title || ''].filter(Boolean).join(' – '), 'Company', sp.company_name || r.supplier], ['Contact No.', sp.phone || '', 'E-mail', sp.email || ''],
+        ['Quotation Ref.', r.quotation_ref || '', 'Payment Terms', r.payment_terms || ''], ['Delivery Terms', r.delivery_terms || '', 'Delivery Location', r.delivery_location || ''], ['Contact Person', r.contact_person || '', 'Requisition No.', r.pr_no || '']];
+      out.cols = [{ h: 'SN.', w: 6, t: 'i' }, { h: 'Item Description', w: 46 }, { h: 'Units', w: 10 }, { h: 'Quantity', w: 11, t: 'n' }].concat(showP ? [{ h: 'Unit Price', w: 13, t: 'n' }, { h: 'Amount (EGP)', w: 16, t: 'n' }] : []);
+      out.lines = c.lines.map(function (l, i) { var a = [i + 1, l.row.description, l.row.unit || '', C.num(l.row.qty)]; if (showP) a.push(C.num(l.row.unit_price), l.amount); return a; });
+      if (showP) { var T = poTotals(r, c.gross); out.after = T.rows.map(function (x) { return [x[0], x[1]]; }); out.after.push(['Total in Words', T.words]); }
+    } else if (t === 'proc_grn') {
+      var g = C.grnCalc(ctx, r);
+      out.title = 'Goods Receipt Note — ' + Wf.docNo(t, r);
+      out.pre = [['GRN No.', Wf.docNo(t, r), 'GRN Date', C.fmtDMY(r.date)], ['Supplier', r.supplier || '', 'Invoice No.', r.invoice_no || ''], ['LPO No.', g.po ? g.po.po_no : '', 'Requisition No.', r.pr_no || (g.po ? g.po.pr_no : '')], ['Delivery Location', r.delivery_location || '', 'Received By', r.received_by || '']];
+      out.cols = [{ h: 'S. No.', w: 7, t: 'i' }, { h: 'Description', w: 46 }, { h: 'Units', w: 10 }, { h: 'Quantity', w: 11, t: 'n' }, { h: 'Unit Price', w: 13, t: 'n' }, { h: 'Amount (EGP)', w: 16, t: 'n' }];
+      out.lines = g.lines.map(function (l, i) { return [i + 1, l.row.description, l.row.unit || '', C.num(l.row.qty), C.num(l.row.unit_price), l.amount]; });
+      out.after = [['Gross Amount', g.gross]].concat(g.vat ? [['VAT', g.vat]] : []).concat(g.wht ? [['Withholding Tax', -g.wht]] : []).concat([['Net Total', g.net], ['Total in Words', C.moneyWords(g.net)]]);
+    } else {
+      var lines = ctx.T('proc_doc_lines').filter(function (l) { return l.doc_id === r.id; }).sort(function (a, b) { return C.num(a.line_no) - C.num(b.line_no); });
+      var isPR = /PR|شراء/.test(r.doc_type || ''), showPr = r.show_prices === true || r.show_prices === 'true';
+      out.title = (isPR ? 'Purchase Requisition' : /Service|خدمة/.test(r.doc_type || '') ? 'Service Request' : 'Expense Claim') + ' — ' + Wf.docNo(t, r);
+      out.pre = [['No.', Wf.docNo(t, r), 'Date', C.fmtDMY(r.date)], ['Department', r.department || '', 'Manager', r.manager || ''], ['Contact Person', r.contact_person || '', 'Location', r.location || ''], ['Supplier', r.supplier || '', 'Required by', r.required_by ? C.fmtDMY(r.required_by) : '']];
+      out.cols = [{ h: 'S. No.', w: 7, t: 'i' }, { h: 'Description', w: 46 }, { h: 'Brand', w: 14 }, { h: 'Unit', w: 10 }, { h: 'Quantity', w: 11, t: 'n' }].concat(showPr ? [{ h: 'Unit Price', w: 13, t: 'n' }, { h: 'Amount (EGP)', w: 16, t: 'n' }] : []);
+      out.lines = lines.map(function (l, i) { var a = [i + 1, l.description, l.brand || '', l.unit || '', l.qty === '' ? '' : C.num(l.qty)]; if (showPr) a.push(C.num(l.unit_price), C.num(l.qty) * C.num(l.unit_price)); return a; });
+      if (showPr) { var gs = C.sum(lines, function (l) { return C.num(l.qty) * C.num(l.unit_price); }); out.after = [['Total', gs], ['Total in Words', C.moneyWords(gs)]]; }
+    }
+    return out;
+  }
+  /* LPO totals shared by the print and the Excel copy */
+  function poTotals(r, gross) {
+    var disc = C.num(r.discount), net = gross - disc, vr = C.num(r.vat_rate), wr = C.num(r.wht_rate), taxes = r.show_taxes === true || r.show_taxes === 'true';
+    var rows = [['Gross Amount', gross], ['Less Discount', disc]], words;
+    if (taxes && (vr || wr)) {
+      var vat = Math.round(net * vr) / 100, wht = Math.round(net * wr) / 100, tot = net + vat - wht;
+      rows.push(['Net Total', net]); if (vr) rows.push(['VAT ' + vr + '%', vat]); if (wr) rows.push(['Withholding Tax ' + wr + '%', -wht]); rows.push(['Total Payable', tot]);
+      words = C.moneyWords(tot) + (wr ? ' (after ' + wr + '% withholding tax)' : '');
+      return { rows: rows, words: words, net: tot };
+    }
+    rows.push(['Net Total', net]);
+    words = C.moneyWords(Math.floor(net)) + (vr ? ' (excluding ' + vr + '% VAT)' : '');
+    return { rows: rows, words: words, net: net };
+  }
+  function signers(t, r) {
+    var s = Wf.state(r), prep = Sign.person(r.prep_user), appr = r.appr_user ? Sign.person(r.appr_user) : null;
+    var fallbackPrep = t === 'proc_po' ? r.contact_person : r.prepared_by;
+    return [
+      { l: t === 'proc_docs' && !/PR|شراء|Service|خدمة/.test(r.doc_type || '') ? 'Submitted By:' : 'Prepared By:', id: s !== 'Draft' && prep ? prep.id : '', name: prep ? Sign.nameOf(prep) : (fallbackPrep || ''), title: prep ? prep.title_en : '', loc: prep ? prep.location_en : '', when: s !== 'Draft' && r.prep_at ? r.prep_at : '' },
+      { l: 'Approved By:', id: s === 'Approved' && appr ? appr.id : '', name: appr ? Sign.nameOf(appr) : (r.appr_name || ''), title: appr ? appr.title_en : (r.appr_title || ''), loc: appr ? appr.location_en : '', when: s === 'Approved' ? r.appr_at : '' }
+    ];
+  }
+  function download(t, id) {
+    var r = U.ctx().byId(t, id); if (!r) return;
+    var sg = signers(t, r);
+    return Sign.load(sg.map(function (x) { return x.id; })).then(function () {
+      var o = rowsOf(t, r), n = o.cols.length, post = [];
+      var pad = function (a) { var x = a.slice(); while (x.length < n) x.push(''); return x.slice(0, n); };
+      (o.after || []).forEach(function (a) { var row = []; for (var i = 0; i < n - 2; i++) row.push(''); row.push(a[0], a[1]); post.push({ cells: n >= 2 ? row : a, style: a[0] === 'Total in Words' ? 'text' : 'total' }); });
+      post.push({ cells: [], ht: 10 });
+      var half = Math.max(1, Math.floor(n / 2));
+      var sigRow = function (k) { var row = []; for (var i = 0; i < n; i++) row.push(''); row[0] = sg[0][k] || ''; row[half] = sg[1][k] || ''; return row; };
+      post.push({ cells: sigRow('l'), style: 'bold' });
+      var imgs = []; sg.forEach(function (x, i) { var d = x.id ? Sign.data(x.id) : ''; if (d) imgs.push({ col: i ? half : 0, dataUrl: d, h: 56 }); });
+      post.push({ cells: [], ht: 46, images: imgs });
+      post.push({ cells: sigRow('name'), style: 'bold' });
+      post.push({ cells: sigRow('title') });
+      post.push({ cells: (function () { var row = sigRow('loc'); row[0] = row[0] ? 'SAFfly Limited · ' + row[0] : 'SAFfly Limited'; row[half] = row[half] ? 'SAFfly Limited · ' + row[half] : 'SAFfly Limited'; return row; })() });
+      post.push({ cells: sigRow('when').map(function (v) { return v ? 'e-signed ' + v : ''; }), style: 'muted' });
+      var pre = o.pre.map(function (a) { var row = []; for (var i = 0; i < n; i++) row.push(''); row[0] = a[0] + ':'; row[1] = a[1]; if (n > 3) { row[Math.max(2, n - 2)] = a[2] + ':'; row[n - 1] = a[3]; } return row; });
+      var name = U.fileName(['SAFfly', Wf.docNo(t, r).replace(/\s+/g, '-'), r.supplier || '', r.date || '']);
+      XLSX.download(name, [{ name: Wf.docNo(t, r).slice(0, 28), title: o.title, subtitle: 'SAFfly Limited — ' + Wf.kindName(t, r) + ' · ' + L(Wf.state(r) === 'Approved' ? 'معتمد' : Wf.state(r) === 'Signed' ? 'معتمد — نسخة موقّعة' : Wf.state(r) === 'Pending' ? 'بانتظار الاعتماد' : 'مسودة', Wf.state(r)), pre: pre, columns: o.cols, rows: o.lines.map(pad), post: post }], { rtl: false, title: o.title });
+    });
+  }
+  return { download: download, signers: signers, poTotals: poTotals };
+})();
+
+/* ============================================================ «My profile» */
+var Profile = (function () {
+  'use strict';
+  var C = Calc, esc = U.esc, $ = U.$, $$ = U.$$;
+  function render(m) {
+    var S = U.S(), u = S.user, p = Sign.person(u.id) || {}, rows = U.rows('core_users'), self = rows.filter(function (x) { return x.id === u.id; })[0] || {};
+    var waiting = Wf.mine(), sent = Wf.mySent().slice(0, 30);
+    var ini = String(u.name || '?').trim().split(/\s+/).slice(0, 2).map(function (w) { return w[0]; }).join('');
+    var docRow = function (x) { var tt = Wf.total(x.t, x.r); return '<tr class="click" data-pfo="' + x.t + '|' + x.r.id + '"><td><b>' + esc(Wf.kindName(x.t, x.r)) + ' ' + esc(Wf.docNo(x.t, x.r)) + '</b></td><td>' + C.fmtDate(x.r.date) + '</td><td>' + esc(x.r.supplier || '') + '</td><td class="n">' + (tt != null ? C.fmtMoney(tt, 0) : '—') + '</td><td>' + Wf.chip(x.r) + '</td></tr>'; };
+    var tbl = function (list, empty) { return '<div class="tbl-wrap"><table class="t"><thead><tr><th>' + L('المستند', 'Document') + '</th><th>' + L('التاريخ', 'Date') + '</th><th>' + L('المورد', 'Supplier') + '</th><th class="n">' + L('الإجمالي', 'Total') + '</th><th>' + L('الحالة', 'Status') + '</th></tr></thead><tbody>' + (list.length ? list.map(docRow).join('') : '<tr><td colspan="5" class="empty">' + empty + '</td></tr>') + '</tbody></table></div>'; };
+    m.innerHTML = '<div class="pf-hero card"><span class="pf-av">' + esc(ini) + '</span><div class="grow"><h2>' + esc(u.name) + '</h2><div class="pf-sub">' + esc([p.name_en, p.title_en, p.location_en].filter(Boolean).join(' · ') || L('أكمل بياناتك بالأسفل', 'Complete your details below')) + '</div><div class="pf-tags"><span class="pill">' + esc(u.owner ? L('مالك النظام', 'System owner') : u.full ? L('صلاحيات كاملة', 'Full access') : u.role) + '</span>' + (p.approver ? '<span class="pill ok">' + L('يعتمد المستندات', 'Approves documents') + '</span>' : '') + '<span class="pill" dir="ltr">' + esc(u.username || u.email || '') + '</span></div></div></div>' +
+      '<div class="pf-grid"><div class="card"><h3>' + L('بياناتي على المستندات', 'My details on documents') + '</h3><div class="fgrid">' +
+      '<div class="fld"><label>' + L('الاسم بالإنجليزي', 'Name in English') + '</label><input data-pf="name_en" dir="ltr" value="' + esc(self.name_en || p.name_en || '') + '" placeholder="Rashed Mostafa"></div>' +
+      '<div class="fld"><label>' + L('المسمى الوظيفي', 'Job title') + '</label><input data-pf="title_en" dir="ltr" value="' + esc(self.title_en || p.title_en || '') + '" placeholder="Admin & HR Coordinator"></div>' +
+      '<div class="fld"><label>' + L('المكان', 'Location') + '</label><input data-pf="location_en" dir="ltr" value="' + esc(self.location_en || p.location_en || '') + '" placeholder="Ain Sokhna - Egypt"></div></div>' +
+      '<div class="bar"><button class="btn pri" data-pfsave>' + L('حفظ', 'Save') + '</button><span class="hint">' + L('تظهر تحت توقيعك في أوامر الشراء والطلبات والأذون.', 'Shown under your signature on LPOs, requests and GRNs.') + '</span></div></div>' +
+      '<div class="card"><h3>' + L('توقيعي', 'My signature') + '</h3><div class="pf-sig">' + (p.sign_ts ? '<img data-sig="' + esc(u.id) + '" alt="">' : '<span class="empty">' + L('لا يوجد توقيع بعد', 'No signature yet') + '</span>') + '</div>' +
+      '<div class="bar"><button class="btn pri" data-pfsign>' + (p.sign_ts ? L('تغيير التوقيع', 'Change signature') : L('إضافة توقيعي', 'Add my signature')) + '</button><span class="hint">' + L('يظهر على المستند فقط عندما ترسله أو تعتمده أنت.', 'It appears only when you send or approve a document.') + '</span></div></div></div>' +
+      (waiting.length ? '<div class="card wf-wait"><h3>✍ ' + L('بانتظار اعتمادي', 'Waiting for my approval') + ' (' + waiting.length + ')</h3>' + tbl(waiting, '') + '</div>' : '') +
+      '<div class="card"><h3>' + L('مستنداتي', 'My documents') + '</h3>' + tbl(sent, L('لم ترسل مستندات للاعتماد بعد', 'You have not sent documents for approval yet')) + '</div>';
+    Sign.fill(m);
+    $('[data-pfsave]', m).onclick = function () {
+      var o = {}; $$('[data-pf]', m).forEach(function (x) { o[x.dataset.pf] = x.value; });
+      U.call('api_saveProfile', o).then(function (r) { if (r.staff) S.staff = r.staff; if (r.row) U.upsert('core_users', r.row); U.toast(L('تم الحفظ ✓', 'Saved ✓')); render(m); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
+    };
+    $('[data-pfsign]', m).onclick = function () { Sign.dialog(u.id, function () { render(m); }); };
+    $$('[data-pfo]', m).forEach(function (tr) { tr.onclick = function () { var q = tr.dataset.pfo.split('|'); Wf.panel(q[0], q[1], function () { render(m); }); }; });
+  }
+  return { render: render };
 })();
 
 /* ============================================================
@@ -13664,7 +14383,7 @@ var App = (function () {
     var isF = function (u) { return u.full_access === true || u.full_access === 'true'; };
     var cur = z._u && users.some(function (u) { return u.id === z._u; }) ? z._u : users[0].id, u = users.filter(function (x) { return x.id === cur; })[0], fresh = z._pu !== cur;
     var P = !fresh && z._p ? z._p : permsOf(u);
-    if (fresh) { var raw = {}; try { raw = u.perms ? JSON.parse(u.perms) : {}; } catch (e) { raw = {}; } P.one = raw.one === true; P.hr = raw.hr === true; }
+    if (fresh) { var raw = {}; try { raw = u.perms ? JSON.parse(u.perms) : {}; } catch (e) { raw = {}; } P.one = raw.one === true; P.hr = raw.hr === true; P.approve = raw.approve === true; P.title_en = u.title_en || ''; P.location_en = u.location_en || ''; }
     var lvl = !fresh && z._lv ? z._lv : (isF(u) ? 'full' : u.role === 'Admin' ? 'admin' : 'custom');
     z._u = cur; z._pu = cur; z._p = P; z._lv = lvl;
     var locked = isF(u) && !me.owner; // a full-access account is changed by the owner only
@@ -13683,6 +14402,10 @@ var App = (function () {
       (admin ? '' : '<div class="pe-pre"><span>' + L('قوالب سريعة:', 'Quick presets:') + '</span><button class="btn sm" data-pre="entry">' + L('مُدخل بيانات', 'Data entry') + '</button><button class="btn sm" data-pre="manage">' + L('مشرف', 'Supervisor') + '</button><button class="btn sm" data-pre="view">' + L('عرض فقط', 'View only') + '</button></div>') +
       '<div class="pe-grid' + (admin ? ' pe-adm' : '') + '">' + (admin ? '' : '<div class="pe-sec">' + secs.map(function (x) { return '<div class="pe-r"><span>' + esc(U.secName(x.code)) + '</span>' + seg(x.code) + '</div>'; }).join('') + '</div>') +
       '<div class="pe-side">' +
+      '<h4>' + L('على المستندات', 'On documents') + '</h4><div class="pe-sig">' + Sign.thumb(cur) + '<button type="button" class="btn sm" data-pesig' + (locked ? ' disabled' : '') + '>' + L('رفع التوقيع', 'Upload signature') + '</button></div>' +
+      '<div class="fld"><label>' + L('المسمى الوظيفي (يظهر تحت التوقيع)', 'Job title (under the signature)') + '</label><input dir="ltr" data-pet="title_en" value="' + esc(P.title_en || '') + '" placeholder="Senior Admin Officer"' + (locked ? ' disabled' : '') + '></div>' +
+      '<div class="fld"><label>' + L('المكان', 'Location') + '</label><input dir="ltr" data-pet="location_en" value="' + esc(P.location_en || '') + '" placeholder="Cairo - Egypt"' + (locked ? ' disabled' : '') + '></div>' +
+      (lvl === 'custom' ? tg('approve', P.approve, L('يعتمد المستندات', 'Approves documents'), L('يظهر في قائمة المعتمدين لطلبات الشراء وأوامر الشراء وأذون الاستلام', 'Listed as an approver for PRs, LPOs and GRNs')) : '<div class="hint">' + L('مستوى Admin والصلاحيات الكاملة يعتمدون المستندات تلقائيًا.', 'Admin and full-access users can approve documents.') + '</div>') +
       (lvl === 'full' ? '' : '<h4>' + L('المساحات', 'Spaces') + '</h4>' + tg('one', P.one, 'SAFfly ONE', L('ملفات الموظفين وكلمات مرور التطبيق', 'Employee files and app passwords')) + tg('hr', P.hr, 'HR', L('مساحة الموارد البشرية', 'The HR space'))) +
       (admin ? '' : '<h4>' + L('الصفحات', 'Pages') + '</h4>' + tg('home', P.pages.home !== false, L('لوحة المتابعة', 'Dashboard')) + tg('control', P.pages.control !== false, L('مركز التحكم', 'Control Center')) + tg('fin', P.pages.fin !== false, L('المالية والتحليلات', 'Finance & analytics')) +
         '<h4>' + L('التعديل', 'Editing') + '</h4>' + tg('approval', P.approval !== false, L('تعديل البيانات المهمة يحتاج موافقة', 'Important edits need approval'), L('المبالغ والكميات والتواريخ في سجل محفوظ، وإلغاء سجلات الآخرين. يُستثنى تصحيح سجله في يوم إدخاله.', 'Amounts, quantities and dates of saved records, and cancelling others\' records. Fixing his own entry on the same day is allowed.')) +
@@ -13693,19 +14416,22 @@ var App = (function () {
     $$('[data-lvl]', z).forEach(function (b) { b.onclick = function () { z._lv = b.dataset.lvl; permEditor(z, me, ownerId); }; });
     $$('[data-pl]', z).forEach(function (b) { b.onclick = function () { P.sec[b.dataset.pl] = b.dataset.v; permEditor(z, me, ownerId); }; });
     $$('[data-pre]', z).forEach(function (b) { b.onclick = function () { var v = b.dataset.pre; secs.forEach(function (x) { P.sec[x.code] = v; }); P.pages.fin = v !== 'entry'; P.approval = true; permEditor(z, me, ownerId); }; });
-    $$('[data-pp]', z).forEach(function (c) { c.onchange = function () { var k = c.dataset.pp; if (k === 'approval') P.approval = c.checked; else if (k === 'one' || k === 'hr') P[k] = c.checked; else P.pages[k] = c.checked; }; });
+    $$('[data-pp]', z).forEach(function (c) { c.onchange = function () { var k = c.dataset.pp; if (k === 'approval') P.approval = c.checked; else if (k === 'one' || k === 'hr' || k === 'approve') P[k] = c.checked; else P.pages[k] = c.checked; }; });
+    $$('[data-pet]', z).forEach(function (x) { x.oninput = function () { P[x.dataset.pet] = x.value; }; });
+    var psg = $('[data-pesig]', z); if (psg) psg.onclick = function () { Sign.dialog(cur, function () { permEditor(z, me, ownerId); }); };
+    Sign.fill(z);
     $('[data-pesave]', z).onclick = function () {
-      var rec = { id: cur };
+      var rec = { id: cur, title_en: P.title_en || '', location_en: P.location_en || '' };
       if (me.owner) rec.full_access = lvl === 'full';
       if (lvl === 'full') { rec.role = 'Admin'; rec.perms = ''; }
       else if (lvl === 'admin') { rec.role = 'Admin'; rec.perms = JSON.stringify({ one: !!P.one, hr: !!P.hr }); }
       else {
         rec.role = u.role === 'Admin' ? 'Editor' : u.role || 'Editor';
         var sec = Object.assign({}, P.sec); if (P.one) sec.emp = 'manage'; else delete sec.emp;
-        rec.perms = JSON.stringify({ sec: sec, pages: P.pages, approval: P.approval, one: !!P.one, hr: !!P.hr });
+        rec.perms = JSON.stringify({ sec: sec, pages: P.pages, approval: P.approval, one: !!P.one, hr: !!P.hr, approve: !!P.approve });
         rec.sections = Object.keys(sec).filter(function (k) { return sec[k] !== 'none'; }).join(',') || 'none';
       }
-      U.call('api_save', 'core_users', rec).then(function (res) { if (!res.ok) { U.toast((res.errors || []).join(' • '), 1); return; } U.upsert('core_users', res.row); z._pu = null; permEditor(z, me, ownerId); U.toast(L('تم حفظ الصلاحيات ✓', 'Permissions saved ✓')); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
+      U.call('api_save', 'core_users', rec).then(function (res) { if (!res.ok) { U.toast((res.errors || []).join(' • '), 1); return; } U.upsert('core_users', res.row); (U.S().staff || []).forEach(function (s) { if (s.id === cur) { s.title_en = rec.title_en; s.location_en = rec.location_en; s.approver = lvl !== 'custom' || !!P.approve; } }); z._pu = null; permEditor(z, me, ownerId); U.toast(L('تم حفظ الصلاحيات ✓', 'Permissions saved ✓')); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
     };
   }
   /* fit a report page that runs slightly longer than its sheet (up to 30%) onto one sheet; longer statements are left to continue */
@@ -13805,7 +14531,8 @@ var App = (function () {
       h += '<div class="ng">' + L(g.ar, g.en) + '</div>' + list.map(function (c) { var x = mine[c]; return item('data-go="sec" data-sec="' + c + '"', ICON[x.icon] || ICON.chart, c === 'gen' ? L('التقرير الشهري والتوفير', 'Monthly report & savings') : esc(x.name), route.page === 'sec' && route.sec === c); }).join('');
     });
     if (S.user.role === 'Admin') h += '<div class="ng">' + L('الإعدادات', 'Configuration') + '</div>' + item('data-go="settings"', ICON.gear, L('الإعدادات والمستخدمون', 'Settings & users') + (ap ? '<span class="nb">' + ap + '</span>' : ''), route.page === 'settings');
-    h += '<div class="ng">' + L('حسابي', 'Me') + '</div>' + item('data-go="prefs"', ICON.palette, L('المظهر والتخصيص', 'Appearance'), route.page === 'prefs') + item('data-acct="pw"', ICON.key, L('تغيير كلمة المرور', 'Change password')) + item('data-acct="out"', ICON.out, L('خروج', 'Sign out'));
+    var wfN = 0; try { wfN = Wf.mine().length; } catch (e) { }
+    h += '<div class="ng">' + L('حسابي', 'Me') + '</div>' + item('data-go="profile"', ICON.key ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>' : '', L('ملفي الشخصي', 'My profile') + (wfN ? '<span class="nb wf-nb" title="' + L('بانتظار اعتمادك', 'Waiting for your approval') + '">' + wfN + '</span>' : ''), route.page === 'profile') + item('data-go="prefs"', ICON.palette, L('المظهر والتخصيص', 'Appearance'), route.page === 'prefs') + item('data-acct="pw"', ICON.key, L('تغيير كلمة المرور', 'Change password')) + item('data-acct="out"', ICON.out, L('خروج', 'Sign out'));
     h += '<div class="side-foot">v' + esc(S.version) + ' · ' + esc(S.user.username || S.user.email || '') + '</div>';
     $('#side').innerHTML = h;
     $$('[data-acct]', $('#side')).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); if (a.dataset.acct === 'pw') changePassword(false); else logout(); }; });
@@ -13837,6 +14564,8 @@ var App = (function () {
       else if (route.page === 'sec') section(m);
       else if (route.page === 'settings') settings(m);
       else if (route.page === 'hr') { $('#cur-chip').textContent = ''; HR.render(m, route, go); }
+      else if (route.page === 'profile') { $('#cur-chip').textContent = ''; Profile.render(m); }
+      try { Wf.banner(m); } catch (e1) { } // documents waiting for my approval: a band on top of every page
     } catch (e) { m.innerHTML = '<div class="errbox">حدث خطأ أثناء عرض الصفحة: ' + esc(e.message) + '</div>'; if (window.console) console.error(e); }
   }
 
@@ -14006,6 +14735,7 @@ var App = (function () {
       if (p === 'po') { var ps = U.rows('proc_po').filter(function (g) { return g.status !== 'Cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); if (!P.po && ps[0]) P.po = ps[0].id; bar += fld('أمر الشراء', sel('po', ps.map(function (g) { return { v: g.id, l: g.po_no + ' · ' + g.supplier }; }), P.po)); }
       if (p === 'supplier') { var sp = (S.lists.suppliers || []).slice(); if (!P.supplier) P.supplier = sp.filter(function (x) { return U.rows('proc_payments').some(function (y) { return y.supplier === x; }); })[0] || sp[0]; bar += fld('المورد', sel('supplier', sp.map(function (x) { return { v: x, l: x }; }), P.supplier)); }
       if (p === 'accView') bar += fld('عرض', sel('view', [{ v: 'الكل', l: 'الكل' }, { v: 'ظرفو', l: 'ظرفو' }, { v: 'مباشر', l: 'مباشر' }], P.view));
+      if (p === 'rentShow') bar += fld('الأعمدة', sel('rentShow', [{ v: 'due', l: 'الإيجار المستحق' }, { v: 'paid', l: 'المستحق + المدفوع + الفرق' }], P.rentShow || 'due'));
       if (p === 'inclEx') { var exN = U.rows('acc_units').filter(function (u) { return C.truthy(u.exclude_reports); }).map(function (u) { return u.name; }).concat(String(ctx.set('excluded_locations', '')).split(',').map(function (x) { return x.trim(); }).filter(Boolean)); bar += '<label class="chk" style="font-size:12px" title="' + esc(exN.join('، ')) + '"><input type="checkbox" data-rp="inclEx"' + (P.includeExcluded ? ' checked' : '') + '> ' + L('ضم المستبعد', 'Include excluded') + (exN.length ? ' (' + esc(exN.join('، ')) + ')' : '') + '</label>'; }
     });
     bar += '<div style="flex:1"></div>' + 
@@ -14042,6 +14772,7 @@ var App = (function () {
     function draw() {
       var html = Reports.render(r.id, U.ctx(), params());
       var sc = $('#rep-scale', z); sc.innerHTML = html; pageSetup(sc); fit(); setTimeout(fit, 120);
+      Sign.fill(sc).then(function () { setTimeout(fit, 30); });
       if (!z.__fitR) { z.__fitR = 1; var fr; window.addEventListener('resize', function () { clearTimeout(fr); fr = setTimeout(function () { if (document.body.contains(z)) fit(); }, 200); }); }
     }
     function pageSetup(sc) {
