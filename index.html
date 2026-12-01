@@ -7574,7 +7574,12 @@ var U = (function () {
   }
 
   /* ---------------- data ---------------- */
-  function boot(payload) { S = payload; rebuild(); return S; }
+  function boot(payload) {
+    S = payload;
+    /* an older Apps Script (before «full access») sends only owner: the owner is always full */
+    if (S.user && S.user.owner === true && S.user.full == null) { S.user.full = true; S.user.one = true; S.user.hr = true; }
+    rebuild(); return S;
+  }
   function rebuild() {
     ctx = C.makeCtx(S.data, S.settings, S.today);
     ctx.lists = S.lists;
