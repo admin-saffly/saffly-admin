@@ -6751,6 +6751,29 @@ var XLSX = (function () {
   function x(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ''); }
   function b64bytes(b) { var s = typeof atob === 'function' ? atob(b) : Buffer.from(b, 'base64').toString('binary'), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
   function pngSize(u) { if (u.length < 24) return { w: 1, h: 1 }; var rd = function (o) { return ((u[o] << 24) | (u[o + 1] << 16) | (u[o + 2] << 8) | u[o + 3]) >>> 0; }; return { w: rd(16) || 1, h: rd(20) || 1 }; }
+  /* a column that is always A×B (amount = quantity × price) or A−B / A+B of two columns before it → a formula */
+  function autoFormulas(cols, rows) {
+    var out = {}, val = function (v) { v = v && typeof v === 'object' ? v.v : v; return v === '' || v == null || isNaN(Number(v)) ? null : Number(v); };
+    var num = cols.map(function (c) { return c.t === 'n' || c.t === 'i'; });
+    if (rows.length < 2) return out;
+    cols.forEach(function (c, k) {
+      if (!num[k]) return;
+      var cand = [];
+      for (var a = 0; a < k; a++) for (var b = 0; b < k; b++) { if (a === b || !num[a] || !num[b]) continue; cand.push(['*', a, b], ['-', a, b]); if (a < b) cand.push(['+', a, b]); }
+      for (var q = 0; q < cand.length; q++) {
+        var o = cand[q], good = 0, ok = true;
+        for (var i = 0; i < rows.length && ok; i++) {
+          var x0 = val(rows[i][o[1]]), y0 = val(rows[i][o[2]]), z0 = val(rows[i][k]);
+          if (z0 === null && (x0 === null || y0 === null)) continue;
+          if (z0 === null || x0 === null || y0 === null) { ok = false; break; }
+          var e = o[0] === '*' ? x0 * y0 : o[0] === '-' ? x0 - y0 : x0 + y0;
+          if (Math.abs(e - z0) > 0.005) ok = false; else if (z0 !== 0 && x0 !== 0 && y0 !== 0) good++;
+        }
+        if (ok && good >= 2) { out[k] = col(o[1]) + '{r}' + o[0] + col(o[2]) + '{r}'; break; }
+      }
+    });
+    return out;
+  }
   function col(i) { var s = ''; i++; while (i) { var m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
   function serial(d) { var p = String(d).slice(0, 10).split('-'); if (p.length < 3) return null; return (Date.UTC(+p[0], +p[1] - 1, +p[2]) - Date.UTC(1899, 11, 30)) / 86400000; }
   // styles (xf index): 0 text · 1 header · 2 money · 3 date · 4 title · 5 total money · 6 total text · 7 percent · 8 integer
@@ -6763,7 +6786,7 @@ var XLSX = (function () {
     '<fonts count="8"><font><sz val="10.5"/><color rgb="FF1E2B40"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="16"/><color rgb="FF14306E"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FF14306E"/><name val="Calibri"/></font><font><i/><sz val="10"/><color rgb="FF5E6B78"/><name val="Calibri"/></font><font><b/><sz val="9"/><color rgb="FF2257C6"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FF1E2B40"/><name val="Calibri"/></font><font><sz val="8.5"/><color rgb="FF8A95A3"/><name val="Calibri"/></font></fonts>' +
     '<fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF14306E"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE3EBFA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF5F8FD"/></patternFill></fill></fills>' +
     '<borders count="3"><border/>' + B + BT + '</borders><cellStyleXfs count="1"><xf/></cellStyleXfs>' +
-    '<cellXfs count="19">' +
+    '<cellXfs count="23">' +
     '<xf borderId="1" applyBorder="1">' + ALW + '</xf>' +
     '<xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>' +
     '<xf numFmtId="165" borderId="1" applyNumberFormat="1" applyBorder="1">' + AL + '</xf>' +
@@ -6783,37 +6806,84 @@ var XLSX = (function () {
     '<xf fontId="6" applyFont="1">' + AL + '</xf>' +
     '<xf applyFont="1">' + AL + '</xf>' +
     '<xf fontId="7" applyFont="1">' + AL + '</xf>' +
+    '<xf fontId="5" applyFont="1"><alignment horizontal="right" vertical="center"/></xf>' +
+    '<xf numFmtId="166" fontId="3" fillId="3" borderId="2" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1">' + AL + '</xf>' +
+    '<xf fontId="2" applyFont="1"><alignment horizontal="right" vertical="center"/></xf>' +
+    '<xf fontId="4" applyFont="1"><alignment horizontal="right" vertical="center"/></xf>' +
     '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
   function sheetXml(sh, rtl) {
     var rows = [], r = 1, cols = sh.columns || [], merges = [];
+    var FX = { first: 0, last: 0 };
+    var fx = function (f, rowN) { return String(f).replace(/\{r([+-]\d+)?\}/g, function (m, d) { return rowN + (d ? +d : 0); }).replace(/\{first\}/g, FX.first).replace(/\{last\}/g, FX.last); };
     var cell = function (v, ci, rowN, style, t, zebra) {
       var ref = col(ci) + rowN, z = zebra ? 1 : 0;
       var base = style != null ? style : (z ? 9 : 0);
+      if (v && typeof v === 'object' && v.f) { // a formula, with its value cached so every viewer shows the number
+        var sf = style === 5 ? (t === 'i' ? 20 : 5) : t === 'p' ? (z ? 12 : 7) : t === 'i' ? (z ? 13 : 8) : style === 16 || style === 17 ? 2 : (z ? 10 : 2);
+        var num = Number(v.v);
+        return '<c r="' + ref + '" s="' + sf + '"><f>' + x(fx(v.f, rowN)) + '</f>' + (v.v !== '' && v.v != null && !isNaN(num) ? '<v>' + num + '</v>' : '') + '</c>';
+      }
       if (v == null || v === '') return '<c r="' + ref + '" s="' + (style === 5 ? 5 : style === 6 ? 6 : base) + '"/>';
       if (t === 'd') { var s = serial(v); if (s != null && !isNaN(s)) return '<c r="' + ref + '" s="' + (z ? 11 : 3) + '"><v>' + s + '</v></c>'; }
-      if ((t === 'n' || t === 'p' || t === 'i') && v !== '' && !isNaN(Number(v))) return '<c r="' + ref + '" s="' + (style === 5 ? 5 : t === 'p' ? (z ? 12 : 7) : t === 'i' ? (z ? 13 : 8) : (z ? 10 : 2)) + '"><v>' + Number(v) + '</v></c>';
+      if ((t === 'n' || t === 'p' || t === 'i') && v !== '' && !isNaN(Number(v))) return '<c r="' + ref + '" s="' + (style === 5 ? (t === 'i' ? 20 : 5) : t === 'p' ? (z ? 12 : 7) : t === 'i' ? (z ? 13 : 8) : (z ? 10 : 2)) + '"><v>' + Number(v) + '</v></c>';
       return '<c r="' + ref + '" t="inlineStr" s="' + base + '"><is><t xml:space="preserve">' + x(v) + '</t></is></c>';
     };
     var last = col(Math.max(0, cols.length - 1));
-    rows.push('<row r="' + r + '" ht="16" customHeight="1">' + cell('SAFfly  ·  Admin & HR', 0, r, 15) + '</row>'); merges.push('A' + r + ':' + last + r); r++;
-    if (sh.title) { rows.push('<row r="' + r + '" ht="26" customHeight="1">' + cell(sh.title, 0, r, 4) + '</row>'); merges.push('A' + r + ':' + last + r); r++; }
-    if (sh.subtitle) { rows.push('<row r="' + r + '" ht="18" customHeight="1">' + cell(sh.subtitle, 0, r, 14) + '</row>'); merges.push('A' + r + ':' + last + r); r++; }
+    // brand, title and subtitle overflow to the right (a merge would clip a long title on a narrow sheet)
+    rows.push('<row r="' + r + '" ht="16" customHeight="1">' + cell(sh.brand || 'SAFfly  ·  Admin & HR', 0, r, rtl ? 19 : 15) + '</row>'); r++;
+    if (sh.title) { rows.push('<row r="' + r + '" ht="26" customHeight="1">' + cell(sh.title, 0, r, rtl ? 21 : 4) + '</row>'); r++; }
+    if (sh.subtitle) { rows.push('<row r="' + r + '" ht="18" customHeight="1">' + cell(sh.subtitle, 0, r, rtl ? 22 : 14) + '</row>'); r++; }
     r++;
     // document header lines (label: value pairs) before the table
     (sh.pre || []).forEach(function (cells) { rows.push('<row r="' + r + '" ht="18" customHeight="1">' + cells.map(function (v, i) { return v === '' || v == null ? '' : cell(v, i, r, /:$/.test(String(v)) ? 16 : 17); }).join('') + '</row>'); r++; });
     if ((sh.pre || []).length) r++;
+    // key figures (the report's coloured boxes): label row + value row, before the table
+    var K = (sh.kpis || []).filter(function (k) { return k && k.l; });
+    var kv = function (v, i, rr) { return typeof v === 'number' ? (Math.round(v) === v ? cell(v, i, rr, null, 'i') : cell(v, i, rr, 5, 'n')) : cell(v, i, rr, 16); };
+    if (K.length && cols.length < 4) { // narrow sheet: label | value, one per line
+      K.forEach(function (k) { rows.push('<row r="' + r + '" ht="18" customHeight="1">' + cell(k.l, 0, r, 18) + kv(k.v, 1, r) + '</row>'); r++; });
+      r++; K = [];
+    }
+    if (K.length) {
+      var per = Math.max(1, Math.min(K.length, cols.length || K.length));
+      for (var ki = 0; ki < K.length; ki += per) {
+        var part = K.slice(ki, ki + per);
+        rows.push('<row r="' + r + '" ht="16" customHeight="1">' + part.map(function (k, i) { return cell(k.l, i, r, 18); }).join('') + '</row>'); r++;
+        rows.push('<row r="' + r + '" ht="22" customHeight="1">' + part.map(function (k, i) { return kv(k.v, i, r); }).join('') + '</row>'); r++;
+      }
+      r++;
+    }
+    cols = cols.map(function (c, i) {
+      if (c.t !== 'n' || c.dec) return c;
+      var any = false, allInt = (sh.rows || []).every(function (row) { var v = row[i]; v = v && typeof v === 'object' ? v.v : v; if (v === '' || v == null || isNaN(Number(v))) return true; any = true; return Math.round(Number(v)) === Number(v); });
+      return any && allInt ? Object.assign({}, c, { t: 'i' }) : c;
+    });
     var head = r;
     rows.push('<row r="' + r + '" ht="30" customHeight="1">' + cols.map(function (c, i) { return cell(c.h, i, r, 1); }).join('') + '</row>'); r++;
-    (sh.rows || []).forEach(function (row, k) { var z = k % 2 === 1; rows.push('<row r="' + r + '" ht="18" customHeight="1">' + cols.map(function (c, i) { return cell(row[i], i, r, null, c.t, z); }).join('') + '</row>'); r++; });
-    if (sh.totals) { rows.push('<row r="' + r + '" ht="22" customHeight="1">' + cols.map(function (c, i) { var v = sh.totals[i], t = c.t; return (t === 'n' || t === 'i') && v !== '' && v != null ? cell(v, i, r, 5, 'n') : cell(v, i, r, 6); }).join('') + '</row>'); r++; }
+    var data = sh.rows || [], auto = sh.autoFx === false ? {} : autoFormulas(cols, data);
+    FX.first = r; FX.last = r + Math.max(0, data.length - 1);
+    data.forEach(function (row, k) { var z = k % 2 === 1; rows.push('<row r="' + r + '">' + cols.map(function (c, i) { var v = row[i]; if (auto[i] && v !== '' && v != null && !(v && typeof v === 'object')) v = { f: auto[i], v: v }; return cell(v, i, r, null, c.t, z); }).join('') + '</row>'); r++; });
+    if (sh.totals) {
+      rows.push('<row r="' + r + '" ht="22" customHeight="1">' + cols.map(function (c, i) {
+        var v = sh.totals[i], t = c.t;
+        if ((t === 'n' || t === 'i') && v !== '' && v != null && !isNaN(Number(v)) && data.length) {
+          // the total becomes a live formula only when it really is the sum of the column (never an average, a rate…)
+          var s = 0, okN = true; data.forEach(function (row) { var q = row[i]; q = q && typeof q === 'object' ? q.v : q; if (q === '' || q == null) return; if (isNaN(Number(q))) okN = false; else s += Number(q); });
+          if (okN && Math.abs(s - Number(v)) < 0.005) return cell({ f: 'SUBTOTAL(9,' + col(i) + FX.first + ':' + col(i) + FX.last + ')', v: Number(v) }, i, r, 5, t);
+          return cell(v, i, r, 5, t);
+        }
+        return cell(v, i, r, 6);
+      }).join('') + '</row>'); r++;
+    }
+    sh._head = head;
     // after the table: totals lines, signature rows and their pictures
     var imgs = [];
     (sh.post || []).forEach(function (p) {
       var st = p.style === 'bold' ? 16 : p.style === 'muted' ? 18 : 17;
       rows.push('<row r="' + r + '"' + (p.ht ? ' ht="' + p.ht + '" customHeight="1"' : '') + '>' + (p.cells || []).map(function (v, i) {
         if (v === '' || v == null) return '';
-        if (p.style === 'total') return typeof v === 'number' ? cell(v, i, r, 5, 'n') : cell(v, i, r, 6);
-        return typeof v === 'number' ? cell(v, i, r, null, 'n') : cell(v, i, r, st);
+        if (p.style === 'total') return typeof v === 'number' || (v && v.f) ? cell(v, i, r, 5, 'n') : cell(v, i, r, 6);
+        return typeof v === 'number' || (v && v.f) ? cell(v, i, r, null, 'n') : cell(v, i, r, st);
       }).join('') + '</row>');
       (p.images || []).forEach(function (im) { imgs.push({ row: r - 1, col: im.col || 0, dataUrl: im.dataUrl, h: im.h || 50 }); });
       r++;
@@ -6822,7 +6892,7 @@ var XLSX = (function () {
     // column widths: given, or fitted to the content (Arabic counts a bit wider)
     var widths = '<cols>' + cols.map(function (c, i) {
       var w = c.w;
-      if (!w) { var mx = String(c.h || '').length; (sh.rows || []).slice(0, 400).forEach(function (row) { var v = row[i]; var l = v == null ? 0 : (c.t === 'n' ? String(Math.round(Number(v) || 0)).length + 6 : c.t === 'd' ? 12 : String(v).length); if (l > mx) mx = l; }); w = Math.max(9, Math.min(48, Math.round(mx * 1.1) + 3)); }
+      if (!w) { var mx = String(c.h || '').length; (sh.rows || []).slice(0, 400).forEach(function (row) { var v = row[i]; var l = v == null ? 0 : (c.t === 'n' ? String(Math.round(Number(v) || 0)).length + 6 : c.t === 'd' ? 12 : String(v).length); if (l > mx) mx = l; }); w = Math.max(9, Math.min(c.t === 'n' || c.t === 'i' || c.t === 'd' ? 18 : 42, Math.round(mx * 1.1) + 3)); }
       return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
     }).join('') + '</cols>';
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
@@ -6831,7 +6901,7 @@ var XLSX = (function () {
       (cols.length ? '<autoFilter ref="A' + head + ':' + last + Math.max(head, r - 1 - (sh.totals ? 1 : 0)) + '"/>' : '') +
       (merges.length ? '<mergeCells count="' + merges.length + '">' + merges.map(function (m) { return '<mergeCell ref="' + m + '"/>'; }).join('') + '</mergeCells>' : '') +
       '<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.25" footer="0.25"/>' +
-      '<pageSetup paperSize="9" orientation="' + (cols.length > 7 ? 'landscape' : 'portrait') + '" fitToWidth="1" fitToHeight="0"/>' +
+      '<pageSetup paperSize="' + (cols.length > 14 ? 8 : 9) + '" orientation="' + (cols.length > 7 ? 'landscape' : 'portrait') + '" fitToWidth="1" fitToHeight="0"/>' +
       '<headerFooter><oddFooter>&amp;L' + x(sh.title || '').replace(/&amp;/g, '&amp;&amp;') + '&amp;RPage &amp;P of &amp;N</oddFooter></headerFooter>' + (sh._images && sh._images.length ? '<drawing r:id="rId1"/>' : '') + '</worksheet>';
   }
   function build(sheets, opt) {
@@ -6842,7 +6912,8 @@ var XLSX = (function () {
     files.push({ name: '[Content_Types].xml', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Default Extension="png" ContentType="image/png"/>' + sheets.map(function (s, i) { return s._images && s._images.length ? '<Override PartName="/xl/drawings/drawing' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>' : ''; }).join('') + sheets.map(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join('') + '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>') });
     files.push({ name: '_rels/.rels', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>') });
     files.push({ name: 'docProps/core.xml', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>' + x(opt.title || 'SAFfly Admin & HR') + '</dc:title><dc:creator>' + x(opt.author || 'SAFfly Admin & HR System') + '</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">' + new Date().toISOString().slice(0, 19) + 'Z</dcterms:created></cp:coreProperties>') });
-    files.push({ name: 'xl/workbook.xml', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + safe.map(function (n, i) { return '<sheet name="' + x(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' + '</workbook>') });
+    files.push({ name: 'xl/workbook.xml', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + safe.map(function (n, i) { return '<sheet name="' + x(n) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join('') + '</sheets>' +
+      (function () { var d = sheets.map(function (s, i) { return s._head ? '<definedName name="_xlnm.Print_Titles" localSheetId="' + i + '">\'' + x(safe[i]).replace(/'/g, "''") + '\'!$' + s._head + ':$' + s._head + '</definedName>' : ''; }).join(''); return d ? '<definedNames>' + d + '</definedNames>' : ''; })() + '<calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>') });
     files.push({ name: 'xl/_rels/workbook.xml.rels', data: utf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map(function (s, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join('') + '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>') });
     files.push({ name: 'xl/styles.xml', data: utf8(STYLES) });
     var media = 0;
@@ -13253,14 +13324,14 @@ var DocX = (function () {
       out.title = 'Local Purchase Order (LPO) — ' + Wf.docNo(t, r);
       out.pre = [['LPO Number', Wf.docNo(t, r), 'Dated', C.fmtDMY(r.date)], ['To', [sp.contact || '', sp.contact_title || ''].filter(Boolean).join(' – '), 'Company', sp.company_name || r.supplier], ['Contact No.', sp.phone || '', 'E-mail', sp.email || ''],
         ['Quotation Ref.', r.quotation_ref || '', 'Payment Terms', r.payment_terms || ''], ['Delivery Terms', r.delivery_terms || '', 'Delivery Location', r.delivery_location || ''], ['Contact Person', r.contact_person || '', 'Requisition No.', r.pr_no || '']];
-      out.cols = [{ h: 'SN.', w: 6, t: 'i' }, { h: 'Item Description', w: 46 }, { h: 'Units', w: 10 }, { h: 'Quantity', w: 11, t: 'n' }].concat(showP ? [{ h: 'Unit Price', w: 13, t: 'n' }, { h: 'Amount (EGP)', w: 16, t: 'n' }] : []);
+      out.cols = [{ h: 'SN.', w: 6, t: 'i' }, { h: 'Item Description', w: 46 }, { h: 'Units', w: 10 }, { h: 'Quantity', w: 11, t: 'n' }].concat(showP ? [{ h: 'Unit Price', w: 13, t: 'n', dec: 1 }, { h: 'Amount (EGP)', w: 16, t: 'n', dec: 1 }] : []);
       out.lines = c.lines.map(function (l, i) { var a = [i + 1, l.row.description, l.row.unit || '', C.num(l.row.qty)]; if (showP) a.push(C.num(l.row.unit_price), l.amount); return a; });
       if (showP) { var T = poTotals(r, c.gross); out.after = T.rows.map(function (x) { return [x[0], x[1]]; }); out.after.push(['Total in Words', T.words]); }
     } else if (t === 'proc_grn') {
       var g = C.grnCalc(ctx, r);
       out.title = 'Goods Receipt Note — ' + Wf.docNo(t, r);
       out.pre = [['GRN No.', Wf.docNo(t, r), 'GRN Date', C.fmtDMY(r.date)], ['Supplier', r.supplier || '', 'Invoice No.', r.invoice_no || ''], ['LPO No.', g.po ? g.po.po_no : '', 'Requisition No.', r.pr_no || (g.po ? g.po.pr_no : '')], ['Delivery Location', r.delivery_location || '', 'Received By', r.received_by || '']];
-      out.cols = [{ h: 'S. No.', w: 7, t: 'i' }, { h: 'Description', w: 46 }, { h: 'Units', w: 10 }, { h: 'Quantity', w: 11, t: 'n' }, { h: 'Unit Price', w: 13, t: 'n' }, { h: 'Amount (EGP)', w: 16, t: 'n' }];
+      out.cols = [{ h: 'S. No.', w: 7, t: 'i' }, { h: 'Description', w: 46 }, { h: 'Units', w: 10 }, { h: 'Quantity', w: 11, t: 'n' }, { h: 'Unit Price', w: 13, t: 'n', dec: 1 }, { h: 'Amount (EGP)', w: 16, t: 'n', dec: 1 }];
       out.lines = g.lines.map(function (l, i) { return [i + 1, l.row.description, l.row.unit || '', C.num(l.row.qty), C.num(l.row.unit_price), l.amount]; });
       out.after = [['Gross Amount', g.gross]].concat(g.vat ? [['VAT', g.vat]] : []).concat(g.wht ? [['Withholding Tax', -g.wht]] : []).concat([['Net Total', g.net], ['Total in Words', C.moneyWords(g.net)]]);
     } else {
@@ -13268,7 +13339,7 @@ var DocX = (function () {
       var isPR = /PR|شراء/.test(r.doc_type || ''), showPr = r.show_prices === true || r.show_prices === 'true';
       out.title = (isPR ? 'Purchase Requisition' : /Service|خدمة/.test(r.doc_type || '') ? 'Service Request' : 'Expense Claim') + ' — ' + Wf.docNo(t, r);
       out.pre = [['No.', Wf.docNo(t, r), 'Date', C.fmtDMY(r.date)], ['Department', r.department || '', 'Manager', r.manager || ''], ['Contact Person', r.contact_person || '', 'Location', r.location || ''], ['Supplier', r.supplier || '', 'Required by', r.required_by ? C.fmtDMY(r.required_by) : '']];
-      out.cols = [{ h: 'S. No.', w: 7, t: 'i' }, { h: 'Description', w: 46 }, { h: 'Brand', w: 14 }, { h: 'Unit', w: 10 }, { h: 'Quantity', w: 11, t: 'n' }].concat(showPr ? [{ h: 'Unit Price', w: 13, t: 'n' }, { h: 'Amount (EGP)', w: 16, t: 'n' }] : []);
+      out.cols = [{ h: 'S. No.', w: 7, t: 'i' }, { h: 'Description', w: 46 }, { h: 'Brand', w: 14 }, { h: 'Unit', w: 10 }, { h: 'Quantity', w: 11, t: 'n' }].concat(showPr ? [{ h: 'Unit Price', w: 13, t: 'n', dec: 1 }, { h: 'Amount (EGP)', w: 16, t: 'n', dec: 1 }] : []);
       out.lines = lines.map(function (l, i) { var a = [i + 1, l.description, l.brand || '', l.unit || '', l.qty === '' ? '' : C.num(l.qty)]; if (showPr) a.push(C.num(l.unit_price), C.num(l.qty) * C.num(l.unit_price)); return a; });
       if (showPr) { var gs = C.sum(lines, function (l) { return C.num(l.qty) * C.num(l.unit_price); }); out.after = [['Total', gs], ['Total in Words', C.moneyWords(gs)]]; }
     }
@@ -13309,7 +13380,21 @@ var DocX = (function () {
     return Sign.load(sg.map(function (x) { return x.id; })).then(function () {
       var o = rowsOf(t, r), n = o.cols.length, post = [];
       var pad = function (a) { var x = a.slice(); while (x.length < n) x.push(''); return x.slice(0, n); };
-      (o.after || []).forEach(function (a) { var row = []; for (var i = 0; i < n - 2; i++) row.push(''); row.push(a[0], a[1]); post.push({ cells: n >= 2 ? row : a, style: a[0] === 'Total in Words' ? 'text' : 'total' }); });
+      // totals as live formulas (Gross = SUM of the amounts, Net = Gross − Discount, VAT / WHT on the net …)
+      var AC = String.fromCharCode(64 + n), list = (o.after || []).filter(function (a) { return a[0] !== 'Total in Words'; }), at = function (re) { for (var q = 0; q < list.length; q++) if (re.test(list[q][0])) return q; return -1; };
+      var gi = at(/^(Gross Amount|Total|Estimated Total)$/), di = at(/^Less Discount$/), ni = at(/^Net Total$/), vi = at(/^VAT/), wi = at(/^Withholding/), ti = at(/^Total Payable$/);
+      var ref = function (j, k) { return AC + '{r-' + (j - k) + '}'; };
+      var fOf = function (j) {
+        if (j === gi && o.lines.length) return 'SUM(' + AC + '{first}:' + AC + '{last})';
+        if (j === ni && gi >= 0 && di >= 0) return ref(j, gi) + '-' + ref(j, di);
+        if (j === ni && gi >= 0 && t === 'proc_grn') return [gi, vi, wi].filter(function (k) { return k >= 0; }).map(function (k) { return ref(j, k); }).join('+');
+        if (t === 'proc_po' && j === vi && ni >= 0) return 'ROUND(' + ref(j, ni) + '*' + C.num(r.vat_rate) + '/100,2)';
+        if (t === 'proc_po' && j === wi && ni >= 0) return '-ROUND(' + ref(j, ni) + '*' + C.num(r.wht_rate) + '/100,2)';
+        if (j === ti && ni >= 0) return [ni, vi, wi].filter(function (k) { return k >= 0; }).map(function (k) { return ref(j, k); }).join('+');
+        return '';
+      };
+      list.forEach(function (a, j) { var row = []; for (var i = 0; i < n - 2; i++) row.push(''); var f = fOf(j); row.push(a[0], f ? { f: f, v: a[1] } : a[1]); post.push({ cells: row, style: 'total' }); });
+      (o.after || []).forEach(function (a) { if (a[0] === 'Total in Words') { var row = []; for (var i = 0; i < n; i++) row.push(''); row[1] = 'Total in words:  ' + a[1]; post.push({ cells: row, style: 'text' }); } });
       post.push({ cells: [], ht: 10 });
       var half = Math.max(1, Math.floor(n / 2));
       var left = sg.filter(function (x) { return !x.right; }), right = sg.filter(function (x) { return x.right; })[0] || {}, colOf = function (i) { return i === 0 ? 0 : Math.min(half - 1, 2); };
@@ -13321,9 +13406,11 @@ var DocX = (function () {
       post.push({ cells: sigRow('title') });
       post.push({ cells: (function () { var row = sigRow('loc'); [0, half].forEach(function (c) { row[c] = row[c] ? 'SAFfly Limited · ' + row[c] : 'SAFfly Limited'; }); return row; })() });
       post.push({ cells: sigRow('when').map(function (v) { return v ? 'e-signed ' + v : ''; }), style: 'muted' });
-      var pre = o.pre.map(function (a) { var row = []; for (var i = 0; i < n; i++) row.push(''); row[0] = a[0] + ':'; row[1] = a[1]; if (n > 3) { row[Math.max(2, n - 2)] = a[2] + ':'; row[n - 1] = a[3]; } return row; });
+      var pre = o.pre.map(function (a) { var row = []; for (var i = 0; i < n; i++) row.push(''); row[1] = a[0] + ':  ' + (a[1] || '—'); if (a[2]) row[Math.max(2, n - 2)] = a[2] + ':  ' + (a[3] || '—'); return row; });
+      if (o.cols[n - 2]) o.cols[n - 2].w = Math.max(o.cols[n - 2].w || 0, 20); // room for «Withholding Tax 3%»
       var name = U.fileName(['SAFfly', Wf.docNo(t, r).replace(/\s+/g, '-'), r.supplier || '', r.date || '']);
-      XLSX.download(name, [{ name: Wf.docNo(t, r).slice(0, 28), title: o.title, subtitle: 'SAFfly Limited — ' + Wf.kindName(t, r) + ' · ' + L(Wf.state(r) === 'Approved' ? 'معتمد' : Wf.state(r) === 'Signed' ? 'معتمد — نسخة موقّعة' : Wf.state(r) === 'Pending' ? 'بانتظار الاعتماد' : 'مسودة', Wf.state(r)), pre: pre, columns: o.cols, rows: o.lines.map(pad), post: post }], { rtl: false, title: o.title });
+      var stE = { Approved: 'Approved', Signed: 'Approved — signed copy', Pending: 'Awaiting approval', Rejected: 'Rejected' }[Wf.state(r)] || 'Draft — not approved';
+      XLSX.download(name, [{ name: Wf.docNo(t, r).slice(0, 28), brand: U.ctx().set('doc_company', 'SAFfly Limited'), title: o.title, subtitle: stE + (U.ctx().set('doc_legal_line', '') ? '  ·  ' + U.ctx().set('doc_legal_line', '') : ''), pre: pre, columns: o.cols, rows: o.lines.map(pad), post: post }], { rtl: false, title: o.title });
     });
   }
   return { download: download, signers: signers, poTotals: poTotals };
@@ -14907,17 +14994,35 @@ var App = (function () {
     var numRe = /^\(?-?[\d,]+(\.\d+)?\)?%?$/, txt = function (el) { return (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim(); };
     var sheets = [], used = {};
     $$('table', root).forEach(function (tb, i) {
-      var head = $$('thead tr:last-child th', tb).map(txt); if (!head.length) { var fr = $('tr', tb); head = fr ? $$('th,td', fr).map(txt) : []; }
-      var body = $$('tbody tr', tb).map(function (tr) { return $$('td', tr).map(txt); }).filter(function (rw) { return rw.some(Boolean); });
+      var head = $$('thead tr:last-child th', tb).map(txt), noHead = !head.length;
+      var cellsOf = function (tr) { var out = []; $$('td,th', tr).forEach(function (c) { out.push(txt(c)); for (var k = 1; k < (+c.getAttribute('colspan') || 1); k++) out.push(''); }); return out; };
+      var body = $$('tbody tr', tb).filter(function (tr) { return !tr.classList.contains('tot'); }).map(cellsOf).filter(function (rw) { return rw.some(Boolean) && rw.length > 1; });
+      var repEn = en || /[a-z]{4}/i.test(title);
+      if (noHead && body.length) head = body[0].map(function (v, ci) { return ci === 0 ? (repEn ? 'Item' : 'البند') : (repEn ? 'Value' : 'القيمة'); }); // a key–value box (no header row)
       if (!body.length || !head.length) return;
-      var types = head.map(function (h, ci) { var vals = body.map(function (rw) { return rw[ci]; }).filter(Boolean); return vals.length && vals.every(function (v) { return numRe.test(v); }) ? (vals.some(function (v) { return /%$/.test(v); }) ? 'p' : 'n') : 's'; });
-      var conv = function (v, t) { if (t === 's' || v === '' || v == null) return v; var neg = /^\(.*\)$/.test(v), n = Number(String(v).replace(/[(),%]/g, '')); if (isNaN(n)) return v; n = neg ? -n : n; return t === 'p' ? n / 100 : n; };
-      var foot = $$('tfoot tr', tb).map(function (tr) { var out = []; $$('td,th', tr).forEach(function (c) { out.push(txt(c)); for (var k = 1; k < (+c.getAttribute('colspan') || 1); k++) out.push(''); }); return out; })[0];
-      var h4 = tb.previousElementSibling, nm = h4 && /^H[3-5]$/.test(h4.tagName) ? txt(h4) : (en ? 'Table ' : 'جدول ') + (i + 1);
+      // real numbers (whole numbers stay whole), percentages and dates — so Excel can sort, filter and add them up
+      var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+      var asDate = function (v) {
+        var s = String(v || '').replace(/^(sun|mon|tue|wed|thu|fri|sat)\s+/i, '').trim(), m = /^(\d{1,2})[-\s](jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*[-\s](\d{4})$/i.exec(s), k;
+        if (m) k = [m[3], MON[m[2].toLowerCase()], m[1]]; else if ((m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s))) k = [m[3], m[2], m[1]]; else if ((m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s))) k = [m[1], m[2], m[3]];
+        return k ? k[0] + '-' + ('0' + k[1]).slice(-2) + '-' + ('0' + k[2]).slice(-2) : null;
+      };
+      var types = head.map(function (h, ci) {
+        var vals = body.map(function (rw) { return rw[ci]; }).filter(Boolean); if (!vals.length) return 's';
+        if (vals.every(function (v) { return numRe.test(v); })) return vals.some(function (v) { return /%$/.test(v); }) ? 'p' : vals.every(function (v) { return !/\./.test(v); }) && !/amount|total|egp|المبلغ|الإجمالي|التكلفة|ج\.م|price|السعر/i.test(h) ? 'i' : 'n';
+        if (vals.every(function (v) { return asDate(v); })) return 'd';
+        return 's';
+      });
+      var conv = function (v, t) { if (t === 's' || v === '' || v == null) return v; if (t === 'd') return asDate(v) || v; var neg = /^\(.*\)$/.test(v), n = Number(String(v).replace(/[(),%]/g, '')); if (isNaN(n)) return v; n = neg ? -n : n; return t === 'p' ? n / 100 : n; };
+      var foot = $$('tfoot tr, tr.tot', tb).map(cellsOf)[0]; // the report's total line
+      var h4 = tb.previousElementSibling, nm = h4 && /^H[3-5]$/.test(h4.tagName) ? h4.textContent.replace(/\s+/g, ' ').trim() : (en ? 'Table ' : 'جدول ') + (i + 1);
       while (used[nm]) nm += ' ' + (i + 1); used[nm] = 1;
       sheets.push({ name: nm, title: title + (nm && !/^(Table|جدول) /.test(nm) ? ' — ' + nm : ''), subtitle: sub, columns: head.map(function (h, ci) { return { h: h, t: types[ci] }; }), rows: body.map(function (rw) { return head.map(function (h, ci) { return conv(rw[ci], types[ci]); }); }), totals: foot ? head.map(function (h, ci) { return conv(foot[ci], types[ci]); }) : null });
     });
     if (!sheets.length) { U.toast(L('لا يحتوي هذا التقرير على جداول للتصدير', 'This report has no tables to export'), 1); return; }
+    // the report's key figures (coloured boxes) on top of the first sheet
+    var kp = $$('.kband .k', root).slice(0, 12).map(function (k) { var v = txt($('.v', k) || k), l = txt($('.l', k) || k), n = /^\(?-?[\d,]+(\.\d+)?\)?$/.test(v) ? Number(v.replace(/[(),]/g, '')) * (/^\(/.test(v) ? -1 : 1) : null; return { l: l, v: n !== null && !isNaN(n) ? n : v }; });
+    if (kp.length) sheets[0].kpis = kp;
     XLSX.download(window.__repPdfName ? window.__repPdfName() : U.fileName([title]), sheets, { rtl: !en && !/[a-z]{4}/i.test(title), title: title });
   }
   function firstAccMonth() { var d = U.rows('acc_contracts').map(function (c) { return c.statement_from || c.start; }).filter(Boolean).sort()[0]; return d ? C.monthStart(d) : C.monthStart(U.S().today); }
