@@ -3154,6 +3154,18 @@ html[data-theme="dark"] .wf-bn-l button{background:rgba(0,0,0,.25)}
 .qty-st .btn.sm{min-width:30px;padding:4px 0;justify-content:center}
 .pn-out td{vertical-align:middle}
 @media (max-width:640px){.pn-loc .seg{width:100%}.pn-loc .seg button{flex:1;min-width:0}.qty-st .inp{max-width:60px}}
+/* pantry overview: the two stores */
+.sov-stores{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:0 0 14px}
+.sov-st{padding:14px 16px}
+.sov-st-h{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.sov-st-h h3{margin:0;font-size:15px}
+.sov-st-k{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.sov-st-k>div{background:var(--soft,rgba(37,99,235,.06));border-radius:10px;padding:8px 10px}
+.sov-st-k span{display:block;font-size:11px;opacity:.7}
+.sov-st-k b{font-size:15px}
+.sov-st-k .warn b{color:#b45309}
+.sov-st-e{font-size:13px;opacity:.85;line-height:1.7}
+@media (max-width:900px){.sov-stores{grid-template-columns:1fr}.sov-st-k{grid-template-columns:repeat(3,1fr)}}
 
 /* ============ Report pages (A4) — same look as the Excel statements ============ */
 .rp{width:210mm;min-height:297mm;background:#fff;margin:0 auto 16px;padding:10mm 9mm;box-shadow:0 2px 10px rgba(0,0,0,.08);
@@ -9332,8 +9344,9 @@ var Entry = (function () {
     var S = U.S(), isO = P === 'ofs';
     var st = el._pn = el._pn || { k: 'stk', date: S.today, cat: '', book: true, cnt: {}, loc: 'Site', out: {}, ord: {}, odate: S.today, allCat: false, sugg: false };
     /* the pantry has two stores — Site and Head office — each with its own stock, issues, counts and orders */
-    var LOCS = isO ? [] : [['Site', L('بوفيه الموقع', 'Site pantry')], ['Head office', L('بوفيه المكتب', 'Head office pantry')], ['', L('الاثنين', 'Both')]];
-    var locName = function (l) { return l === 'Head office' ? L('المكتب', 'Head office') : l === 'Site' ? L('الموقع', 'Site') : L('الموقع والمكتب', 'Site & Head office'); };
+    var LOCS = isO ? [] : [['Site', L('بوفيه المصنع (الموقع)', 'Site pantry (plant)')], ['Head office', L('بوفيه المكتب الرئيسي', 'Head office pantry')], ['', L('الاثنين', 'Both')]];
+    var locName = function (l) { return l === 'Head office' ? L('المكتب', 'Head office') : l === 'Site' ? L('المصنع', 'Site') : L('المصنع والمكتب', 'Site & Head office'); };
+    if (!isO && window.PAN_GO) { st.loc = window.PAN_GO.loc; st.k = window.PAN_GO.k || st.k; window.PAN_GO = null; } // opened from the overview cards
     var TABS = [['stk', L('المخزون والأصناف', 'Stock & items')]].concat(isO ? [] : [['out', L('الصرف اليومي', 'Daily issues')], ['ord', L('طلب كميات', 'Order quantities')], ['req', L('طلبات الشراء (PR / LPO)', 'Requests (PR / LPO)')]]).concat([['cnt', L('الجرد والاستهلاك', 'Stock count & usage')], ['mv', L('حركة صنف', 'Item movement')], ['inv', L('الفواتير وأوامر الشراء', 'Invoices & POs')]]);
     el.innerHTML = (LOCS.length ? '<div class="pn-loc"><span>' + L('المخزن', 'Store') + '</span><div class="seg">' + LOCS.map(function (o) { return '<button type="button" data-ploc="' + o[0] + '"' + (st.loc === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>' : '') +
       '<div class="subtabs">' + TABS.map(function (t) { return '<a href="#" data-pt="' + t[0] + '">' + t[1] + '</a>'; }).join('') + '</div><div data-pz></div>';
@@ -9341,7 +9354,7 @@ var Entry = (function () {
     var LOC = function () { return isO ? '' : st.loc; };
     function stockOf(itemId, date, loc) { var r = C.panReport(U.ctx(), { from: date, to: date }, null, P, loc === undefined ? LOC() : loc).rows.filter(function (x) { return x.item.id === itemId; })[0]; return r ? r : null; }
     function iname(it) { return U.refLabel(P + '_items', it) + (it.name_ar ? ' — ' + it.name_ar : ''); }
-    function needLoc() { return '<div class="card"><div class="infobox">' + L('اختر المخزن أولًا من الأعلى: بوفيه الموقع أو بوفيه المكتب — لكل مكان رصيده وجرده وصرفه.', 'Choose the store above first: Site or Head office — each has its own stock, counts and issues.') + '</div></div>'; }
+    function needLoc() { return '<div class="card"><div class="infobox">' + L('اختر المخزن أولًا من الأعلى: بوفيه المصنع أو بوفيه المكتب — لكل مكان رصيده وجرده وصرفه.', 'Choose the store above first: Site or Head office — each has its own stock, counts and issues.') + '</div></div>'; }
     /* per item, since its last count: base (last count) + received − issued/waste = book; actual → difference & consumption */
     function countModel(date) {
       var ctx = U.ctx(), lc = LOC(), moves = ctx.T(P + '_moves').filter(function (x) { return !lc || C.panLocOf(x) === lc; });
@@ -14287,6 +14300,22 @@ var Overview = (function () {
   function has(sec) { return A.ALL.indexOf(sec) >= 0 || !!MAP[sec]; }
   function money(v) { return C.fmtMoney(v || 0, 0); }
 
+  /* pantry: the two stores side by side — plant (Site) and Head office */
+  function panStores(ctx, rg) {
+    var cards = [['Site', L('بوفيه المصنع (الموقع)', 'Site pantry (plant)')], ['Head office', L('بوفيه المكتب الرئيسي', 'Head office pantry')]].map(function (o) {
+      var all = C.panReport(ctx, { from: '2000-01-01', to: ctx.today }, null, 'pan', o[0]), per = C.panReport(ctx, rg, null, 'pan', o[0]);
+      var moves = ctx.T('pan_moves').filter(function (x) { return C.panLocOf(x) === o[0]; });
+      var cnt = moves.filter(function (x) { return x.move === 'جرد'; }).reduce(function (a, x) { return x.date > a ? x.date : a; }, '');
+      var inStock = all.rows.filter(function (r) { return r.close > 0; }).length, below = all.rows.filter(function (r) { return r.below; }).length;
+      return '<div class="card sov-st"><div class="sov-st-h"><h3>' + o[1] + '</h3><span class="grow"></span>' +
+        '<button class="btn sm" data-pango="' + o[0] + '|out">' + L('الصرف اليومي', 'Daily issues') + '</button><button class="btn sm" data-pango="' + o[0] + '|ord">' + L('طلب كميات', 'Order') + '</button><button class="btn sm pri" data-pango="' + o[0] + '|stk">' + L('فتح المخزن', 'Open store') + '</button></div>' +
+        (moves.length ? '<div class="sov-st-k"><div><span>' + L('قيمة الرصيد', 'Stock value') + '</span><b>' + money(all.totals.value) + '</b></div><div><span>' + L('أصناف لها رصيد', 'Items in stock') + '</span><b>' + inStock + '</b></div>' +
+          '<div' + (below ? ' class="warn"' : '') + '><span>' + L('تحت حد الطلب', 'Below re-order') + '</span><b>' + below + '</b></div><div><span>' + L('منصرف الفترة', 'Issued this period') + '</span><b>' + money(per.totals.issV) + '</b></div>' +
+          '<div><span>' + L('آخر جرد', 'Last count') + '</span><b>' + (cnt ? '<bdi dir="ltr">' + C.fmtDate(cnt) + '</bdi>' : '—') + '</b></div></div>'
+          : '<div class="sov-st-e">' + L('لا يوجد رصيد مسجل لهذا المخزن بعد — ابدأ بجرد افتتاحي، ثم سجّل الاستلام والصرف اليومي.', 'No stock recorded for this store yet — start with an opening count, then record receipts and daily issues.') + ' <a href="#" data-pango="' + o[0] + '|cnt">' + L('الجرد الافتتاحي ←', 'Opening count →') + '</a></div>') + '</div>';
+    });
+    return '<div class="sov-stores">' + cards.join('') + '</div>';
+  }
   function render(z, sec, logs, go) {
     var ctx = U.ctx(), keys = MAP[sec] || [sec], cy = ctx.cycle(sec === 'fw' ? 'fw' : sec), cur = ctx.currentPeriod(sec), rg = C.periodRange(cur, cy);
     var b = A.bucket(ctx, 'month', cur), pb = A.bucket(ctx, 'month', C.periodShift(cur, -1));
@@ -14320,6 +14349,7 @@ var Overview = (function () {
       (proj != null ? kp(L('المتوقع لنهاية الفترة', 'Projected for the period'), money(proj) + ' <small>EGP</small>', L('بمعدل الأيام المسجلة', 'at the current daily rate')) : '') +
       (lt.length ? kp(L('آخر إدخال', 'Last entry'), last ? '<bdi dir="ltr">' + C.fmtDate(last) + '</bdi>' : '—', gap == null ? '' : gap <= 0 ? L('اليوم', 'today') : gap === 1 ? L('أمس', 'yesterday') : L('منذ ' + arDays(gap), gap + ' days ago'), gap != null && gap > 2 ? 'warn' : '') : '') +
       (lt.length ? kp(L('أيام مسجلة في الفترة', 'Days recorded'), '<bdi dir="ltr">' + Object.keys(days).length + ' / ' + elapsed + '</bdi>', inP.length + L(' سطر', ' lines')) : '') + '</div>';
+    if (sec === 'pan') h += panStores(ctx, rg);
     var mx = Math.max.apply(null, trend.map(function (t) { return t.v; }).concat([1]));
     h += '<div class="sov-grid"><div class="card sov-c"><h3>' + L('آخر 6 فترات', 'Last 6 periods') + '</h3><div class="sov-tr">' + trend.map(function (t, i) {
       return '<div class="sov-b' + (i === trend.length - 1 ? ' cur' : '') + '"><em>' + (t.v ? Charts.fmt(t.v) : '') + '</em><i style="height:' + Math.max(2, Math.round(t.v / mx * 100)) + '%"></i><span>' + esc(t.l) + '</span></div>';
@@ -14329,6 +14359,7 @@ var Overview = (function () {
       (open.length ? '<div class="sov-open">' + open.slice(0, 6).map(function (t) { return '<div class="lv-' + (t.level || 'low') + '"' + (t.go ? ' data-ovt=\'' + esc(JSON.stringify(t.go)) + '\'' : '') + '>' + esc(en ? (t.en || t.ar) : (t.ar || t.en)) + '</div>'; }).join('') + (open.length > 6 ? '<a href="#" data-ovctl>' + L('كل البنود في مركز التحكم ←', 'All items in the Control Center →') + '</a>' : '') + '</div>' : '<div class="sov-none">✓ ' + L('لا توجد بنود مفتوحة', 'Nothing open') + '</div>') + '</div></div>';
     z.innerHTML = '<div class="sov">' + h + '</div>';
     U.$$('[data-ovgo]', z).forEach(function (bt) { bt.onclick = function () { go({ page: 'sec', sec: sec, tab: bt.dataset.ovgo, explicit: true }); }; });
+    U.$$('[data-pango]', z).forEach(function (bt) { bt.onclick = function (e) { e.preventDefault(); var p = bt.dataset.pango.split('|'); window.PAN_GO = { loc: p[0], k: p[1] }; go({ page: 'sec', sec: 'pan', tab: 'entry', explicit: true }); }; });
     U.$$('[data-ovt]', z).forEach(function (el) { el.onclick = function () { try { go(JSON.parse(el.dataset.ovt)); } catch (e) {} }; });
     var cl = z.querySelector('[data-ovctl]'); if (cl) cl.onclick = function (e) { e.preventDefault(); go({ page: 'control' }); };
   }
@@ -15105,7 +15136,7 @@ var App = (function () {
       if (p === 'car') bar += fld('السيارة', sel('car', [{ v: '', l: 'كل السيارات' }].concat(U.refSorted('fw_cars').map(function (b) { return { v: b.id, l: U.refLabel('fw_cars', b) }; })), P.car || ''));
       if (p === 'worker') { var ws = C.clnWorkers(ctx); if (!P.worker && ws[0]) P.worker = ws[0].id; bar += fld('العامل', sel('worker', ws.map(function (w) { return { v: w.id, l: w.code + ' · ' + w.name_ar }; }), P.worker)); }
       if (p === 'ofsCat') bar += fld('التصنيف', sel('category', [{ v: '', l: 'الكل' }].concat((S.lists.ofs_categories || []).map(function (c) { return { v: c, l: c }; })), P.category || ''));
-      if (p === 'panLoc') bar += fld(L('المكان', 'Location'), sel('panLoc', [{ v: '', l: L('الموقع والمكتب معًا', 'Site and Head office') }, { v: 'Site', l: L('بوفيه الموقع', 'Site pantry') }, { v: 'Head office', l: L('بوفيه المكتب', 'Head office pantry') }], P.panLoc || ''));
+      if (p === 'panLoc') bar += fld(L('المكان', 'Location'), sel('panLoc', [{ v: '', l: L('المصنع والمكتب معًا', 'Site and Head office') }, { v: 'Site', l: L('بوفيه المصنع (الموقع)', 'Site pantry') }, { v: 'Head office', l: L('بوفيه المكتب', 'Head office pantry') }], P.panLoc || ''));
       if (p === 'panCat') bar += fld('التصنيف', sel('category', [{ v: '', l: 'الكل' }].concat((S.lists.pan_categories || []).map(function (c) { return { v: c, l: c }; })), P.category || ''));
       if (p === 'grn') { var gs = U.rows('proc_grn').filter(function (g) { return g.status !== 'Cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); if (!P.grn && gs[0]) P.grn = gs[0].id; bar += fld('إذن الاستلام', sel('grn', gs.map(function (g) { return { v: g.id, l: g.grn_no + ' · ' + C.fmtDate(g.date) + ' · ' + g.supplier }; }), P.grn)); }
       if (p === 'doc') { var ds = U.rows('proc_docs').filter(function (g) { return g.status !== 'Cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); if (!P.doc && ds[0]) P.doc = ds[0].id; bar += fld('النموذج', sel('doc', ds.map(function (g) { return { v: g.id, l: g.doc_no + ' · ' + C.fmtDate(g.date) }; }), P.doc)); }
