@@ -3166,6 +3166,15 @@ html[data-theme="dark"] .wf-bn-l button{background:rgba(0,0,0,.25)}
 .sov-st-k .warn b{color:#b45309}
 .sov-st-e{font-size:13px;opacity:.85;line-height:1.7}
 @media (max-width:900px){.sov-stores{grid-template-columns:1fr}.sov-st-k{grid-template-columns:repeat(3,1fr)}}
+/* page header: section pages show a quiet breadcrumb (Home ‹ group) instead of a pill, so the group reads as a place, not a button */
+.ph .eyebrow{background:none;border:0;padding:0;height:auto;gap:7px;font-size:12.5px;font-weight:600;color:rgba(255,255,255,.72);margin-bottom:8px;letter-spacing:0}
+.ph .eyebrow:before{display:none}
+.ph .eyebrow .bc-home{color:rgba(255,255,255,.72);text-decoration:none;border-bottom:1px dashed rgba(255,255,255,.35)}
+.ph .eyebrow .bc-home:hover{color:#fff;border-bottom-color:#fff}
+.ph .eyebrow .bc-sep{font-style:normal;opacity:.55}
+.ph .eyebrow .bc-grp{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:700}
+.ph .eyebrow .bc-grp:before{content:"";width:14px;height:2px;border-radius:2px;background:#5CD08F}
+body.en .ph .eyebrow{text-transform:none;letter-spacing:0}
 
 /* ============ Report pages (A4) — same look as the Excel statements ============ */
 .rp{width:210mm;min-height:297mm;background:#fff;margin:0 auto 16px;padding:10mm 9mm;box-shadow:0 2px 10px rgba(0,0,0,.08);
@@ -4746,13 +4755,22 @@ var Calc = (function () {
   /* ============================================================
      GENERAL — cross-section totals, savings, alerts
      ============================================================ */
+  /* cleaning companies paid a fixed monthly amount (no attendance log — e.g. the head-office company): their invoices of that month.
+     A company whose workers are in the attendance log is costed from attendance instead, so it is not added twice. */
+  function clnFixedCost(ctx, key) {
+    var nm = function (x) { return String(x || '').trim().toLowerCase(); }, att = {};
+    ctx.T('cln_workers').forEach(function (w) { if (w.company) att[nm(w.company)] = 1; });
+    return sum(ctx.T('proc_invoices').filter(function (v) { return v.section === 'cln' && !att[nm(v.supplier)] && String(v.month || v.date || '').slice(0, 7) === key; }), function (v) {
+      var c = invCalc(ctx, v); return c.lines.length ? c.net : (/دائن|credit/i.test(v.doc_kind || '') ? -1 : 1) * (c.paper || 0);
+    });
+  }
   function secTotal(ctx, sec, key) {
     try {
       var rg = periodRange(key, ctx.cycle(sec)), t;
       if (sec === 'veh') t = vehReport(ctx, [key]).totals.total;
       else if (sec === 'bus') t = busReport(ctx, rg).totals.total;
       else if (sec === 'meal') t = mealReport(ctx, rg).totals.total;
-      else if (sec === 'cln') t = clnReport(ctx, rg).total;
+      else if (sec === 'cln') t = clnReport(ctx, rg).total + clnFixedCost(ctx, key);
       else if (sec === 'acc') t = accPeriodCost(ctx, key);
       else if (sec === 'pan') t = panReport(ctx, rg).totals.recV;
       else if (sec === 'ofs') t = panReport(ctx, rg, null, 'ofs').totals.recV;
@@ -5430,12 +5448,54 @@ var Reports = (function () {
     var chk = [];
     K.filter(function (k) { return k.c_status === 'ساري' && k.billing !== 'حسب الحضور اليومي' && C.num(k.monthly_value); }).forEach(function (k) {
       var exp = Math.round(C.num(k.monthly_value) * (1 + C.num(k.vat_rate) / 100) * 100) / 100;
-      months.filter(function (mo) { return (!k.start || mo >= k.start.slice(0, 7)) && (!k.end || mo <= k.end.slice(0, 7)); }).forEach(function (mo) {
+      var fi = invs.filter(function (x) { return nm(x.sup) === nm(k.supplier); }).map(function (x) { return x.month; }).sort()[0] || '', cm = ctx.today.slice(0, 7);
+      months.filter(function (mo) { return (!k.start || mo >= k.start.slice(0, 7)) && (!k.end || mo <= k.end.slice(0, 7)) && (!fi || mo >= fi) && mo < cm; }).forEach(function (mo) {
         var got = cell(mo, k.supplier); chk.push({ k: k, mo: mo, exp: exp, got: got, s: !got ? 'No invoice' : Math.abs(got - exp) > 1 ? 'Different' : 'OK' });
       });
     });
     if (chk.length) h += '<h4>Fixed contracts — invoice check</h4>' + table([{ h: 'Company', f: function (x) { return esc(x.k.supplier); } }, { h: 'Month', f: function (x) { return ml(x.mo); } }, { h: 'Per contract (incl. VAT)', f: function (x) { return M(x.exp, 2); }, cls: 'n' }, { h: 'Invoiced', f: function (x) { return x.got ? M(x.got, 2) : '—'; }, cls: 'n' }, { h: 'Difference', f: function (x) { return x.got ? M(x.got - x.exp, 2) : ''; }, cls: 'n' }, { h: 'Status', f: function (x) { return st(x.s === 'OK' ? '✔ OK' : x.s === 'Different' ? '▲ Different' : '▲ No invoice'); }, cls: 'c' }], chk, null, { cls: 'log tight' });
     return page(h + signs(ctx) + foot(ctx), 'land');
+  }
+
+  /* one cleaning company, month by month: contract value, invoice, VAT, paid, balance — e.g. the head-office company */
+  function clnCompany(ctx, p) {
+    var from = String(p.fromMonth || '').slice(0, 7), to = String(p.toMonth || '').slice(0, 7), sup = p.svcCompany || '';
+    var ml = function (m) { return C.MONTHS[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4); };
+    var nm = function (x) { return String(x || '').trim().toLowerCase(); };
+    var k = ctx.T('svc_contracts').filter(function (x) { return nm(x.supplier) === nm(sup); }).sort(function (a, b) { return a.c_status === 'ساري' ? -1 : 1; })[0] || null;
+    var months = []; for (var m = from; m && m <= to; m = C.addMonths(m + '-01', 1).slice(0, 7)) months.push(m);
+    var inv = ctx.T('proc_invoices').filter(function (v) { return v.section === 'cln' && nm(v.supplier) === nm(sup); }).map(function (v) {
+      var c = C.invCalc(ctx, v), cr = /دائن|credit/i.test(v.doc_kind || ''), amt = c.lines.length ? c.net : (cr ? -1 : 1) * (c.paper || 0);
+      return { v: v, c: c, m: String(v.month || v.date || '').slice(0, 7), amt: amt, gross: c.lines.length ? c.gross : null, vat: c.lines.length ? c.vat : null, paid: c.paid, cr: cr };
+    }).filter(function (x) { return x.m >= from && x.m <= to; }).sort(function (a, b) { return a.v.date < b.v.date ? -1 : 1; });
+    var pays = ctx.T('proc_payments').filter(function (y) { return nm(y.supplier) === nm(sup) && String(y.date || '').slice(0, 7) >= from && String(y.date || '').slice(0, 7) <= to; });
+    var fixed = k && k.billing !== 'حسب الحضور اليومي' && C.num(k.monthly_value), per = fixed ? Math.round(C.num(k.monthly_value) * (1 + C.num(k.vat_rate) / 100) * 100) / 100 : 0;
+    /* months counted from the first recorded invoice (or the contract start); the running month is not due yet */
+    var allInv = ctx.T('proc_invoices').filter(function (v) { return v.section === 'cln' && nm(v.supplier) === nm(sup); }).map(function (v) { return String(v.month || v.date || '').slice(0, 7); }).sort();
+    var first = [allInv[0] || '', k && k.start ? k.start.slice(0, 7) : ''].filter(Boolean).sort().pop() || from, curM = ctx.today.slice(0, 7);
+    months = months.filter(function (mo) { return mo >= first; });
+    var rows = months.map(function (mo) {
+      var xs = inv.filter(function (x) { return x.m === mo; }), amt = C.sum(xs, function (x) { return x.amt; });
+      var inTerm = !k || ((!k.start || mo >= k.start.slice(0, 7)) && (!k.end || mo <= k.end.slice(0, 7)));
+      return { mo: mo, docs: xs.map(function (x) { return (x.cr ? 'CN ' : '') + x.v.invoice_no; }).join(' + '), amt: amt, exp: fixed && inTerm ? per : null, paid: C.sum(xs, function (x) { return x.paid; }), cur: mo >= curM };
+    });
+    var tot = C.sum(rows, function (r) { return r.amt; }), totExp = C.sum(rows.filter(function (r) { return r.amt; }), function (r) { return r.exp || 0; }), paidT = C.sum(pays, function (y) { return y.amount; });
+    var h = hdr(ctx, { title: 'Cleaning Company Statement — ' + esc(sup || '—'), period: ml(from) + ' – ' + ml(to), sub: k ? esc((k.location === 'Head office' ? 'Head Office' : 'Site (plant)') + ' · ' + (k.staff_detail || k.service || '')) : 'No contract recorded for this company', right: 'Service Contracts' });
+    h += kband([{ v: fixed ? M(per, 2) : '—', l: 'Per month per contract (incl. VAT)' }, { v: M(tot, 2), l: 'Invoiced in the period', hl: 1 }, { v: M(paidT, 2), l: 'Paid in the period' }, { v: I(rows.filter(function (r) { return !r.amt && !r.cur; }).length), l: 'Months without invoice' }]);
+    if (k) h += '<h4>Contract</h4>' + table([{ h: 'Item', f: function (r) { return r[0]; } }, { h: 'Value', f: function (r) { return r[1]; } }], [
+      ['Company', esc(k.supplier)], ['Service', esc(k.service || '')], ['Location', k.location === 'Head office' ? 'Head Office' : 'Site (plant)'], ['Status', k.c_status === 'ساري' ? 'Active' : esc(k.c_status || '')],
+      ['Billing', k.billing === 'حسب الحضور اليومي' ? 'By daily attendance' : 'Fixed monthly'], ['Staff', esc(k.staff_detail || (k.headcount ? k.headcount + ' workers' : '—'))],
+      ['Monthly before VAT', C.num(k.monthly_value) ? M(k.monthly_value, 2) : '—'], ['VAT', C.num(k.vat_rate) ? k.vat_rate + '%' : '—'], ['Term', k.start || k.end ? (k.start ? C.fmtDate(k.start) : '…') + ' – ' + (k.end ? C.fmtDate(k.end) : '…') : '—'],
+      ['Contract file', k.file_url ? '<a href="' + esc(k.file_url) + '" target="_blank" rel="noopener">Open</a>' : 'Not uploaded']]);
+    h += '<h4>Month by month</h4>' + table([{ h: 'Month', f: function (r) { return ml(r.mo); } }, { h: 'Invoice(s)', f: function (r) { return esc(r.docs || '—'); }, cls: 'c' }, { h: 'Per contract', f: function (r) { return r.exp != null ? M(r.exp, 2) : '—'; }, cls: 'n' },
+      { h: 'Invoiced', f: function (r) { return r.amt ? M(r.amt, 2) : '—'; }, cls: 'n' }, { h: 'Difference', f: function (r) { return r.exp != null && r.amt ? M(r.amt - r.exp, 2) : ''; }, cls: 'n' },
+      { h: 'Status', f: function (r) { return st(!r.amt ? (r.cur ? 'Current month' : '▲ No invoice') : r.exp != null && Math.abs(r.amt - r.exp) > 1 ? '▲ Different' : '✔ OK'); }, cls: 'c' }], rows,
+      [{ v: 'TOTAL', span: 2 }, { v: '', cls: 'n' }, { v: M(tot, 2), cls: 'n' }, { v: totExp ? M(tot - totExp, 2) : '', cls: 'n' }, { v: '' }]);
+    if (inv.length) h += '<h4>Invoices</h4>' + table([{ h: 'No.', f: function (x) { return esc(x.v.invoice_no); }, cls: 'c' }, { h: 'Date', f: function (x) { return C.fmtDate(x.v.date); }, cls: 'c nw' }, { h: 'Type', f: function (x) { return x.cr ? 'Credit note' : 'Invoice'; }, cls: 'c' }, { h: 'Month', f: function (x) { return ml(x.m); } },
+      { h: 'Before VAT', f: function (x) { return x.gross != null ? M(x.gross, 2) : ''; }, cls: 'n' }, { h: 'VAT', f: function (x) { return x.vat != null ? M(x.vat, 2) : ''; }, cls: 'n' }, { h: 'Total', f: function (x) { return M(x.amt, 2); }, cls: 'n' }, { h: 'File', f: function (x) { return x.v.file_url ? '✔' : ''; }, cls: 'c' }], inv,
+      [{ v: 'TOTAL', span: 6 }, { v: M(tot, 2), cls: 'n' }, { v: '' }], { cls: 'log tight' });
+    if (pays.length) h += '<h4>Payments</h4>' + table([{ h: 'Date', f: function (y) { return C.fmtDate(y.date); }, cls: 'c nw' }, { h: 'Reference', f: function (y) { return esc(y.reference || ''); } }, { h: 'Amount', f: function (y) { return M(y.amount, 2); }, cls: 'n' }], pays, [{ v: 'TOTAL', span: 2 }, { v: M(paidT, 2), cls: 'n' }], { cls: 'log tight' });
+    return page(h + signs(ctx) + foot(ctx));
   }
 
   function clnMonthly(ctx, p) {
@@ -6110,7 +6170,8 @@ var Reports = (function () {
     cln: [{ id: 'clnAttendance', name: 'كشف الحضور والانصراف', p: ['range'], fn: clnAttendance },
       { id: 'clnDashboard', name: 'لوحة متابعة عمال النظافة', p: ['range'], fn: clnDashboard },
       { id: 'clnMonthly', name: 'ملخص شهري لعامل', p: ['year', 'worker'], fn: clnMonthly },
-      { id: 'clnServices', name: 'عقود شركات النظافة والتكلفة الشهرية', p: ['months'], fn: clnServices }],
+      { id: 'clnServices', name: 'عقود شركات النظافة والتكلفة الشهرية', p: ['months'], fn: clnServices },
+      { id: 'clnCompany', name: 'كشف شركة نظافة شهريًا (نماء / المصرية …)', p: ['months', 'svcCompany'], fn: clnCompany }],
     fw: [{ id: 'fwSupply', name: 'كشف السولار', p: ['range', 'siteLoc'], fn: fwSupply }, { id: 'fwDaily', name: 'كشف السولار اليومي (الموقع / الميناء)', p: ['range'], fn: function (c, p) { return dailySheet(c, p, 'fw_log'); } }],
     ofs: [{ id: 'ofsStatement', name: 'كشف الأدوات المكتبية', p: ['range', 'ofsCat'], fn: ofsStatement }, { id: 'ofsIssues', name: 'المنصرف حسب الإدارة', p: ['range'], fn: ofsIssues }],
     wtr: [{ id: 'wtrStatement', name: 'كشف المياه', p: ['range', 'siteLoc'], fn: wtrStatement }, { id: 'wtrDaily', name: 'كشف المياه اليومي (الموقع / الميناء)', p: ['range'], fn: function (c, p) { return dailySheet(c, p, 'wtr_log'); } }],
@@ -7143,6 +7204,18 @@ var Analytics = (function () {
             });
           });
         }
+      } catch (e) { }
+      /* cleaning companies paid a fixed monthly amount (e.g. the head-office company): their invoices are the cost.
+         Companies whose workers are in the attendance log are already counted day by day above, so they are skipped. */
+      try {
+        var nm = function (x) { return String(x || '').trim().toLowerCase(); }, att = {};
+        ctx.T('cln_workers').forEach(function (w) { if (w.company) att[nm(w.company)] = 1; });
+        ctx.T('proc_invoices').forEach(function (v) {
+          if (v.section !== 'cln' || att[nm(v.supplier)]) return;
+          var c = C.invCalc(ctx, v), amt = c.lines.length ? c.net : (/دائن|credit/i.test(v.doc_kind || '') ? -1 : 1) * (c.paper || 0);
+          var mo = String(v.month || v.date || '').slice(0, 7); if (!mo) return;
+          add('cln', mo + '-15', amt, v.supplier, v.supplier, v.location || 'Head office', 'proc_invoices', v.id);
+        });
       } catch (e) { }
       L.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
       return L;
@@ -14366,7 +14439,7 @@ var Overview = (function () {
         var fixed = k.billing !== 'حسب الحضور اليومي', mv = C.num(k.monthly_value), withVat = mv * (1 + C.num(k.vat_rate) / 100);
         var att = fixed ? null : C.clnReport(ctx, rg);
         var pay = fixed ? (mv ? money(withVat) + ' <small>EGP / ' + L('شهر', 'month') + '</small>' : '—') : money(att ? att.total : 0) + ' <small>EGP</small>';
-        return '<div class="card sov-st"><div class="sov-st-h"><h3>' + o[1] + '</h3><span class="pill">' + esc(k.supplier) + '</span><span class="grow"></span><button class="btn sm" data-clnrep>' + L('تقرير التكلفة', 'Cost report') + '</button></div>' +
+        return '<div class="card sov-st"><div class="sov-st-h"><h3>' + o[1] + '</h3><span class="pill">' + esc(k.supplier) + '</span><span class="grow"></span><button class="btn sm" data-clnrep="' + esc(k.supplier) + '">' + L('كشف الشركة الشهري', 'Monthly statement') + '</button></div>' +
           '<div class="sov-st-k"><div><span>' + (fixed ? L('بندفع شهريًا (شامل الضريبة)', 'We pay per month (incl. VAT)') : L('تكلفة الفترة الحالية (بالحضور)', 'This period (by attendance)')) + '</span><b>' + pay + '</b></div>' +
           (fixed && mv ? '<div><span>' + L('قبل الضريبة', 'Before VAT') + '</span><b>' + money(mv) + '</b></div>' : '') +
           '<div><span>' + L('العمالة', 'Staff') + '</span><b>' + (C.num(k.headcount) || '—') + '</b></div>' +
@@ -14421,7 +14494,7 @@ var Overview = (function () {
       (open.length ? '<div class="sov-open">' + open.slice(0, 6).map(function (t) { return '<div class="lv-' + (t.level || 'low') + '"' + (t.go ? ' data-ovt=\'' + esc(JSON.stringify(t.go)) + '\'' : '') + '>' + esc(en ? (t.en || t.ar) : (t.ar || t.en)) + '</div>'; }).join('') + (open.length > 6 ? '<a href="#" data-ovctl>' + L('كل البنود في مركز التحكم ←', 'All items in the Control Center →') + '</a>' : '') + '</div>' : '<div class="sov-none">✓ ' + L('لا توجد بنود مفتوحة', 'Nothing open') + '</div>') + '</div></div>';
     z.innerHTML = '<div class="sov">' + h + '</div>';
     U.$$('[data-ovgo]', z).forEach(function (bt) { bt.onclick = function () { go({ page: 'sec', sec: sec, tab: bt.dataset.ovgo, explicit: true }); }; });
-    U.$$('[data-clnrep]', z).forEach(function (bt) { bt.onclick = function () { App.openReport('cln', 'clnServices', { fromMonth: ctx.today.slice(0, 4) + '-01-01', toMonth: C.monthStart(ctx.today) }); }; });
+    U.$$('[data-clnrep]', z).forEach(function (bt) { bt.onclick = function () { App.openReport('cln', 'clnCompany', { svcCompany: bt.dataset.clnrep, fromMonth: ctx.today.slice(0, 4) + '-01-01', toMonth: C.monthStart(ctx.today) }); }; });
     U.$$('[data-pango]', z).forEach(function (bt) { bt.onclick = function (e) { e.preventDefault(); var p = bt.dataset.pango.split('|'); window.PAN_GO = { loc: p[0], k: p[1] }; go({ page: 'sec', sec: 'pan', tab: 'entry', explicit: true }); }; });
     U.$$('[data-ovt]', z).forEach(function (el) { el.onclick = function () { try { go(JSON.parse(el.dataset.ovt)); } catch (e) {} }; });
     var cl = z.querySelector('[data-ovctl]'); if (cl) cl.onclick = function (e) { e.preventDefault(); go({ page: 'control' }); };
@@ -15093,8 +15166,9 @@ var App = (function () {
     var tab = route.tab || (hasOv ? 'overview' : sec === 'gen' ? 'ops' : sec === 'acc' ? 'units' : 'entry');
     if (sec === 'gen' && tab === 'entry' && !route.explicit) tab = 'ops';
     if (sec === 'acc' && tab === 'entry' && !route.explicit) tab = 'units';
-    m.innerHTML = pageHead(L(groupOf(sec).ar, groupOf(sec).en), esc(sname), L(SEC_DESC[sec][0], SEC_DESC[sec][1])) + '<div class="tabs">' + tabs.map(function (t) { return '<a href="#" data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div><div id="tabz"></div>';
+    m.innerHTML = pageHead('<a href="#" class="bc-home" data-bchome>' + L('الرئيسية', 'Home') + '</a><i class="bc-sep">' + (document.documentElement.dir === 'rtl' ? '‹' : '›') + '</i><span class="bc-grp">' + L(groupOf(sec).ar, groupOf(sec).en) + '</span>', esc(sname), L(SEC_DESC[sec][0], SEC_DESC[sec][1])) + '<div class="tabs">' + tabs.map(function (t) { return '<a href="#" data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div><div id="tabz"></div>';
     $$('[data-tab]', m).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); hist.push(Object.assign({}, route)); route.tab = a.dataset.tab; route.explicit = true; route.sub = null; section(m); backBtn(); }; });
+    var bch = $('[data-bchome]', m); if (bch) bch.onclick = function (e) { e.preventDefault(); go({ page: 'home' }); };
     var z = $('#tabz', m);
     if (tab === 'overview' && hasOv) { Overview.render(z, sec, ui.logs, go); return; }
     if (tab === 'routes' && sec === 'bus') { Routes.render(z); return; }
@@ -15199,6 +15273,7 @@ var App = (function () {
       if (p === 'car') bar += fld('السيارة', sel('car', [{ v: '', l: 'كل السيارات' }].concat(U.refSorted('fw_cars').map(function (b) { return { v: b.id, l: U.refLabel('fw_cars', b) }; })), P.car || ''));
       if (p === 'worker') { var ws = C.clnWorkers(ctx); if (!P.worker && ws[0]) P.worker = ws[0].id; bar += fld('العامل', sel('worker', ws.map(function (w) { return { v: w.id, l: w.code + ' · ' + w.name_ar }; }), P.worker)); }
       if (p === 'ofsCat') bar += fld('التصنيف', sel('category', [{ v: '', l: 'الكل' }].concat((S.lists.ofs_categories || []).map(function (c) { return { v: c, l: c }; })), P.category || ''));
+      if (p === 'svcCompany') { var nmc = function (x) { return String(x || '').trim().toLowerCase(); }, cos = []; U.rows('svc_contracts').filter(function (k) { return k.status !== 'Cancelled'; }).forEach(function (k) { if (k.supplier && !cos.some(function (c) { return nmc(c) === nmc(k.supplier); })) cos.push(k.supplier); }); U.rows('proc_invoices').filter(function (v) { return v.section === 'cln' && v.status !== 'Cancelled'; }).forEach(function (v) { if (v.supplier && !cos.some(function (c) { return nmc(c) === nmc(v.supplier); })) cos.push(v.supplier); }); if (!P.svcCompany && cos[0]) P.svcCompany = cos.filter(function (c) { return /namaa|نماء/i.test(c); })[0] || cos[0]; bar += fld(L('الشركة', 'Company'), sel('svcCompany', cos.map(function (c) { return { v: c, l: c }; }), P.svcCompany || '')); }
       if (p === 'panLoc') bar += fld(L('المكان', 'Location'), sel('panLoc', [{ v: '', l: L('المصنع والمكتب معًا', 'Site and Head office') }, { v: 'Site', l: L('بوفيه المصنع (الموقع)', 'Site pantry') }, { v: 'Head office', l: L('بوفيه المكتب', 'Head office pantry') }], P.panLoc || ''));
       if (p === 'panCat') bar += fld('التصنيف', sel('category', [{ v: '', l: 'الكل' }].concat((S.lists.pan_categories || []).map(function (c) { return { v: c, l: c }; })), P.category || ''));
       if (p === 'grn') { var gs = U.rows('proc_grn').filter(function (g) { return g.status !== 'Cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }); if (!P.grn && gs[0]) P.grn = gs[0].id; bar += fld('إذن الاستلام', sel('grn', gs.map(function (g) { return { v: g.id, l: g.grn_no + ' · ' + C.fmtDate(g.date) + ' · ' + g.supplier }; }), P.grn)); }
