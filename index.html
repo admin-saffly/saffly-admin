@@ -3395,6 +3395,29 @@ html[dir=rtl] .rp.grn .grn-tot{margin:8px auto 0 0}
 .rp.doc .sf-sg b{color:#16408F;font-size:8.8pt}
 .rp.doc .sf-sg span{color:#5B6884}
 .rp.doc .sf-sg em{font-size:6.2pt;color:#8C97AD}
+/* documents: a centred title, the number and an approval stamp — so a document never looks like a statement */
+.rp.doc .rbrand{margin-bottom:4px}
+.rp.doc .doc-head{position:relative;text-align:center;padding:10px 0 12px;margin-bottom:10px;border-bottom:1px solid #E3E9F2;background:linear-gradient(180deg,#F5F8FC,#fff)}
+.rp.doc .doc-title{display:flex;align-items:center;gap:12px;justify-content:center}
+.rp.doc .doc-title i{flex:0 1 70px;height:2px;background:linear-gradient(90deg,transparent,#16408F)}
+.rp.doc .doc-title i:last-child{background:linear-gradient(90deg,#16408F,transparent)}
+.rp.doc .doc-title h1{margin:0;font-size:17pt;font-weight:800;color:#16408F;letter-spacing:1.6px;text-transform:uppercase;white-space:nowrap}
+.rp.doc .doc-meta{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:6px;font-size:8.2pt;color:#5B6884}
+.rp.doc .doc-no{background:#16408F;color:#fff;font-weight:800;font-size:9.5pt;letter-spacing:.6px;padding:2px 12px;border-radius:20px}
+.rp.doc .doc-sub{margin-top:4px;font-size:7.6pt;color:#5B6884}
+.rp.doc .doc-stamp{position:absolute;top:8px;right:4px;transform:rotate(-6deg);border:2px solid currentColor;border-radius:8px;padding:3px 10px 4px;text-align:center;line-height:1.15;background:rgba(255,255,255,.75)}
+.rp.doc .doc-stamp b{display:block;font-size:10.5pt;font-weight:900;letter-spacing:1.6px}
+.rp.doc .doc-stamp span{display:block;font-size:6.6pt;font-weight:700;letter-spacing:.3px}
+.rp.doc .doc-stamp.ok{color:#15803D}
+.rp.doc .doc-stamp.wait{color:#B45309}
+.rp.doc .doc-stamp.draft{color:#8C97AD;border-style:dashed}
+.rp.doc .doc-stamp.bad{color:#B91C1C}
+.rp.doc .kband{margin-top:2px}
+.rp.doc .kband .k.hl{background:#16408F}
+.rp.doc .kband .k.hl .v,.rp.doc .kband .k.hl .l{color:#fff!important}
+.rp.doc h4{background:#16408F;color:#fff;border-inline-start:0;border-radius:3px;padding:4px 9px;letter-spacing:.6px}
+.rp.doc table.dockv{border:1px solid #E3E9F2;border-radius:4px}
+.rp.doc .doc-ref{margin-top:4px;text-align:center;font-size:6.4pt;color:#8C97AD;letter-spacing:.2px}
 
 /* ============ Operations & Administration Report — 16:9 slides ============ */
 @page ops{size:13.333in 7.5in;margin:0}
@@ -5550,8 +5573,20 @@ var Reports = (function () {
   /* ---------- documents in the statement design: LPO · PR · GRN · Service request · Expense claim ---------- */
   function dkv(rows) { return '<table class="dockv"><tbody>' + rows.filter(function (r) { return r && r[1] !== undefined; }).map(function (r) { return '<tr><td>' + esc(r[0]) + '</td><td>' + (r[2] ? r[1] : esc(r[1] == null || r[1] === '' ? '—' : r[1])) + '</td></tr>'; }).join('') + '</tbody></table>'; }
   function dtot(rows) { return '<table class="doctot"><tbody>' + rows.map(function (x, k) { return '<tr' + (k === rows.length - 1 ? ' class="net"' : '') + '><td>' + esc(x[0]) + '</td><td class="n">' + (x[1] < 0 ? '(' + M(-x[1], 2) + ')' : M(x[1], 2)) + '</td></tr>'; }).join('') + '</tbody></table>'; }
+  function dhdr(ctx, r, o) {
+    hdr(ctx, { title: o.title + ' ' + o.no, period: o.no, sub: o.sub, right: dstate(r) }); // names the PDF file
+    // sent to suppliers: the company's legal name, never the internal system name
+    var legal = ctx.set('doc_legal_line', ''), brand = '<div class="rbrand"><span class="logo-b"></span><div class="rb-mid"><b>' + esc(ctx.set('doc_company', 'SAFfly Limited')) + '</b>' + (legal ? '<span>' + esc(legal) + '</span>' : '') + '</div><span class="logo-gs"></span></div>';
+    var s = r.wf_state || 'Draft', st = s === 'Approved' || s === 'Signed' ? 'ok' : s === 'Rejected' ? 'bad' : s === 'Pending' ? 'wait' : 'draft';
+    var stamp = '<div class="doc-stamp ' + st + '"><b>' + (st === 'ok' ? 'APPROVED' : st === 'bad' ? 'REJECTED' : st === 'wait' ? 'PENDING' : 'DRAFT') + '</b><span>' + (st === 'ok' && r.appr_at ? C.fmtDate(String(r.appr_at).slice(0, 10)) : st === 'ok' ? 'Signed copy' : st === 'wait' ? 'Awaiting approval' : st === 'bad' ? 'Not approved' : 'Not approved') + '</span></div>';
+    return brand + '<div class="doc-head">' + stamp + '<div class="doc-title"><i></i><h1>' + esc(o.title) + '</h1><i></i></div><div class="doc-meta"><span class="doc-no">' + esc(o.no) + '</span>' + (o.date ? '<span>' + esc(o.date) + '</span>' : '') + '</div>' + (o.sub ? '<div class="doc-sub">' + o.sub + '</div>' : '') + '</div>';
+  }
   function dstate(r) { var s = r.wf_state || 'Draft'; return s === 'Approved' ? 'Approved' + (r.appr_at ? ' · ' + C.fmtDate(String(r.appr_at).slice(0, 10)) : '') : s === 'Signed' ? 'Approved — signed copy' : s === 'Pending' ? 'Awaiting approval' : s === 'Rejected' ? 'Rejected' : 'Draft — not approved'; }
-  function dfoot(ctx) { var a = ctx.set('company_address', ''); return (a ? '<div class="doc-addr">' + esc(a) + '</div>' : '') + foot(ctx); }
+  function dfoot(ctx, t, r) { // formal: the company address, the document number and how it was approved — no internal labels
+    var a = ctx.set('company_address', ''), s = r && r.wf_state, ap = r && r.appr_user && typeof Sign !== 'undefined' ? Sign.nameOf(Sign.person(r.appr_user)) : (r && r.appr_name) || '';
+    var line = r ? wfNo(t, r) + (s === 'Approved' && r.appr_at ? '  ·  Approved electronically' + (ap ? ' by ' + ap : '') + ' on ' + C.fmtDate(String(r.appr_at).slice(0, 10)) + ' ' + String(r.appr_at).slice(11, 16) : s === 'Signed' ? '  ·  Approved — signed copy on file' : '') : '';
+    return (a ? '<div class="doc-addr">' + esc(a) + '</div>' : '') + (line ? '<div class="doc-ref">' + esc(line) + '</div>' : '');
+  }
   function supBox(sp, name) { return [['Company', sp.company_name || name || ''], ['Attention', [sp.contact || sp.contact_person || '', sp.contact_title || ''].filter(Boolean).join(' – ')], ['Contact No.', [sp.phone ? 'Mob. ' + sp.phone : '', sp.fax ? 'Tel. ' + sp.fax : ''].filter(Boolean).join(' | ')], ['E-mail', sp.email || '']].concat(sp.tax_reg_no ? [['Tax Reg. No.', sp.tax_reg_no]] : []); }
   function grnPrint(ctx, p) {
     var g = p.grn && ctx.byId('proc_grn', p.grn);
@@ -5559,7 +5594,7 @@ var Reports = (function () {
     var c = C.grnCalc(ctx, g), sp = ctx.T('core_suppliers').filter(function (x) { return x.name === g.supplier; })[0] || {};
     var vatLbl = c.vatRates.length ? 'VAT ' + c.vatRates.join('/') + '%' + (c.vatOn.length === 1 && c.vatOn[0] === 'نقل (نولون)' ? ' (on freight)' : '') : 'VAT';
     var whtLbl = c.whtRates.length ? 'Withholding Tax ' + c.whtRates.join('/') + '%' + (c.whtOn.length === 1 && c.whtOn[0] === 'نقل (نولون)' ? ' (on freight)' : '') : 'Withholding Tax';
-    var h = hdr(ctx, { title: 'Goods Receipt Note', period: wfNo('proc_grn', g), sub: 'Received ' + C.fmtDateLong(g.date) + ' · ' + esc(sp.company_name || g.supplier || ''), right: dstate(g) });
+    var h = dhdr(ctx, g, { title: 'Goods Receipt Note', no: wfNo('proc_grn', g), date: 'Received ' + C.fmtDateLong(g.date), sub: esc(sp.company_name || g.supplier || '') + (g.delivery_location ? ' · ' + esc(g.delivery_location) : '') });
     h += kband([{ v: I(c.lines.length), l: 'Lines' }, { v: I(C.sum(c.lines, function (l) { return l.row.qty; })), l: 'Quantity received' }, { v: M(c.gross, 2), l: 'Gross (EGP)' }].concat(c.vat ? [{ v: M(c.vat, 2), l: vatLbl }] : []).concat(c.wht ? [{ v: '(' + M(c.wht, 2) + ')', l: whtLbl }] : []).concat([{ v: M(c.net, 2), l: 'Net total (EGP)', hl: 1 }]));
     h += '<div class="cols avoid"><div><h4>Supplier</h4>' + dkv(supBox(sp, g.supplier).concat(sp.contract_ref ? [['Contract', sp.contract_ref]] : [])) + '</div><div><h4>Receipt details</h4>' +
       dkv([['Invoice No.', g.invoice_no], ['Invoice received', sfDate(g.invoice_date)], ['LPO No.', c.po ? c.po.po_no + (c.po.date ? '  ·  ' + sfDate(c.po.date) : '') : ''], ['Requisition No.', g.pr_no || (c.po ? c.po.pr_no : '')], ['Delivery location', g.delivery_location], ['Received by', g.received_by]]) + '</div></div>';
@@ -5568,14 +5603,14 @@ var Reports = (function () {
     h += '<div class="doc-sum avoid"><div class="doc-words"><b>Total in words</b>' + esc(C.moneyWords(c.net)) + '</div>' + dtot([['Gross Amount', c.gross]].concat(c.vat ? [[vatLbl, c.vat]] : []).concat(c.wht ? [[whtLbl, -c.wht]] : []).concat([['Net Total', c.net]])) + '</div>';
     if (g.remarks) h += '<h4>Remarks</h4><div class="notes">' + esc(g.remarks) + '</div>';
     h += wfSigns('proc_grn', g, [{ l: 'Received By:', name: g.received_by || '' }]);
-    return page(h + dfoot(ctx), 'doc');
+    return page(h + dfoot(ctx, 'proc_grn', g), 'doc');
   }
   function poPrint(ctx, p) {
     var po = p.po && ctx.byId('proc_po', p.po);
     if (!po) return page('<div class="infoline">No purchase order selected.</div>');
     var c = C.poCalc(ctx, po), sp = ctx.T('core_suppliers').filter(function (x) { return x.name === po.supplier; })[0] || {}, showP = po.show_prices !== false && po.show_prices !== 'false';
     var T = typeof DocX !== 'undefined' ? DocX.poTotals(po, c.gross) : { rows: [['Gross Amount', c.gross], ['Less Discount', 0], ['Net Total', Math.floor(c.gross)]], words: C.moneyWords(Math.floor(c.gross)), net: Math.floor(c.gross) };
-    var h = hdr(ctx, { title: 'Local Purchase Order', period: wfNo('proc_po', po), sub: 'Dated ' + C.fmtDateLong(po.date) + ' · The purchase order number must appear on all correspondence, delivery notes and invoices', right: dstate(po) });
+    var h = dhdr(ctx, po, { title: 'Local Purchase Order', no: wfNo('proc_po', po), date: 'Dated ' + C.fmtDateLong(po.date), sub: 'The purchase order number must appear on all correspondence, delivery notes and invoices' });
     var qty = C.sum(c.lines, function (l) { return l.row.qty; });
     h += kband([{ v: I(c.lines.length), l: 'Items' }, { v: I(qty), l: 'Total quantity' }].concat(showP ? [{ v: M(c.gross, 2), l: 'Gross (EGP)' }, { v: M(T.net, 2), l: T.rows[T.rows.length - 1][0] + ' (EGP)', hl: 1 }] : [{ v: esc(po.delivery_terms || '—'), l: 'Delivery terms' }]));
     h += '<div class="cols avoid"><div><h4>Supplier</h4>' + dkv(supBox(sp, po.supplier)) + '</div><div><h4>Order details</h4>' +
@@ -5588,7 +5623,7 @@ var Reports = (function () {
     if (terms.length) h += '<div class="avoid"><h4>General terms and conditions</h4><div class="doc-terms">' + terms.map(function (t) { return '<div>' + esc(t) + '</div>'; }).join('') + '</div></div>';
     if (po.notes) h += '<h4>Notes</h4><div class="notes">' + esc(po.notes) + '</div>';
     h += '<div class="doc-regards">Thanks &amp; Regards,</div>' + wfSigns('proc_po', po);
-    return page(h + dfoot(ctx), 'doc');
+    return page(h + dfoot(ctx, 'proc_po', po), 'doc');
   }
   /* PR · Service request · Expense claim (proc_docs) */
   function formPrint(ctx, p) {
@@ -5599,7 +5634,7 @@ var Reports = (function () {
     var h = '', sp = ctx.T('core_suppliers').filter(function (x) { return x.name === d.supplier; })[0] || {};
     if (kind === 'EXP') {
       var tot = C.sum(lines, function (l) { return l.amount; });
-      h = hdr(ctx, { title: 'Expense Claim', period: wfNo('proc_docs', d), sub: 'Dated ' + C.fmtDateLong(d.date) + ' · To ' + esc(d.to || 'Financial Controller'), right: dstate(d) });
+      h = dhdr(ctx, d, { title: 'Expense Claim', no: wfNo('proc_docs', d), date: 'Dated ' + C.fmtDateLong(d.date), sub: 'To ' + esc(d.to || 'Financial Controller') });
       h += kband([{ v: I(lines.length), l: 'Lines' }, { v: esc(d.prepared_by || '—'), l: 'Claimant' }, { v: M(tot, 2), l: 'Total (EGP)', hl: 1 }]);
       h += '<div class="notes" style="margin:6px 0 2px">I submit hereunder for approval a statement of expenses which I hereby declare have been incurred by me as per details here below and documents attached.</div>';
       h += '<h4>Expenses</h4>' + table([{ h: 'S.No.', f: function (l, i) { return i + 1; }, cls: 'c', w: '7%' }, { h: 'Date', f: function (l) { return sfDate(l.line_date); }, cls: 'c', w: '13%' }, { h: 'Description', f: function (l) { return esc(l.description); } }, { h: 'Supporting Voucher No.', f: function (l) { return esc(l.voucher || ''); }, cls: 'c', w: '18%' }, { h: 'Amount (EGP)', f: function (l) { return '<b>' + M(l.amount, 2) + '</b>'; }, cls: 'n', w: '15%' }], lines);
@@ -5608,7 +5643,7 @@ var Reports = (function () {
       h += wfSigns('proc_docs', d);
     } else {
       var isSR = kind === 'SR', showP = !isSR && (d.show_prices === true || d.show_prices === 'true'), est = C.sum(lines, function (l) { return C.num(l.qty) * C.num(l.unit_price); });
-      h = hdr(ctx, { title: isSR ? 'Service Request' : 'Purchase Requisition', period: wfNo('proc_docs', d), sub: 'Dated ' + C.fmtDateLong(d.date) + (d.required_by ? ' · Required by ' + C.fmtDateLong(d.required_by) : ''), right: dstate(d) });
+      h = dhdr(ctx, d, { title: isSR ? 'Service Request' : 'Purchase Requisition', no: wfNo('proc_docs', d), date: 'Dated ' + C.fmtDateLong(d.date), sub: d.required_by ? 'Required by ' + C.fmtDateLong(d.required_by) : '' });
       h += kband([{ v: I(lines.length), l: isSR ? 'Services' : 'Items' }].concat(isSR ? [] : [{ v: I(C.sum(lines, function (l) { return l.qty; })), l: 'Total quantity' }]).concat([{ v: d.required_by ? C.fmtDate(d.required_by) : '—', l: 'Required by' }]).concat(showP ? [{ v: M(est, 2), l: 'Estimated total (EGP)', hl: 1 }] : []));
       h += '<div class="cols avoid"><div><h4>Request</h4>' + dkv([['Department', d.department], ['Manager', d.manager], ['Contact person', d.contact_person], ['Location', d.location]]) + '</div><div><h4>' + (d.supplier ? 'Supplier' : 'Reference') + '</h4>' +
         (d.supplier ? dkv(supBox(sp, d.supplier).concat(d.quotation_ref ? [['Quotation Ref.', d.quotation_ref]] : [])) : dkv([['Requisition No.', wfNo('proc_docs', d)], ['Date', sfDate(d.date)]])) + '</div></div>';
@@ -5620,7 +5655,7 @@ var Reports = (function () {
       if (d.notes) h += '<h4>Notes</h4><div class="notes">' + esc(d.notes) + '</div>';
       h += '<div class="doc-regards">Thanks &amp; Regards,</div>' + wfSigns('proc_docs', d);
     }
-    return page(h + dfoot(ctx), 'doc');
+    return page(h + dfoot(ctx, 'proc_docs', d), 'doc');
   }
   function supplierStmt(ctx, p) {
     var r = C.supplierStatement(ctx, p.supplier, p.range && p.range.from, p.range && p.range.to), info = r.info || {};
@@ -9399,13 +9434,21 @@ var Entry = (function () {
     var pend = U.rows(LT).filter(function (r) { return r.status !== 'Cancelled' && !r.grn_id; });
     var sups = []; pend.forEach(function (r) { if (r.supplier && sups.indexOf(r.supplier) < 0) sups.push(r.supplier); });
     if (!st.dsup || sups.indexOf(st.dsup) < 0) st.dsup = sups[0] || '';
-    var rows = pend.filter(function (r) { return r.supplier === st.dsup; }).map(function (r) { return rowFn(ctx, r); }).sort(function (a, b) { return a.row.date < b.row.date ? -1 : 1; });
+    var supRows = pend.filter(function (r) { return r.supplier === st.dsup; });
+    var locs = []; supRows.forEach(function (r) { var l = r.location || 'Site'; if (locs.indexOf(l) < 0) locs.push(l); });
+    st.dloc = st.dloc && (st.dloc === 'all' || locs.indexOf(st.dloc) >= 0) ? st.dloc : (locs.length > 1 ? 'all' : (locs[0] || 'all'));
+    // one GRN for the Port and one for the Site (or all together): the deliveries shown follow the location chosen
+    var rows = supRows.filter(function (r) { return st.dloc === 'all' || (r.location || 'Site') === st.dloc; }).map(function (r) { return rowFn(ctx, r); }).sort(function (a, b) { return a.row.date < b.row.date ? -1 : 1; });
     st.dsel = st.dsel || {};
+    Object.keys(st.dsel).forEach(function (k) { if (!rows.some(function (x) { return x.row.id === k; })) delete st.dsel[k]; });
+    var LOCN = { Site: 'SAFfly Site – Ain Sokhna', Port: 'SAFfly Port – Ain Sokhna' };
     var srcSeg = '<div class="seg-wrap"><span class="seg-l">' + L('نوع التوريد', 'Deliveries of') + '</span><div class="seg"><button type="button" data-src="fw" class="' + (isW ? '' : 'on') + '">' + L('السولار', 'Diesel') + '</button><button type="button" data-src="wtr" class="' + (isW ? 'on' : '') + '">' + L('المياه', 'Water') + '</button></div></div>';
     var bindSrc = function () { $$('[data-src]', z).forEach(function (b) { b.onclick = function () { st.src = b.dataset.src; st.dsel = {}; st.dsup = ''; st.dh = null; grnDiesel(z, st); }; }); };
     if (!rows.length) { z.innerHTML = srcSeg + '<div class="card"><h3>' + L('توريدات بانتظار إذن الاستلام', 'Deliveries awaiting a GRN') + '</h3><div class="empty">' + L('كل التوريدات صدر لها إذن استلام ✓', 'Every delivery already has a GRN ✓') + '</div></div>'; bindSrc(); return; }
-    var h = st.dh = st.dh || { grn_no: nextGrnNo(), date: S.today, invoice_date: S.today, delivery_location: 'SAFfly Site – Ain Sokhna', received_by: '' };
-    z.innerHTML = srcSeg + '<div class="card"><h3>' + L('١ — اختر التوريدات', '1 — Select the deliveries') + '</h3><div class="day-head"><div class="fld" style="min-width:320px"><label>' + L('المورد', 'Supplier') + '</label><select class="inp" data-dsup>' +
+    var h = st.dh = st.dh || { grn_no: nextGrnNo(), date: S.today, invoice_date: S.today, delivery_location: LOCN[st.dloc] || 'SAFfly Site – Ain Sokhna', received_by: '' };
+    if (h._loc !== st.dloc) { if (!h._locTyped) h.delivery_location = LOCN[st.dloc] || 'SAFfly Site & Port – Ain Sokhna'; h._loc = st.dloc; }
+    var locSeg = locs.length > 1 ? '<div class="seg-wrap"><span class="seg-l">' + L('المكان', 'Location') + '</span><div class="seg">' + [['all', L('الكل', 'All')]].concat(locs.map(function (l) { return [l, l === 'Port' ? L('الميناء', 'Port') : l === 'Site' ? L('الموقع', 'Site') : l]; })).map(function (o) { return '<button type="button" data-dloc="' + o[0] + '" class="' + (st.dloc === o[0] ? 'on' : '') + '">' + o[1] + ' <small>(' + (o[0] === 'all' ? supRows.length : supRows.filter(function (r) { return (r.location || 'Site') === o[0]; }).length) + ')</small></button>'; }).join('') + '</div><span class="hint" style="margin:0">' + L('إذن للميناء وإذن للموقع، أو الكل معًا — واختر التوريدات المطلوبة فقط', 'One GRN for the Port and one for the Site, or all together — tick only the deliveries you want') + '</span></div>' : '';
+    z.innerHTML = srcSeg + '<div class="card"><h3>' + L('١ — اختر التوريدات', '1 — Select the deliveries') + '</h3>' + locSeg + '<div class="day-head"><div class="fld" style="min-width:320px"><label>' + L('المورد', 'Supplier') + '</label><select class="inp" data-dsup>' +
       sups.map(function (x) { return '<option' + (x === st.dsup ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select></div><div class="grow"></div><button class="btn sm" data-dall>' + L('تحديد الكل', 'Select all') + '</button><button class="btn sm" data-dnone>' + L('إلغاء التحديد', 'Clear') + '</button></div>' +
       '<div class="tbl-wrap"><table class="t"><thead><tr><th></th><th>' + L('التاريخ', 'Date') + '</th><th>' + L('المكان', 'Location') + '</th><th class="n">' + L('الكمية', 'Qty') + '</th><th class="n">' + L('سعر اللتر', 'Price/L') + '</th><th class="n">' + L('النولون', 'Freight/L') + '</th><th>' + L('فاتورة السلعة', 'Goods inv.') + '</th><th>' + L('فاتورة النقل', 'Freight inv.') + '</th><th class="n">' + L('الصافي', 'Net') + '</th></tr></thead><tbody>' +
       rows.map(function (x) { var r = x.row; return '<tr><td><input type="checkbox" data-dr="' + r.id + '"' + (st.dsel[r.id] ? ' checked' : '') + '></td><td>' + C.fmtDate(r.date) + '</td><td><span class="pill ' + (r.location === 'Port' ? 'info' : 'ok') + '">' + esc(r.location || 'Site') + '</span></td><td class="n">' + C.fmtInt(r.qty) + '</td><td class="n">' + M(x.price, 3) + '</td><td class="n">' + M(x.freightRate, 3) + '</td><td>' + esc(r.invoice_no || '—') + '</td><td>' + esc(r.freight_invoice_no || '—') + '</td><td class="n">' + M(x.payable, 2) + '</td></tr>'; }).join('') +
@@ -9418,7 +9461,8 @@ var Entry = (function () {
       var lines = [], n = 0;
       Object.keys(groups).forEach(function (k) {
         var g = groups[k], x = g.x, tr = taxRatesFor(isW ? 'wtr' : 'fw', h.date || S.today), unit = ({ 'لتر': 'Liter', 'نقلة': 'Trip', 'كرتونة': 'Carton', 'م3': 'm3', 'جالون': 'Gallon', 'زجاجة': 'Bottle' }[x.unit] || x.unit);
-        lines.push({ line_no: ++n, kind: 'سلعة', description: (x.item ? x.item.name.split(' — ')[0] : 'Diesel') + (isW ? '' : ' (Solar)') + (g.inv.length ? ' – Invoice No. ' + g.inv.join(' & ') : ''), unit: unit, qty: g.qty, unit_price: x.price, vat_rate: tr.goods.vat, wht_rate: tr.goods.wht });
+        var oneLoc = (function () { var ls = []; sel.forEach(function (y) { var l = y.row.location || 'Site'; if (ls.indexOf(l) < 0) ls.push(l); }); return ls.length === 1 ? ls[0] : ''; })();
+        lines.push({ line_no: ++n, kind: 'سلعة', description: (x.item ? x.item.name.split(' — ')[0] : 'Diesel') + (isW ? '' : ' (Solar)') + (oneLoc ? ' – ' + oneLoc : '') + (g.inv.length ? ' – Invoice No. ' + g.inv.join(' & ') : ''), unit: unit, qty: g.qty, unit_price: x.price, vat_rate: tr.goods.vat, wht_rate: tr.goods.wht });
         if (x.freightRate) lines.push({ line_no: ++n, kind: 'نقل (نولون)', description: 'Transport freight (Nolon)' + (g.finv.length ? ' – Invoice No. ' + g.finv.join(' & ') : ''), unit: unit, qty: g.qty, unit_price: x.freightRate, vat_rate: tr.freight.vat, wht_rate: tr.freight.wht });
       });
       var qty = C.sum(sel, function (x) { return x.row.qty; });
@@ -9437,7 +9481,9 @@ var Entry = (function () {
         grnSummary(b.lines, isW ? '' : '<div><span>' + L('التكلفة الفعلية للتر', 'Effective cost per litre') + '</span><b>' + M(grnTotals(b.lines).net / (b.qty || 1), 3) + '</b></div><div><span>' + L('إجمالي اللترات', 'Total litres') + '</span><b>' + C.fmtInt(b.qty) + '</b></div>');
     }
     bindSrc();
-    $('[data-dsup]', z).onchange = function () { st.dsup = this.value; st.dsel = {}; grnDiesel(z, st); };
+    $('[data-dsup]', z).onchange = function () { st.dsup = this.value; st.dsel = {}; st.dloc = ''; grnDiesel(z, st); };
+    $$('[data-dloc]', z).forEach(function (b) { b.onclick = function () { readHdr(z, h); st.dloc = b.dataset.dloc; st.dsel = {}; grnDiesel(z, st); }; });
+    var dlEl = $('[data-h="delivery_location"]', z); if (dlEl) dlEl.addEventListener('input', function () { h._locTyped = true; });
     $('[data-dall]', z).onclick = function () { rows.forEach(function (x) { st.dsel[x.row.id] = 1; }); grnDiesel(z, st); };
     $('[data-dnone]', z).onclick = function () { st.dsel = {}; grnDiesel(z, st); };
     $$('[data-dr]', z).forEach(function (c) { c.onchange = function () { if (c.checked) st.dsel[c.dataset.dr] = 1; else delete st.dsel[c.dataset.dr]; preview(); }; });
