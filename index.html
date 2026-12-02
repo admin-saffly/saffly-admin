@@ -3175,6 +3175,34 @@ html[data-theme="dark"] .wf-bn-l button{background:rgba(0,0,0,.25)}
 .ph .eyebrow .bc-grp{display:inline-flex;align-items:center;gap:6px;color:#fff;font-weight:700}
 .ph .eyebrow .bc-grp:before{content:"";width:14px;height:2px;border-radius:2px;background:#5CD08F}
 body.en .ph .eyebrow{text-transform:none;letter-spacing:0}
+/* pantry dashboard */
+.pn-head .bar{flex-wrap:wrap;gap:6px}
+.pn-chip{display:inline-flex;flex-direction:column;align-items:center;padding:4px 10px;border-radius:10px;background:var(--soft,rgba(37,99,235,.07));line-height:1.2}
+.pn-chip small{font-size:10.5px;opacity:.7}.pn-chip b{font-size:14px}
+.pn-k>div small{display:block;font-size:11px;opacity:.65;margin-top:2px}
+.pn-k>div.hl{background:linear-gradient(135deg,#1e40af,#2563eb);color:#fff}.pn-k>div.hl span,.pn-k>div.hl small{color:rgba(255,255,255,.85)}
+.pn-actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.pn-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pn-grid .card{margin:0}
+.pn-al{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto}
+.pn-al>div{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;background:var(--soft,rgba(37,99,235,.05));border-inline-start:3px solid #94a3b8;font-size:13px}
+.pn-al>div.lv-high{border-color:#dc2626;background:rgba(220,38,38,.06)}.pn-al>div.lv-mid{border-color:#d97706;background:rgba(217,119,6,.07)}
+.pn-al>div span{opacity:.8;white-space:nowrap}
+.pn-tr{display:flex;align-items:flex-end;gap:10px;height:150px;padding-top:6px}
+.pn-tr>div{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:3px;height:100%;position:relative;padding-bottom:18px}
+.pn-tr i{display:block;width:40%;border-radius:4px 4px 0 0}.pn-tr i.a,.pn-lg i.a{background:#93c5fd}.pn-tr i.b,.pn-lg i.b{background:#1d4ed8}
+.pn-tr span{position:absolute;bottom:0;font-size:10.5px;opacity:.7;white-space:nowrap}
+.pn-lg{display:flex;gap:14px;font-size:11.5px;opacity:.8;margin-top:6px}.pn-lg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.pn-dash2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.pn-ai{line-height:1.8}
+.pn-plan-in .fld{min-width:130px}
+@media (max-width:900px){.pn-grid,.pn-dash2{grid-template-columns:1fr}}
+.pn-warn{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.pn-warn>div{flex:1;min-width:220px;line-height:1.7}
+/* full backup: percentage bar */
+.pr-pct{margin:6px 0 12px}
+.pr-pct-h{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}.pr-pct-h b{font-size:22px;color:#1d4ed8}.pr-pct-h span{font-size:12px;opacity:.7}
+.pr-pct-b{height:10px;border-radius:6px;background:rgba(37,99,235,.12);overflow:hidden}.pr-pct-b i{display:block;height:100%;background:linear-gradient(90deg,#2563eb,#1e40af);border-radius:6px;transition:width .6s ease}
+.pr-run.ok .pr-pct-b i{background:#16a34a}.pr-run.ok .pr-pct-h b{color:#16a34a}
 
 /* ============ Report pages (A4) — same look as the Excel statements ============ */
 .rp{width:210mm;min-height:297mm;background:#fff;margin:0 auto 16px;padding:10mm 9mm;box-shadow:0 2px 10px rgba(0,0,0,.08);
@@ -3452,6 +3480,12 @@ html[dir=rtl] .rp.grn .grn-tot{margin:8px auto 0 0}
 .rp .sf-sigs.doc-sig2{display:grid;grid-template-columns:1fr 1fr;gap:14mm}
 .rp .sf-sigs.doc-sig2 .sg-left{display:grid;gap:8mm}
 .rp .sf-sigs.doc-sig2 .sg-left .sf-sg-img img{max-width:44mm}
+/* signature pictures on reports (chosen before printing) */
+.rp .signs .sig-img{height:15mm;display:flex;align-items:flex-end;justify-content:center;margin-top:4px}
+.rp .signs .sig-img img,.rp .grn-signs .sig-img img{max-height:15mm;max-width:52mm;object-fit:contain;display:none}
+.rp .signs .sig-img img.on,.rp .grn-signs .sig-img img.on{display:block}
+.rp .signs .ln.s{margin-top:2px}
+.rp .grn-signs .sig-img{height:14mm;display:flex;align-items:flex-end;justify-content:center}
 
 /* ============ Operations & Administration Report — 16:9 slides ============ */
 @page ops{size:13.333in 7.5in;margin:0}
@@ -4363,6 +4397,131 @@ var Calc = (function () {
   }
 
   /* ============================================================
+     PANTRY PLANNING — manpower, usage per person, days of cover, smart order
+     ============================================================ */
+  var PAN_NONCONS = ['معدات', 'أدوات تقديم'];
+  function panPlanAt(ctx, loc, date) {
+    var rows = ctx.T('pan_plan').filter(function (r) { return (r.location || 'Site') === loc; });
+    if (!rows.length) return null;
+    var p = effective(rows, date) || rows.slice().sort(function (a, b) { return String(a.effective_from) < String(b.effective_from) ? -1 : 1; })[0];
+    return { row: p, headcount: num(p.headcount), workDays: num(p.work_days) || 6, cover: num(p.cover_days) || 30, safety: isNum(p.safety_days) ? num(p.safety_days) : 7, lead: isNum(p.lead_days) ? num(p.lead_days) : 3 };
+  }
+  /* person-days in a window: the manpower in force each day × working days of the week */
+  function panPersonDays(ctx, loc, from, to) {
+    var t = 0;
+    for (var d = from; d <= to; d = addDays(d, 1)) { var p = panPlanAt(ctx, loc, d); if (p) t += p.headcount * p.workDays / 7; }
+    return t;
+  }
+  /* how much of each item one person uses per day, learned from what really happened:
+     1) counts / issues in the last 8 weeks (opening + received − closing), else
+     2) purchases: what was bought between the first delivery and the latest one (≈ what was used meanwhile);
+     a figure typed on the item («per person per day») always wins. */
+  function panRates(ctx, loc, asOf) {
+    asOf = asOf || ctx.today;
+    var moves = ctx.T('pan_moves').filter(function (x) { return panLocOf(x) === loc && x.date <= asOf; });
+    var track = moves.filter(function (x) { return x.move !== 'استلام'; }).map(function (x) { return x.date; }).sort();
+    var out = {}, basis = 'none', from = '', to = asOf, perItem = {};
+    var cnts = moves.filter(function (x) { return x.move === 'جرد'; }).map(function (x) { return x.date; }).sort(), recs = moves.filter(function (x) { return x.move === 'استلام'; }).map(function (x) { return x.date; }).sort();
+    var firstCnt = cnts[0] || '';
+    if (firstCnt && diffDays(firstCnt, asOf) < 14 && recs.length && recs[0] < firstCnt && diffDays(recs[0], firstCnt) >= 7) {
+      // just after the first count: what was used = everything received before the count − what was counted
+      from = recs[0]; to = firstCnt;
+      var cq = {}; moves.filter(function (x) { return x.move === 'جرد' && x.date === firstCnt; }).forEach(function (x) { cq[x.item_id] = num(x.qty); });
+      var rq = {}; moves.filter(function (x) { return x.move === 'استلام' && x.date <= firstCnt; }).forEach(function (x) { rq[x.item_id] = (rq[x.item_id] || 0) + num(x.qty); });
+      var outq = {}; moves.filter(function (x) { return (x.move === 'صرف' || x.move === 'هالك') && x.date > firstCnt; }).forEach(function (x) { outq[x.item_id] = (outq[x.item_id] || 0) + num(x.qty); });
+      Object.keys(rq).forEach(function (id) { if (cq[id] != null) perItem[id] = Math.max(0, rq[id] - cq[id]); });
+      basis = 'count';
+    } else if (track.length) {
+      from = addDays(asOf, -55); if (track[0] > from) from = track[0];
+      if (firstCnt && firstCnt > from && firstCnt < asOf) from = firstCnt; // start from the first count: before it the balance is unknown
+      // used = balance at the end of the first day + received after it − balance now
+      var base = {}; panReport(ctx, { from: from, to: from }, null, 'pan', loc).rows.forEach(function (r) { base[r.item.id] = r.close; });
+      if (from < to) panReport(ctx, { from: addDays(from, 1), to: to }, null, 'pan', loc).rows.forEach(function (r) { perItem[r.item.id] = Math.max(0, (base[r.item.id] || 0) + r.rec - r.close); });
+      basis = 'usage';
+    } else {
+      var rec = moves.filter(function (x) { return x.move === 'استلام'; }).map(function (x) { return x.date; }).sort();
+      if (rec.length) {
+        var last = rec[rec.length - 1], cut = addDays(last, -3);
+        from = rec[0]; to = last;
+        if (diffDays(from, to) >= 7) {
+          moves.filter(function (x) { return x.move === 'استلام' && x.date < cut; }).forEach(function (x) { perItem[x.item_id] = (perItem[x.item_id] || 0) + num(x.qty); });
+          basis = 'purchases';
+        }
+      }
+    }
+    var days = from ? Math.max(1, diffDays(from, to)) : 0, pdays = from ? panPersonDays(ctx, loc, from, to) : 0;
+    ctx.T('pan_items').forEach(function (it) {
+      var man = loc === 'Head office' ? it.per_person_ho : it.per_person_site;
+      if (isNum(man) && String(man) !== '') { out[it.id] = { rate: num(man), basis: 'manual', cons: null, days: 0 }; return; }
+      var c = perItem[it.id];
+      if (basis === 'none' || c == null || !days) { out[it.id] = { rate: null, perDay: null, basis: basis === 'none' ? 'none' : 'nodata', cons: 0, days: days }; return; }
+      out[it.id] = { rate: pdays > 0 ? c / pdays : null, perDay: c / days, basis: basis, cons: c, days: days };
+    });
+    return { items: out, basis: basis, from: from, to: to, days: days, personDays: pdays };
+  }
+  function roundUpTo(q, m) { m = num(m); if (q <= 0) return 0; return m > 0 ? Math.ceil(q / m - 1e-9) * m : Math.ceil(q - 1e-9); }
+  /* the smart order: for a manpower and a number of days → what each item needs, what is on hand, what to order */
+  function panForecast(ctx, loc, opt) {
+    opt = opt || {};
+    var plan = panPlanAt(ctx, loc, ctx.today) || { headcount: 0, workDays: 6, cover: 30, safety: 7, lead: 3 };
+    var hc = isNum(opt.headcount) ? num(opt.headcount) : plan.headcount, wd = isNum(opt.workDays) ? num(opt.workDays) : plan.workDays;
+    var cover = isNum(opt.cover) ? num(opt.cover) : plan.cover, safety = isNum(opt.safety) ? num(opt.safety) : plan.safety;
+    var R = panRates(ctx, loc), stock = {};
+    panReport(ctx, { from: ctx.today, to: ctx.today }, null, 'pan', loc).rows.forEach(function (r) { stock[r.item.id] = r; });
+    var pd = hc * wd / 7; // person-days per calendar day
+    var rows = ctx.T('pan_items').filter(function (it) { return panUsedAt(it, loc) && (opt.all || PAN_NONCONS.indexOf(it.category) < 0); }).sort(function (a, b) { return a.code < b.code ? -1 : 1; }).map(function (it) {
+      var r = R.items[it.id] || {}, s = stock[it.id], have = s ? s.close : 0, par = panPar(it, loc);
+      var perDay = r.rate != null && pd > 0 ? r.rate * pd : (r.perDay != null ? r.perDay : null);
+      var need = perDay != null ? perDay * (cover + safety) : null;
+      var byPar = par > 0 ? Math.max(0, par - have) : null;
+      var q = need != null ? Math.max(0, need - have) : byPar;
+      return { item: it, have: have, par: par, rate: r.rate, perDay: perDay, basis: r.basis || 'none', need: need, suggest: q == null ? null : roundUpTo(q, it.order_multiple),
+        daysLeft: perDay ? have / perDay : null, price: panPrice(ctx, it.id, ctx.today), value: s ? s.value : 0 };
+    });
+    return { loc: loc, plan: plan, headcount: hc, workDays: wd, cover: cover, safety: safety, rows: rows, rates: R };
+  }
+  /* the pantry dashboard of one store */
+  function panDash(ctx, loc) {
+    var plan = panPlanAt(ctx, loc, ctx.today), F = panForecast(ctx, loc, {}), lead = plan ? plan.lead : 3, safety = plan ? plan.safety : 7;
+    var all = panReport(ctx, { from: '2000-01-01', to: ctx.today }, null, 'pan', loc);
+    var from30 = addDays(ctx.today, -29), w = panReport(ctx, { from: from30, to: ctx.today }, null, 'pan', loc);
+    var moves = ctx.T('pan_moves').filter(function (x) { return panLocOf(x) === loc; });
+    var tracked = moves.some(function (x) { return x.move !== 'استلام' && x.date >= from30; });
+    var firstCnt = moves.filter(function (x) { return x.move === 'جرد'; }).map(function (x) { return x.date; }).sort()[0] || '';
+    var cFrom = firstCnt && firstCnt > from30 ? firstCnt : from30, used = {};
+    if (tracked && cFrom < ctx.today) {
+      var b0 = {}; panReport(ctx, { from: cFrom, to: cFrom }, null, 'pan', loc).rows.forEach(function (r) { b0[r.item.id] = r.close; });
+      panReport(ctx, { from: addDays(cFrom, 1), to: ctx.today }, null, 'pan', loc).rows.forEach(function (r) { used[r.item.id] = Math.max(0, (b0[r.item.id] || 0) + r.rec - r.close) * r.price; });
+    }
+    var consV = tracked && cFrom < ctx.today ? sum(Object.keys(used), function (k) { return used[k]; }) : null;
+    var pdays = consV != null ? panPersonDays(ctx, loc, addDays(cFrom, 1), ctx.today) : 0;
+    if ((consV == null || !consV) && F.rates.basis === 'count') { // right after the first count: usage from the first delivery to the count
+      used = {}; Object.keys(F.rates.items).forEach(function (id) { var r = F.rates.items[id]; if (r.cons) used[id] = r.cons * panPrice(ctx, id, F.rates.to); });
+      consV = sum(Object.keys(used), function (k) { return used[k]; }); pdays = F.rates.personDays; cFrom = addDays(F.rates.from, -1);
+    }
+    var lastCnt = moves.filter(function (x) { return x.move === 'جرد'; }).map(function (x) { return x.date; }).sort().pop() || '';
+    var lastIss = moves.filter(function (x) { return x.move === 'صرف'; }).map(function (x) { return x.date; }).sort().pop() || '';
+    var alerts = [];
+    F.rows.forEach(function (r) {
+      if (r.have <= 0 && moves.some(function (x) { return x.item_id === r.item.id; })) alerts.push({ lvl: 'high', item: r.item, ar: 'نفد من المخزن', en: 'Out of stock', d: 0 });
+      else if (r.daysLeft != null && r.daysLeft < lead + safety) alerts.push({ lvl: r.daysLeft < lead ? 'high' : 'mid', item: r.item, ar: 'يكفي حوالي ' + Math.max(0, Math.round(r.daysLeft)) + ' يوم', en: 'About ' + Math.max(0, Math.round(r.daysLeft)) + ' days left', d: r.daysLeft });
+      else if (r.par > 0 && r.have < r.par) alerts.push({ lvl: 'mid', item: r.item, ar: 'أقل من حد الطلب (' + r.par + ')', en: 'Below re-order level (' + r.par + ')', d: 999 });
+    });
+    alerts.sort(function (a, b) { return (a.lvl === 'high' ? 0 : 1) - (b.lvl === 'high' ? 0 : 1) || a.d - b.d; });
+    var isHO = function (r) { return /head office/i.test(String(r.location || r.delivery_location || '')); };
+    var openPO = ctx.T('proc_po').filter(function (p) { return p.section === 'pan' && (loc === 'Head office') === isHO(p); }).map(function (p) { return poCalc(ctx, p); }).filter(function (c) { return c.state !== 'Received'; });
+    var openPR = ctx.T('proc_docs').filter(function (d) { return d.section === 'pan' && !d.po_id && /PR|شراء/.test(d.doc_type || '') && (loc === 'Head office') === isHO(d); });
+    var months = []; for (var i = 5; i >= 0; i--) months.push(addMonths(monthStart(ctx.today), -i).slice(0, 7));
+    var trend = months.map(function (m) {
+      var rg = { from: m + '-01', to: monthEnd(m + '-01') }, rp = panReport(ctx, rg, null, 'pan', loc);
+      return { m: m, rec: rp.totals.recV, iss: rp.totals.issV + rp.totals.wasteV };
+    });
+    var top = w.rows.map(function (r) { return { item: r.item, v: used[r.item.id] || 0 }; }).filter(function (x) { return x.v > 0; }).sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
+    return { loc: loc, plan: plan, forecast: F, stockValue: all.totals.value, inStock: all.rows.filter(function (r) { return r.close > 0; }).length, consV: consV, perPerson: consV != null && pdays > 0 ? consV / pdays : null, pdays: pdays,
+      consFrom: consV != null ? addDays(cFrom, 1) : '', lastCount: lastCnt, lastIssue: lastIss, alerts: alerts, openPO: openPO, openPR: openPR, trend: trend, top: top, tracked: tracked, basis: F.rates.basis };
+  }
+
+  /* ============================================================
      ACCOMMODATION
      ============================================================ */
   var CAT_COMMISSION = ['Village Supervision', 'Brokerage'], CAT_CARDS = ['Gate Cards'], CAT_OTHER = ['Maintenance', 'Cleaning', 'Other', 'Electricity', 'Water', 'Gas', 'Internet'];
@@ -4822,7 +4981,8 @@ var Calc = (function () {
     var grns = ctx.T('proc_grn').filter(function (g) { return g.po_id === po.id; }), gids = grns.map(function (g) { return g.id; });
     var recv = ctx.T('proc_grn_lines').filter(function (l) { return gids.indexOf(l.grn_id) >= 0; });
     var L = ctx.T('proc_po_lines').filter(function (l) { return l.po_id === po.id; }).sort(function (a, b) { return num(a.line_no) - num(b.line_no); }).map(function (l) {
-      var got = sum(recv.filter(function (x) { return x.po_line_id === l.id; }), function (x) { return x.qty; });
+      var nk = function (v) { return String(v || '').trim().toLowerCase(); }; // GRN lines without the PO-line link (e.g. imported) match by item code, then by description
+      var got = sum(recv.filter(function (x) { return x.po_line_id ? x.po_line_id === l.id : (l.item_code && x.item_code ? x.item_code === l.item_code : nk(x.description) === nk(l.description)); }), function (x) { return x.qty; });
       return { row: l, amount: r2(num(l.qty) * num(l.unit_price)), received: got, remaining: Math.max(0, num(l.qty) - got) };
     });
     var gross = r2(sum(L, function (x) { return x.amount; })), vat = r2(gross * num(po.vat_rate) / 100);
@@ -5087,7 +5247,7 @@ var Calc = (function () {
     mealPrice: mealPrice, isSnack: isSnack, arrivalUnits: arrivalUnits, arrivalChecks: arrivalChecks, arrivalHeld: arrivalHeld, mealTypes: mealTypes, mealReport: mealReport, mealDayPreview: mealDayPreview,
     clnReport: clnReport, clnRate: clnRate, clnHours: clnHours, clnChecks: clnChecks, clnWorkers: clnWorkers,
     fwRefuelsCalc: fwRefuelsCalc, fwFleetReport: fwFleetReport, carPurchaseAmount: carPurchaseAmount, carMaintAmount: carMaintAmount, carMaintLines: carMaintLines, carMaintLineAmount: carMaintLineAmount, carMaintCovers: carMaintCovers, carPlans: carPlans, carDocs: carDocs, carOdometer: carOdometer, carServiceStatus: carServiceStatus, carCost: carCost, carsOverview: carsOverview, carWarnDays: carWarnDays, fwSustainability: fwSustainability, fwPrice: fwPrice, fwPriceRow: fwPriceRow, fwFreight: fwFreight, fwRow: fwRow, wtrRow: wtrRow, wtrReport: wtrReport, grnCalc: grnCalc, poCalc: poCalc, invCalc: invCalc, priceRowFor: priceRowFor, supplierStatement: supplierStatement, moneyWords: moneyWords, fwSupplyReport: fwSupplyReport,
-    panPrice: panPrice, panReport: panReport, panLocOf: panLocOf, panUsedAt: panUsedAt, panPar: panPar, panAlloc: panAlloc,
+    panPrice: panPrice, panReport: panReport, panLocOf: panLocOf, panUsedAt: panUsedAt, panPar: panPar, panAlloc: panAlloc, panPlanAt: panPlanAt, panPersonDays: panPersonDays, panRates: panRates, panForecast: panForecast, panDash: panDash, roundUpTo: roundUpTo,
     accModel: accModel, accFiles: accFiles, ACC_DOCS: ACC_DOCS, parseLatLng: parseLatLng, accMonthlyDues: accMonthlyDues, accRentOnly: accRentOnly, accZorfoStatement: accZorfoStatement, accRegister: accRegister, accOccupancy: accOccupancy, accCost: accCost,
     mealRows: mealRows, accPeriodCost: accPeriodCost, clnWorkersAll: clnWorkers,
     secTotal: secTotal, costLedger: costLedger, LEDGER_SVC: LEDGER_SVC, LEDGER_SVC_AR: LEDGER_SVC_AR, genOverview: genOverview, genAlerts: genAlerts, savingOf: savingOf,
@@ -5113,7 +5273,7 @@ var Reports = (function () {
 
   /* ---------------- building blocks ---------------- */
   /* ---- per-report customisation: title, subtitle, signature columns, footer (saved in settings → rep_custom) ---- */
-  var OV = {}, LAST = {};
+  var OV = {}, LAST = {}, SIG = {}; // SIG: column index → user id whose signature picture is printed on this report
   function ovFor(ctx, id, tmp) {
     var all = {}; try { all = JSON.parse(ctx.set('rep_custom', '{}') || '{}') || {}; } catch (e) { all = {}; }
     return Object.assign({}, all[id] || {}, tmp || {});
@@ -5131,6 +5291,7 @@ var Reports = (function () {
   function signCols(base) {
     var o = OV.signs, out = base.map(function (b, i) { var x = o && o[i] || {}; return { l: has(x.l) ? x.l : b.l, n: x.n !== undefined ? x.n : b.n, w: x.w !== undefined ? x.w : b.w, off: x.off !== undefined ? !!x.off : !has(b.l) }; });
     if (o) for (var i = base.length; i < o.length; i++) if (o[i] && has(o[i].l)) out.push({ l: o[i].l, n: o[i].n || '', w: o[i].w || '', off: !!o[i].off });
+    out.forEach(function (c, i) { if (SIG[i]) c.sig = SIG[i]; });
     LAST.signs = out.map(function (c) { return Object.assign({}, c); }); LAST.baseSigns = base;
     return out.filter(function (c) { return !c.off && has(c.l); });
   }
@@ -5178,11 +5339,11 @@ var Reports = (function () {
     var W = [ctx.set('prepared_by', ''), ctx.set('reviewed_by', ''), ctx.set('approved_by', '')];
     var cols = signCols(Lb.map(function (l, i) { return { l: l, n: N[i], w: W[i] }; }));
     if (!cols.length) return '';
-    return '<div class="signs avoid" style="grid-template-columns:repeat(' + cols.length + ',1fr)">' + cols.map(function (c) { return '<div><div>' + esc(c.l) + '</div><div class="ln"></div>' + (c.n ? '<div class="nm">' + esc(c.n) + '</div>' : '') + '<div class="who">' + esc(c.w || '') + '</div></div>'; }).join('') + '</div>';
+    return '<div class="signs avoid" style="grid-template-columns:repeat(' + cols.length + ',1fr)">' + cols.map(function (c) { return '<div><div>' + esc(c.l) + '</div>' + (c.sig ? '<div class="sig-img"><img data-sig="' + esc(c.sig) + '" alt=""></div>' : '') + '<div class="ln' + (c.sig ? ' s' : '') + '"></div>' + (c.n ? '<div class="nm">' + esc(c.n) + '</div>' : '') + '<div class="who">' + esc(c.w || '') + '</div></div>'; }).join('') + '</div>';
   }
   function boxSigns(base, cls) {
     var cols = signCols(base); if (!cols.length) return '';
-    return '<div class="grn-signs' + (cls ? ' ' + cls : '') + ' avoid">' + cols.map(function (c) { return '<div><span>' + esc(c.l) + '</span><b>' + esc(c.n || '') + '</b>' + (c.w ? '<small>' + esc(c.w) + '</small>' : '') + '<i></i></div>'; }).join('') + '</div>';
+    return '<div class="grn-signs' + (cls ? ' ' + cls : '') + ' avoid">' + cols.map(function (c) { return '<div><span>' + esc(c.l) + '</span><b>' + esc(c.n || '') + '</b>' + (c.w ? '<small>' + esc(c.w) + '</small>' : '') + (c.sig ? '<div class="sig-img"><img data-sig="' + esc(c.sig) + '" alt=""></div>' : '<i></i>') + '</div>'; }).join('') + '</div>';
   }
   function foot(ctx, extra) { var t = has(OV.footer) ? OV.footer : ctx.set('footer_text', 'SAFfly Admin & HR   •   Internal use'); LAST.footer = t; LAST.baseFooter = ctx.set('footer_text', 'SAFfly Admin & HR   •   Internal use'); return '<div class="foot">Generated ' + C.fmtDate(ctx.today) + '   •   ' + esc(t) + (extra ? '   •   ' + extra : '') + '</div>'; }
   function page(inner, cls) { return '<div class="rp' + (cls ? ' ' + cls : '') + '">' + inner + '</div>'; }
@@ -6194,7 +6355,7 @@ var Reports = (function () {
   function find(id) { for (var s in LIST) for (var i = 0; i < LIST[s].length; i++) if (LIST[s][i].id === id) return LIST[s][i]; return null; }
   function render(id, ctx, params) {
     var r = find(id); if (!r) return '';
-    OV = ovFor(ctx, id, params && params._ov); LAST = { id: id };
+    OV = ovFor(ctx, id, params && params._ov); LAST = { id: id }; SIG = (params && params._sig) || {};
     try { var out = r.fn(ctx, params); if (!LAST.title) LAST.title = LAST.baseTitle = r.name; return out; }
     catch (e) { return '<div class="rp"><div class="rtitle">' + esc(r.name) + '</div><div class="infoline" style="color:#B3261E">حصل خطأ في التقرير: ' + esc(e.message) + '</div></div>'; }
   }
@@ -7589,6 +7750,10 @@ var Analytics = (function () {
       } catch (e) { }
       // stock to reorder
       ['pan', 'ofs'].forEach(function (P) {
+        if (P === 'pan') { try { ['Site', 'Head office'].forEach(function (LC) { // pantry: out of stock / days of cover from the store plan / re-order level
+          var tag = LC === 'Head office' ? ' · المكتب' : ' · المصنع';
+          C.panDash(ctx, LC).alerts.forEach(function (a) { out.stock.push({ id: 'stk|pan|' + a.item.id + '|' + LC, sec: 'pan', level: a.lvl === 'high' ? 'high' : 'mid', item: a.item.name + tag, close: null, par: null, unit: a.item.unit || '', ar: a.item.name + tag + ' — ' + a.ar, en: a.item.name + ' · ' + LC + ' — ' + a.en, go: { page: 'sec', sec: 'pan', tab: 'entry', explicit: true } }); });
+        }); } catch (e) { } return; }
         try { (P === 'pan' ? ['Site', 'Head office'] : ['']).forEach(function (LC) { var tag = LC === 'Head office' ? ' · المكتب' : LC === 'Site' ? ' · الموقع' : '', tagE = LC ? ' · ' + LC : ''; C.panReport(ctx, { from: C.addDays(ctx.today, -30), to: ctx.today }, null, P, LC).rows.filter(function (r) { return r.below; }).forEach(function (r) { out.stock.push({ id: 'stk|' + P + '|' + r.item.id + (LC ? '|' + LC : ''), sec: P, level: r.close <= 0 ? 'high' : 'mid', item: r.item.name + tag, close: r.close, par: r.par != null ? r.par : num(r.item.par_level), unit: r.item.unit || '', ar: r.item.name + tag, en: r.item.name + tagE, go: { page: 'sec', sec: P, tab: 'master', sub: P + '_items', focus: { t: P + '_items', ids: [r.item.id], label: r.item.name } } }); }); }); } catch (e) { }
       });
       // data-entry gaps
@@ -9449,12 +9614,12 @@ var Entry = (function () {
   function pantry(el, P) {
     P = P || 'pan';
     var S = U.S(), isO = P === 'ofs';
-    var st = el._pn = el._pn || { k: 'stk', date: S.today, cat: '', book: true, cnt: {}, loc: 'Site', out: {}, ord: {}, odate: S.today, allCat: false, sugg: false };
+    var st = el._pn = el._pn || { k: isO ? 'stk' : 'dash', date: S.today, cat: '', book: true, cnt: {}, loc: 'Site', out: {}, ord: {}, odate: S.today, allCat: false, sugg: false };
     /* the pantry has two stores — Site and Head office — each with its own stock, issues, counts and orders */
     var LOCS = isO ? [] : [['Site', L('بوفيه المصنع (الموقع)', 'Site pantry (plant)')], ['Head office', L('بوفيه المكتب الرئيسي', 'Head office pantry')], ['', L('الاثنين', 'Both')]];
     var locName = function (l) { return l === 'Head office' ? L('المكتب', 'Head office') : l === 'Site' ? L('المصنع', 'Site') : L('المصنع والمكتب', 'Site & Head office'); };
     if (!isO && window.PAN_GO) { st.loc = window.PAN_GO.loc; st.k = window.PAN_GO.k || st.k; window.PAN_GO = null; } // opened from the overview cards
-    var TABS = [['stk', L('المخزون والأصناف', 'Stock & items')]].concat(isO ? [] : [['out', L('الصرف اليومي', 'Daily issues')], ['ord', L('طلب كميات', 'Order quantities')], ['req', L('طلبات الشراء (PR / LPO)', 'Requests (PR / LPO)')]]).concat([['cnt', L('الجرد والاستهلاك', 'Stock count & usage')], ['mv', L('حركة صنف', 'Item movement')], ['inv', L('الفواتير وأوامر الشراء', 'Invoices & POs')]]);
+    var TABS = (isO ? [] : [['dash', L('لوحة البوفيه', 'Pantry dashboard')]]).concat([['stk', L('المخزون والأصناف', 'Stock & items')]]).concat(isO ? [] : [['out', L('الصرف اليومي', 'Daily issues')], ['ord', L('الطلب الذكي', 'Smart order')], ['req', L('طلبات الشراء (PR / LPO)', 'Requests (PR / LPO)')]]).concat([['cnt', L('الجرد والاستهلاك', 'Stock count & usage')], ['mv', L('حركة صنف', 'Item movement')], ['inv', L('الفواتير وأوامر الشراء', 'Invoices & POs')]]);
     el.innerHTML = (LOCS.length ? '<div class="pn-loc"><span>' + L('المخزن', 'Store') + '</span><div class="seg">' + LOCS.map(function (o) { return '<button type="button" data-ploc="' + o[0] + '"' + (st.loc === o[0] ? ' class="on"' : '') + '>' + o[1] + '</button>'; }).join('') + '</div></div>' : '') +
       '<div class="subtabs">' + TABS.map(function (t) { return '<a href="#" data-pt="' + t[0] + '">' + t[1] + '</a>'; }).join('') + '</div><div data-pz></div>';
     var z = $('[data-pz]', el);
@@ -9633,53 +9798,149 @@ var Entry = (function () {
       };
     }
 
-    /* ---------- order quantities: stock vs re-order level and usage → a ready PR ---------- */
+    /* ---------- smart order: manpower × usage per person × days → quantities → a ready PR ---------- */
     var UNIT_EN = { 'قطعة': 'Nos', 'كيلو': 'Kg', 'علبة': 'Box', 'كرتونة': 'Carton', 'لتر': 'Liter', 'باكو': 'Pack', 'جالون': 'Gallon', 'كيس': 'Bag', 'عبوة': 'Pack', 'كانز': 'Can' };
     function lastSup(id) { var p = U.rows('pan_prices').filter(function (x) { return x.item_id === id && x.supplier; }).sort(function (a, b) { return String(a.effective_from || '') < String(b.effective_from || '') ? 1 : -1; })[0]; return p ? p.supplier : ''; }
+    var isHOdoc = function (r) { return /head office/i.test(String(r.location || r.delivery_location || '')); };
+    function basisTxt(b, days) {
+      return b === 'manual' ? L('معدل ثابت مكتوب على الصنف', 'Fixed rate set on the item') : b === 'usage' ? L('من الاستهلاك الفعلي (الجرد والصرف) آخر ' + days + ' يوم', 'From actual usage (counts & issues), last ' + days + ' days') :
+        b === 'count' ? L('من أول استلام لحد أول جرد (' + days + ' يوم): اللي اتشرى − اللي اتعدّ', 'From the first delivery to the first count (' + days + ' days): bought − counted') : b === 'purchases' ? L('تقديري من المشتريات خلال ' + days + ' يوم — يدق أكتر بعد أول جرد', 'Estimated from purchases over ' + days + ' days — sharper after the first count') : b === 'nodata' ? L('لم يُستهلك في الفترة', 'Not used in the period') : L('لا توجد بيانات كافية بعد', 'Not enough data yet');
+    }
+    function basisPill(b) { return '<span class="pill ' + (b === 'usage' || b === 'manual' || b === 'count' ? 'ok' : b === 'purchases' ? 'info' : '') + '" style="font-size:10.5px">' + (b === 'manual' ? L('ثابت', 'fixed') : b === 'usage' || b === 'count' ? L('فعلي', 'actual') : b === 'purchases' ? L('تقديري', 'estimate') : '—') + '</span>'; }
+    /* the last PR or LPO of this store, line by line, mapped to the pantry items */
+    function lastOrder(lc) {
+      var docs = U.rows('proc_docs').filter(function (d) { return d.status !== 'Cancelled' && d.section === 'pan' && /PR|شراء/.test(d.doc_type || '') && (lc === 'Head office') === isHOdoc(d); }).map(function (d) { return { kind: 'PR', no: d.doc_no, date: d.date, row: d, lines: U.rows('proc_doc_lines').filter(function (l) { return l.doc_id === d.id && l.status !== 'Cancelled'; }) }; })
+        .concat(U.rows('proc_po').filter(function (p) { return p.status !== 'Cancelled' && p.section === 'pan' && (lc === 'Head office') === isHOdoc(p); }).map(function (p) { return { kind: 'LPO', no: p.po_no, date: p.date, row: p, lines: U.rows('proc_po_lines').filter(function (l) { return l.po_id === p.id && l.status !== 'Cancelled'; }) }; }))
+        .filter(function (d) { return d.lines.length; }).sort(function (a, b) { return String(a.date) < String(b.date) ? 1 : String(a.date) > String(b.date) ? -1 : a.kind === 'LPO' ? -1 : 1; });
+      var d = docs[0]; if (!d) return null;
+      var norm = function (x) { return String(x || '').trim().toLowerCase(); }, items = U.rows('pan_items');
+      d.map = {}; d.free = [];
+      d.lines.forEach(function (l) { var it = items.filter(function (i) { return (l.item_code && i.code === l.item_code) || norm(i.name) === norm(l.description); })[0]; if (it) d.map[it.id] = (d.map[it.id] || 0) + C.num(l.qty); else d.free.push(l); });
+      return d;
+    }
     function ordView() {
       if (!LOC()) { z.innerHTML = needLoc(); return; }
-      var ctx = U.ctx(), lc = LOC(), oh = onHand(S.today, lc);
-      var use = {}; C.panReport(ctx, { from: C.addDays(S.today, -27), to: S.today }, null, 'pan', lc).rows.forEach(function (r) { use[r.item.id] = (r.iss + r.waste) / 4; });
-      var items = U.refSorted('pan_items').filter(function (it) { return C.panUsedAt(it, lc) && catOk(it); });
-      var sups = {}; items.forEach(function (it) { var s0 = lastSup(it.id); if (s0) sups[s0] = (sups[s0] || 0) + 1; });
-      if (st.osup == null) st.osup = Object.keys(sups).sort(function (a, b) { return sups[b] - sups[a]; })[0] || '';
-      var model = items.map(function (it) {
-        var r = oh[it.id], have = r ? r.close : 0, par = C.panPar(it, lc), sug = par > 0 ? Math.max(0, Math.ceil(par - have)) : null;
-        var q = st.ord[it.id] !== undefined ? st.ord[it.id] : (sug ? String(sug) : '');
-        return { it: it, have: have, par: par, wk: use[it.id] || 0, sug: sug, q: q, price: C.panPrice(ctx, it.id, S.today) };
+      var ctx = U.ctx(), lc = LOC(), plan = C.panPlanAt(ctx, lc, S.today);
+      st.omode = st.omode || 'smart';
+      var o = st.oopt = st.oopt || {};
+      if (o.loc !== lc) { st.oopt = o = { loc: lc, headcount: plan ? plan.headcount : '', workDays: plan ? plan.workDays : 6, cover: plan ? plan.cover : 30, safety: plan ? plan.safety : 7 }; st.ord = {}; }
+      var F = C.panForecast(ctx, lc, { headcount: o.headcount === '' ? null : Number(o.headcount), workDays: Number(o.workDays), cover: Number(o.cover), safety: Number(o.safety), all: st.allCat });
+      var last = st.omode === 'last' ? lastOrder(lc) : null;
+      var model = F.rows.map(function (r) {
+        var sug = st.omode === 'par' ? (r.par > 0 ? C.roundUpTo(Math.max(0, r.par - r.have), r.item.order_multiple) : null) : st.omode === 'last' ? (last && last.map[r.item.id] != null ? last.map[r.item.id] : null) : r.suggest;
+        var q = st.ord[r.item.id] !== undefined ? st.ord[r.item.id] : (sug ? String(sug) : '');
+        return Object.assign({ sug: sug, q: q }, r);
       });
-      var shown = model.filter(function (m) { return (!st.cat || m.it.category === st.cat) && (!st.sugg || m.sug || C.num(m.q) > 0); });
+      var sups = {}; model.forEach(function (m) { var s0 = lastSup(m.item.id); if (s0) sups[s0] = (sups[s0] || 0) + 1; });
+      if (st.osup == null) st.osup = (last && last.row.supplier) || Object.keys(sups).sort(function (a, b) { return sups[b] - sups[a]; })[0] || '';
+      var hasCnt = ctx.T('pan_moves').some(function (x) { return x.move === 'جرد' && C.panLocOf(x) === lc; });
+      var shown = model.filter(function (m) { return (!st.cat || m.item.category === st.cat) && (!st.sugg || m.sug || C.num(m.q) > 0) && (st.oall || m.have > 0 || m.rate != null || m.par > 0 || m.sug || C.num(m.q) > 0); });
+      var hidden = model.length - model.filter(function (m) { return st.oall || m.have > 0 || m.rate != null || m.par > 0 || m.sug || C.num(m.q) > 0; }).length;
       var picked = model.filter(function (m) { return C.num(m.q) > 0; }), est = C.sum(picked, function (m) { return C.num(m.q) * m.price; });
       var supNames = U.rows('core_suppliers').filter(function (x) { return x.status !== 'Cancelled'; }).map(function (x) { return x.name; });
-      var canD = S.schema.proc_docs && S.schema.proc_docs.canWrite;
-      z.innerHTML = '<div class="card"><h3>' + L('طلب كميات — ', 'Order quantities — ') + locName(lc) + '</h3>' +
-        '<div class="day-head"><div class="fld wide"><label>' + L('المورد', 'Supplier') + '</label><input class="inp" list="dl_osup" data-osup value="' + esc(st.osup || '') + '" autocomplete="off"><datalist id="dl_osup">' + supNames.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></div>' + catBar(items) +
-        '<label class="chk" style="align-self:end;margin-bottom:8px"><input type="checkbox" data-osg' + (st.sugg ? ' checked' : '') + '> ' + L('المطلوب فقط', 'Only items to order') + '</label></div>' +
-        '<div class="dz-kpis"><div><span>' + L('أصناف تحت حد الطلب', 'Below re-order level') + '</span><b>' + model.filter(function (m) { return m.par > 0 && m.have < m.par; }).length + '</b></div><div><span>' + L('بنود في الطلب', 'Lines in the order') + '</span><b>' + picked.length + '</b></div><div><span>' + L('تقدير القيمة قبل الضريبة', 'Estimate before VAT') + '</span><b>' + M(est, 2) + '</b></div></div>' +
-        '<div class="hint" style="font-size:12px;margin:6px 0">' + L('المقترح = حد إعادة الطلب − الرصيد الحالي. الاستهلاك الأسبوعي = متوسط المنصرف آخر 4 أسابيع. عدّل أي كمية، ثم «إنشاء طلب شراء» — يفتح PR جاهز بالبنود لتراجعه وترسله للاعتماد.', 'Suggested = re-order level − stock on hand. Weekly use = average issued over the last 4 weeks. Change any quantity, then “Create PR” — a ready requisition opens for review and approval.') + '</div>' +
-        '<div class="tbl-wrap"><table class="t pn-out"><thead><tr><th>' + L('الصنف', 'Item') + '</th><th>' + L('الوحدة', 'Unit') + '</th><th class="n">' + L('الرصيد', 'On hand') + '</th><th class="n">' + L('حد الطلب', 'Re-order') + '</th><th class="n">' + L('استهلاك أسبوعي', 'Weekly use') + '</th><th class="n">' + L('المقترح', 'Suggested') + '</th><th>' + L('الكمية المطلوبة', 'Order qty') + '</th><th class="n">' + L('آخر سعر', 'Last price') + '</th></tr></thead><tbody>' +
+      var canD = S.schema.proc_docs && S.schema.proc_docs.canWrite, R = F.rates;
+      var fld = function (k, lab, hint) { return '<div class="fld"><label>' + lab + '</label><input type="number" min="0" class="inp" data-oo="' + k + '" value="' + esc(o[k] == null ? '' : o[k]) + '" style="max-width:120px">' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>'; };
+      var modeSeg = '<div class="seg">' + [['smart', L('ذكي — حسب العمالة', 'Smart — by manpower')], ['par', L('حسب حد الطلب', 'By re-order level')], ['last', L('زي آخر طلب', 'Same as last order')]].map(function (m) { return '<button type="button" data-om="' + m[0] + '"' + (st.omode === m[0] ? ' class="on"' : '') + '>' + m[1] + '</button>'; }).join('') + '</div>';
+      z.innerHTML = '<div class="card"><h3>' + L('الطلب الذكي — ', 'Smart order — ') + locName(lc) + '</h3>' +
+        '<div class="day-head" style="align-items:flex-end">' + modeSeg + '</div>' +
+        (st.omode === 'smart' ? '<div class="day-head pn-plan-in">' + fld('headcount', L('العمالة في اليوم', 'People per day'), L('مثال: 70', 'e.g. 70')) + fld('workDays', L('أيام العمل / أسبوع', 'Work days / week')) + fld('cover', L('الطلب يكفي (يوم)', 'Order covers (days)')) + fld('safety', L('مخزون أمان (يوم)', 'Safety stock (days)')) + '</div>' +
+          '<div class="infobox pn-ai"><b>' + L('إزاي اتحسبت الكميات؟', 'How the quantities are worked out') + '</b><br>' +
+          L('لكل صنف: معدل الفرد في اليوم × العمالة × (أيام الطلب + أيام الأمان) − الرصيد الحالي، وتتقرب للمضاعف لو محدد على الصنف. ', 'For each item: use per person per day × people × (order days + safety days) − stock on hand, rounded up to the item’s order multiple. ') +
+          L('مصدر المعدل: ', 'Rate source: ') + '<b>' + basisTxt(R.basis, R.days) + '</b>' + (R.basis === 'purchases' ? '' : '') +
+          (o.headcount === '' || !Number(o.headcount) ? '<br><span style="color:#b45309">' + L('اكتب متوسط العمالة في اليوم علشان المعدل يتحسب لكل فرد — بدونه بنستخدم متوسط الاستهلاك اليومي.', 'Enter the average people per day so the rate is per person — without it the plain daily average is used.') + '</span>' : '') +
+          (!plan ? '<br><a href="#" data-opl>' + L('احفظ العمالة والمدة كتخطيط ثابت للمخزن ←', 'Save manpower and days as this store’s plan →') + '</a>' : '') + '</div>' : '') +
+        (st.omode === 'last' ? (last ? '<div class="infobox">' + L('الكميات منسوخة من آخر طلب للمخزن: ', 'Quantities copied from the store’s last order: ') + '<b>' + esc(last.kind + ' ' + last.no) + '</b> — ' + C.fmtDate(last.date) + (last.free.length ? ' · ' + last.free.length + L(' بند مش في أصناف البوفيه هيتضاف كما هو', ' line(s) not in the pantry items are added as they are') : '') + L(' — عدّل أي كمية قبل ما تعمل الطلب.', ' — change any quantity before creating the request.') + '</div>' : '<div class="infobox">' + L('لا يوجد طلب سابق لهذا المخزن.', 'No previous order for this store.') + '</div>') : '') +
+        '<div class="day-head"><div class="fld wide"><label>' + L('المورد', 'Supplier') + '</label><input class="inp" list="dl_osup" data-osup value="' + esc(st.osup || '') + '" autocomplete="off"><datalist id="dl_osup">' + supNames.map(function (n) { return '<option value="' + esc(n) + '">'; }).join('') + '</datalist></div>' + catBar(U.refSorted('pan_items').filter(function (it) { return C.panUsedAt(it, lc); })) +
+        '<label class="chk" style="align-self:end;margin-bottom:8px"><input type="checkbox" data-osg' + (st.sugg ? ' checked' : '') + '> ' + L('المطلوب فقط', 'Only items to order') + '</label>' +
+        '<label class="chk" style="align-self:end;margin-bottom:8px"><input type="checkbox" data-oal' + (st.oall ? ' checked' : '') + '> ' + L('كل الأصناف', 'All items') + (hidden ? ' (+' + hidden + ')' : '') + '</label></div>' +
+        (!hasCnt && st.omode !== 'last' ? '<div class="warnbox" style="margin:0 0 10px"><div>' + L('مفيش جرد للمخزن ده لسه، فالرصيد دفتري (كل اللي اتشرى) والمقترح هيطلع أقل من الحقيقي. اعمل جرد الأول، أو استخدم «زي آخر طلب».', 'No count for this store yet: the stock is book stock (everything bought), so suggestions come out lower than reality. Count first, or use “Same as last order”.') + '</div></div>' : '') +
+        '<div class="dz-kpis"><div><span>' + L('بنود في الطلب', 'Lines in the order') + '</span><b>' + picked.length + '</b></div><div><span>' + L('تقدير القيمة قبل الضريبة', 'Estimate before VAT') + '</span><b>' + M(est, 2) + '</b></div>' +
+        '<div><span>' + L('أصناف هتخلص قبل التوريد', 'Run out before delivery') + '</span><b class="' + (model.filter(function (m) { return m.daysLeft != null && m.daysLeft < (plan ? plan.lead : 3); }).length ? 'warn' : '') + '">' + model.filter(function (m) { return m.daysLeft != null && m.daysLeft < (plan ? plan.lead : 3); }).length + '</b></div>' +
+        (st.omode === 'smart' && Number(o.headcount) ? '<div><span>' + L('تكلفة الفرد في اليوم (تقدير)', 'Cost per person per day (est.)') + '</span><b>' + M(C.sum(model, function (m) { return m.perDay ? m.perDay * m.price : 0; }) / (Number(o.headcount) * Number(o.workDays || 6) / 7 || 1), 2) + '</b></div>' : '') + '</div>' +
+        '<div class="tbl-wrap"><table class="t pn-out"><thead><tr><th>' + L('الصنف', 'Item') + '</th><th>' + L('الوحدة', 'Unit') + '</th><th class="n">' + L('الرصيد', 'On hand') + '</th>' +
+        (st.omode === 'smart' ? '<th class="n">' + L('للفرد / يوم', 'Per person / day') + '</th><th class="n">' + L('احتياج اليوم', 'Per day') + '</th><th class="n">' + L('يكفي (يوم)', 'Lasts (days)') + '</th><th class="n">' + L('احتياج الفترة', 'Period need') + '</th>' : st.omode === 'par' ? '<th class="n">' + L('حد الطلب', 'Re-order') + '</th>' : '<th class="n">' + L('آخر طلب', 'Last order') + '</th>') +
+        '<th class="n">' + L('المقترح', 'Suggested') + '</th><th>' + L('الكمية المطلوبة', 'Order qty') + '</th><th class="n">' + L('آخر سعر', 'Last price') + '</th></tr></thead><tbody>' +
         (shown.length ? shown.map(function (m) {
-          return '<tr' + (m.par > 0 && m.have < m.par ? ' class="row-warn"' : '') + '><td><b>' + esc(m.it.name) + '</b><small class="sub2">' + esc([m.it.code, m.it.name_ar].filter(Boolean).join(' · ')) + '</small></td><td>' + esc(m.it.unit || '') + '</td><td class="n">' + C.fmtMoney(m.have) + '</td><td class="n">' + (m.par || '—') + '</td><td class="n">' + (m.wk ? C.fmtMoney(m.wk, 1) : '—') + '</td><td class="n">' + (m.sug ? '<span class="pill warn">' + m.sug + '</span>' : '—') + '</td>' +
-            '<td><div class="qty-st"><button type="button" class="btn sm" data-pq="' + m.it.id + '" data-step="-1">−</button><input type="number" inputmode="decimal" step="any" min="0" class="inp" data-pi="' + m.it.id + '" value="' + esc(m.q) + '"><button type="button" class="btn sm" data-pq="' + m.it.id + '" data-step="1">+</button></div></td><td class="n">' + (m.price ? M(m.price, 2) : '—') + '</td></tr>';
-        }).join('') : '<tr><td colspan="8" class="empty">' + L('لا توجد أصناف مطابقة — أضف حد إعادة الطلب لكل صنف من «البيانات الأساسية» ليظهر المقترح.', 'Nothing matches — set a re-order level per item in “Master data” to get suggestions.') + '</td></tr>') + '</tbody></table></div>' +
-        '<div class="bar" style="margin-top:10px"><button class="btn" data-oclr>' + L('مسح الكميات', 'Clear quantities') + '</button><span class="grow"></span>' + (canD ? '<button class="btn pri" data-opr' + (picked.length ? '' : ' disabled') + '>' + L('إنشاء طلب شراء (PR) بـ ', 'Create PR with ') + picked.length + L(' بند', ' lines') + '</button>' : '') + '</div></div>';
+          var low = m.daysLeft != null && m.daysLeft < (plan ? plan.lead + plan.safety : 10);
+          return '<tr' + (low ? ' class="row-warn"' : '') + '><td><b>' + esc(m.item.name) + '</b><small class="sub2">' + esc([m.item.code, m.item.name_ar].filter(Boolean).join(' · ')) + '</small></td><td>' + esc(m.item.unit || '') + '</td><td class="n">' + C.fmtMoney(m.have) + '</td>' +
+            (st.omode === 'smart' ? '<td class="n">' + (m.rate != null ? C.fmtMoney(m.rate, 3) : '—') + ' ' + basisPill(m.basis) + '</td><td class="n">' + (m.perDay != null ? C.fmtMoney(m.perDay, 2) : '—') + '</td><td class="n">' + (m.daysLeft != null ? (low ? '<span class="pill warn">' + Math.floor(m.daysLeft) + '</span>' : Math.floor(m.daysLeft)) : '—') + '</td><td class="n">' + (m.need != null ? C.fmtMoney(m.need, 1) : '—') + '</td>' :
+              st.omode === 'par' ? '<td class="n">' + (m.par || '—') + '</td>' : '<td class="n">' + (last && last.map[m.item.id] != null ? C.fmtMoney(last.map[m.item.id]) : '—') + '</td>') +
+            '<td class="n">' + (m.sug ? '<span class="pill info">' + C.fmtMoney(m.sug) + '</span>' : '—') + '</td>' +
+            '<td><div class="qty-st"><button type="button" class="btn sm" data-pq="' + m.item.id + '" data-step="-1">−</button><input type="number" inputmode="decimal" step="any" min="0" class="inp" data-pi="' + m.item.id + '" value="' + esc(m.q) + '"><button type="button" class="btn sm" data-pq="' + m.item.id + '" data-step="1">+</button></div></td><td class="n">' + (m.price ? M(m.price, 2) : '—') + '</td></tr>';
+        }).join('') : '<tr><td colspan="10" class="empty">' + L('لا توجد أصناف مطابقة.', 'Nothing matches.') + '</td></tr>') + '</tbody></table></div>' +
+        '<div class="bar" style="margin-top:10px"><button class="btn" data-oclr>' + L('مسح الكميات', 'Clear quantities') + '</button><button class="btn" data-orst>' + L('رجوع للمقترح', 'Back to suggested') + '</button><span class="grow"></span>' + (canD ? '<button class="btn pri" data-opr' + (picked.length || (last && last.free.length && st.omode === 'last') ? '' : ' disabled') + '>' + L('إنشاء طلب شراء (PR) بـ ', 'Create PR with ') + (picked.length + (st.omode === 'last' && last ? last.free.length : 0)) + L(' بند', ' lines') + '</button>' : '') + '</div></div>';
+      $$('[data-om]', z).forEach(function (b) { b.onclick = function () { st.omode = b.dataset.om; st.ord = {}; ordView(); }; });
+      $$('[data-oo]', z).forEach(function (i) { i.onchange = function () { o[i.dataset.oo] = i.value; st.ord = {}; setTimeout(ordView, 0); }; });
+      var opl = $('[data-opl]', z); if (opl) opl.onclick = function (e) { e.preventDefault(); savePlan(lc, { headcount: o.headcount, work_days: o.workDays, cover_days: o.cover, safety_days: o.safety }, ordView); };
       $('[data-osup]', z).onchange = function () { st.osup = this.value; };
       var sg = $('[data-osg]', z); sg.onchange = function () { st.sugg = sg.checked; ordView(); };
+      var oa = $('[data-oal]', z); oa.onchange = function () { st.oall = oa.checked; ordView(); };
       bindCat(ordView);
       var redraw = function () { setTimeout(function () { var y = window.scrollY; ordView(); window.scrollTo(0, y); }, 0); };
-      $$('[data-pi]', z).forEach(function (i) { i.onchange = function () { var cur = model.filter(function (m) { return m.it.id === i.dataset.pi; })[0]; if (cur && String(cur.q) === i.value) return; st.ord[i.dataset.pi] = i.value; redraw(); }; });
-      $$('[data-pq]', z).forEach(function (b) { b.onclick = function () { var id = b.dataset.pq, cur = model.filter(function (m) { return m.it.id === id; })[0]; var v = Math.max(0, C.num(cur ? cur.q : 0) + Number(b.dataset.step)); st.ord[id] = v ? String(v) : ''; redraw(id); }; });
-      $('[data-oclr]', z).onclick = function () { model.forEach(function (m) { st.ord[m.it.id] = ''; }); ordView(); };
+      $$('[data-pi]', z).forEach(function (i) { i.onchange = function () { var cur = model.filter(function (m) { return m.item.id === i.dataset.pi; })[0]; if (cur && String(cur.q) === i.value) return; st.ord[i.dataset.pi] = i.value; redraw(); }; });
+      $$('[data-pq]', z).forEach(function (b) { b.onclick = function () { var id = b.dataset.pq, cur = model.filter(function (m) { return m.item.id === id; })[0]; var v = Math.max(0, C.num(cur ? cur.q : 0) + Number(b.dataset.step)); st.ord[id] = v ? String(v) : ''; redraw(); }; });
+      $('[data-oclr]', z).onclick = function () { model.forEach(function (m) { st.ord[m.item.id] = ''; }); ordView(); };
+      $('[data-orst]', z).onclick = function () { st.ord = {}; ordView(); };
       var go = $('[data-opr]', z); if (go) go.onclick = function () {
         var sup = st.osup || '', lines = picked.map(function (m) {
-          var pi = sup ? U.rows('proc_items').filter(function (x) { return x.status !== 'Cancelled' && String(x.supplier || '').trim().toLowerCase() === sup.trim().toLowerCase() && (x.code === m.it.code || String(x.description || '').trim().toLowerCase() === String(m.it.name).trim().toLowerCase()); })[0] : null;
-          return { description: pi ? pi.description : m.it.name, unit: (pi && pi.unit) || UNIT_EN[m.it.unit] || m.it.unit || '', qty: C.num(m.q), item_code: m.it.code || '', unit_price: (pi && C.num(pi.last_price)) || m.price || '' };
+          var pi = sup ? U.rows('proc_items').filter(function (x) { return x.status !== 'Cancelled' && String(x.supplier || '').trim().toLowerCase() === sup.trim().toLowerCase() && (x.code === m.item.code || String(x.description || '').trim().toLowerCase() === String(m.item.name).trim().toLowerCase()); })[0] : null;
+          return { description: pi ? pi.description : m.item.name, unit: (pi && pi.unit) || UNIT_EN[m.item.unit] || m.item.unit || '', qty: C.num(m.q), item_code: m.item.code || '', unit_price: (pi && C.num(pi.last_price)) || m.price || '' };
         });
+        if (st.omode === 'last' && last) last.free.forEach(function (l) { lines.push({ description: l.description, unit: l.unit || '', qty: C.num(l.qty), item_code: l.item_code || '', unit_price: l.unit_price || '' }); });
         var where = lc === 'Head office' ? U.ctx().set('ho_delivery', 'SAFfly Head Office – New Cairo') : 'SAFfly Site – Ain Sokhna';
+        var note = (lc === 'Head office' ? 'Head office pantry' : 'Site pantry') + (st.omode === 'smart' && Number(o.headcount) ? ' — planned for ' + o.headcount + ' people/day, ' + o.cover + ' days + ' + o.safety + ' days safety stock' : st.omode === 'last' && last ? ' — repeat of ' + last.no : '');
         st.ord = {};
         reqScope(); setTab('req');
-        Forms.editor(z, 'PR', null, { fromOrder: true, h: { supplier: sup, section: 'pan', location: where, notes: lc === 'Head office' ? 'Head office pantry' : 'Site pantry' }, lines: lines });
+        Forms.editor(z, 'PR', null, { fromOrder: true, h: { supplier: sup, section: 'pan', location: where, notes: note }, lines: lines });
       };
+    }
+
+    /* ---------- store plan (manpower and order rules): a new line from today; history stays for cost per person ---------- */
+    function savePlan(lc, v, done) {
+      var cur = U.rows('pan_plan').filter(function (r) { return r.status !== 'Cancelled' && (r.location || 'Site') === lc && r.effective_from === S.today; })[0];
+      var rec = Object.assign({ location: lc, effective_from: S.today }, v); if (cur) rec.id = cur.id;
+      if (!C.num(rec.headcount)) { U.toast(L('اكتب متوسط العمالة في اليوم', 'Enter the average people per day'), 1); return; }
+      U.call('api_save', 'pan_plan', rec).then(function (res) {
+        if (!res.ok) { U.toast((res.errors || []).join(' • '), 1); return; }
+        if (res.row) U.upsert('pan_plan', res.row); U.rebuild(); U.toast(res.row ? L('تم حفظ تخطيط المخزن ✓', 'Store plan saved ✓') : L('أُرسل للموافقة', 'Sent for approval'));
+        if (done) done();
+      }).catch(function (e) { U.toast(U.errMsg(e), 1); });
+    }
+
+    /* ---------- the pantry dashboard of one store ---------- */
+    function dashView() {
+      if (!LOC()) { z.innerHTML = '<div class="pn-dash2">' + ['Site', 'Head office'].map(function (l) { var d = C.panDash(U.ctx(), l); return '<div class="card"><h3>' + (l === 'Site' ? L('بوفيه المصنع (الموقع)', 'Site pantry') : L('بوفيه المكتب الرئيسي', 'Head office pantry')) + '</h3><div class="dz-kpis"><div><span>' + L('قيمة الرصيد', 'Stock value') + '</span><b>' + M(d.stockValue) + '</b></div><div' + (d.alerts.length ? ' class="warn"' : '') + '><span>' + L('تنبيهات', 'Alerts') + '</span><b>' + d.alerts.length + '</b></div><div><span>' + L('العمالة', 'People/day') + '</span><b>' + (d.plan ? d.plan.headcount : '—') + '</b></div></div><button class="btn sm pri" data-dloc="' + l + '">' + L('فتح لوحة المخزن', 'Open store dashboard') + '</button></div>'; }).join('') + '</div>';
+        $$('[data-dloc]', z).forEach(function (b) { b.onclick = function () { st.loc = b.dataset.dloc; $$('[data-ploc]', el).forEach(function (x) { x.classList.toggle('on', x.dataset.ploc === st.loc); }); dashView(); }; }); return; }
+      var ctx = U.ctx(), lc = LOC(), d = C.panDash(ctx, lc), p = d.plan;
+      var chip = function (l, v) { return '<span class="pn-chip"><small>' + l + '</small><b>' + v + '</b></span>'; };
+      var mx = Math.max.apply(null, d.trend.map(function (t) { return Math.max(t.rec, t.iss); }).concat([1]));
+      var editing = st.planEdit || !p;
+      var pf = function (k, lab, val, hint) { return '<div class="fld"><label>' + lab + '</label><input type="number" min="0" class="inp" data-pp="' + k + '" value="' + esc(val == null ? '' : val) + '" style="max-width:130px">' + (hint ? '<div class="hint">' + hint + '</div>' : '') + '</div>'; };
+      z.innerHTML = '<div class="card pn-head"><div class="bar" style="margin:0"><h3 style="margin:0">' + L('لوحة ', 'Dashboard — ') + (lc === 'Head office' ? L('بوفيه المكتب الرئيسي', 'Head office pantry') : L('بوفيه المصنع (الموقع)', 'Site pantry (plant)')) + '</h3><span class="grow"></span>' +
+          (p && !editing ? chip(L('العمالة / يوم', 'People / day'), p.headcount) + chip(L('أيام العمل', 'Work days'), p.workDays) + chip(L('الطلب يكفي', 'Order covers'), p.cover + L(' يوم', ' d')) + chip(L('أمان', 'Safety'), p.safety + L(' يوم', ' d')) + chip(L('توريد', 'Lead'), p.lead + L(' يوم', ' d')) + '<button class="btn sm" data-pedit>' + L('تعديل', 'Edit') + '</button>' : '') + '</div>' +
+          (editing ? '<div class="infobox" style="margin-top:10px">' + L('<b>تخطيط المخزن:</b> متوسط عدد الأفراد في اليوم وقواعد الطلب. منه بيتحسب استهلاك الفرد، وتكلفة الفرد في اليوم، والأصناف اللي هتخلص، والطلب الذكي. أي تغيير بيتسجل من النهارده ويفضل التاريخ القديم محفوظ.', '<b>Store plan:</b> average people per day and order rules. Usage per person, cost per person per day, items running out and the smart order all come from it. A change applies from today; history is kept.') + '</div>' +
+            '<div class="day-head">' + pf('headcount', L('متوسط العمالة في اليوم', 'Average people per day'), p ? p.headcount : '', L('مثال: 70', 'e.g. 70')) + pf('work_days', L('أيام العمل في الأسبوع', 'Work days per week'), p ? p.workDays : 6) + pf('cover_days', L('الطلب يكفي (يوم)', 'Order covers (days)'), p ? p.cover : 30) + pf('safety_days', L('مخزون أمان (يوم)', 'Safety stock (days)'), p ? p.safety : 7) + pf('lead_days', L('مدة التوريد (يوم)', 'Lead time (days)'), p ? p.lead : 3) +
+            '<div class="fld" style="align-self:end"><button class="btn pri" data-psave>' + L('حفظ التخطيط', 'Save plan') + '</button>' + (p ? ' <button class="btn" data-pcancel>' + L('إلغاء', 'Cancel') + '</button>' : '') + '</div></div>' : '') + '</div>' +
+        (!d.lastCount ? '<div class="warnbox pn-warn" style="margin:0 0 12px"><div>' + L('<b>الرصيد دفتري لسه:</b> اللي ظاهر = كل اللي اتشرى للمخزن ده من غير خصم اللي اتصرف قبل كده. اعمل <b>أول جرد</b> علشان الرصيد والأيام المتبقية والطلب الذكي يبقوا حقيقيين.', '<b>Book stock only:</b> what you see is everything bought for this store, without what was used before. Do a <b>first count</b> so the stock, days left and smart order are real.') + '</div><button class="btn sm pri" data-pa="cnt">' + L('ابدأ الجرد', 'Start the count') + '</button></div>' : '') +
+        '<div class="dz-kpis pn-k"><div><span>' + L('قيمة الرصيد الحالي', 'Stock value now') + '</span><b>' + M(d.stockValue) + '</b><small>' + d.inStock + L(' صنف له رصيد', ' items in stock') + '</small></div>' +
+          '<div><span>' + L('الاستهلاك', 'Usage') + (d.consFrom ? ' <small>' + L('من ', 'since ') + C.fmtDate(d.consFrom) + '</small>' : '') + '</span><b>' + (d.consV != null ? M(d.consV) : '—') + '</b><small>' + (d.consV != null ? L('بقيمة الصرف والجرد', 'from issues and counts') : L('يظهر بعد الجرد أو الصرف', 'shows after counts or issues')) + '</small></div>' +
+          '<div class="hl"><span>' + L('تكلفة الفرد في اليوم', 'Cost per person per day') + '</span><b>' + (d.perPerson != null ? M(d.perPerson, 2) : '—') + '</b><small>' + (d.perPerson != null ? C.fmtMoney(d.pdays, 0) + L(' فرد-يوم', ' person-days') : (p ? L('بعد أول استهلاك مسجل', 'after the first recorded usage') : L('اكتب العمالة أولًا', 'set the manpower first'))) + '</small></div>' +
+          '<div' + (d.alerts.length ? ' class="warn"' : '') + '><span>' + L('تنبيهات', 'Alerts') + '</span><b>' + d.alerts.length + '</b><small>' + d.alerts.filter(function (a) { return a.lvl === 'high'; }).length + L(' عاجل', ' urgent') + '</small></div>' +
+          '<div><span>' + L('طلبات مفتوحة', 'Open requests') + '</span><b>' + (d.openPO.length + d.openPR.length) + '</b><small>' + d.openPR.length + ' PR · ' + d.openPO.length + ' LPO</small></div>' +
+          '<div' + (!d.lastCount || C.diffDays(d.lastCount, S.today) > 30 ? ' class="warn"' : '') + '><span>' + L('آخر جرد', 'Last count') + '</span><b>' + (d.lastCount ? C.fmtDate(d.lastCount) : '—') + '</b><small>' + (d.lastCount ? L('منذ ', '') + C.diffDays(d.lastCount, S.today) + L(' يوم', ' days ago') : L('لم يتم جرد بعد', 'no count yet')) + '</small></div></div>' +
+        '<div class="pn-actions">' + [['out', L('الصرف اليومي', 'Daily issues')], ['ord', L('الطلب الذكي', 'Smart order')], ['last', L('اطلب زي آخر مرة', 'Order like last time')], ['cnt', L('جرد', 'Stock count')], ['req', L('طلبات الشراء', 'Requests')]].map(function (a) { return '<button class="btn" data-pa="' + a[0] + '">' + a[1] + '</button>'; }).join('') + '</div>' +
+        '<div class="pn-grid"><div class="card"><h3>' + L('تنبيهات الأصناف', 'Item alerts') + (d.alerts.length ? ' <span class="nb">' + d.alerts.length + '</span>' : '') + '</h3>' +
+          (d.alerts.length ? '<div class="pn-al">' + d.alerts.slice(0, 12).map(function (a) { return '<div class="lv-' + a.lvl + '"><b>' + esc(a.item.name) + '</b><span>' + (I18N.get() === 'en' ? a.en : a.ar) + '</span></div>'; }).join('') + '</div>' + (d.alerts.length ? '<button class="btn sm pri" data-pa="ord" style="margin-top:8px">' + L('اطلب الأصناف دي', 'Order these items') + '</button>' : '') :
+            '<div class="empty">' + (p ? L('مفيش أصناف قربت تخلص ✓', 'No item is running low ✓') : L('اكتب العمالة في التخطيط علشان التنبيهات تتحسب بالأيام', 'Set the manpower so alerts are worked out in days')) + '</div>') + '</div>' +
+          '<div class="card"><h3>' + L('المشتريات والاستهلاك — آخر 6 شهور', 'Purchases and usage — last 6 months') + '</h3><div class="pn-tr">' + d.trend.map(function (t) { return '<div><i class="a" style="height:' + Math.max(2, Math.round(t.rec / mx * 100)) + '%" title="' + M(t.rec) + '"></i><i class="b" style="height:' + Math.max(t.iss ? 2 : 0, Math.round(t.iss / mx * 100)) + '%" title="' + M(t.iss) + '"></i><span>' + C.periodLabel(t.m).replace(/ 20(\d\d)$/, " '$1") + '</span></div>'; }).join('') + '</div>' +
+          '<div class="pn-lg"><span><i class="a"></i>' + L('مشتريات', 'Purchases') + '</span><span><i class="b"></i>' + L('منصرف', 'Issued') + '</span></div></div>' +
+          '<div class="card"><h3>' + L('الطلبات المفتوحة', 'Open requests') + '</h3>' + (d.openPR.length + d.openPO.length ? '<div class="pn-al">' + d.openPR.map(function (x) { return '<div class="lv-low"><b>' + esc(x.doc_no) + '</b><span>' + C.fmtDate(x.date) + ' · ' + L('لم يتحول لأمر شراء', 'not converted to LPO') + '</span></div>'; }).join('') + d.openPO.map(function (c) { return '<div class="lv-mid"><b>' + esc(c.po.po_no) + '</b><span>' + C.fmtDate(c.po.date) + ' · ' + (c.state === 'Open' ? L('لم يُستلم', 'not received') : L('مستلم جزئيًا', 'part received')) + ' · ' + M(c.total) + '</span></div>'; }).join('') + '</div>' : '<div class="empty">' + L('لا توجد طلبات مفتوحة', 'No open requests') + '</div>') + '</div>' +
+          '<div class="card"><h3>' + L('الأكثر استهلاكًا', 'Most used') + '</h3>' + (d.top.length ? Charts.hbars({ items: d.top.map(function (t) { return { label: t.item.name, value: t.v }; }), max: 8, total: 1 }) : '<div class="empty">' + L('يظهر بعد تسجيل الصرف أو الجرد', 'Shows after issues or counts are recorded') + '</div>') + '</div></div>' +
+        '<div class="hint" style="margin-top:8px">' + L('معدل الاستهلاك: ', 'Usage rate: ') + basisTxt(d.basis, d.forecast.rates.days) + '</div>';
+      var pe = $('[data-pedit]', z); if (pe) pe.onclick = function () { st.planEdit = true; dashView(); };
+      var pc = $('[data-pcancel]', z); if (pc) pc.onclick = function () { st.planEdit = false; dashView(); };
+      var ps = $('[data-psave]', z); if (ps) ps.onclick = function () { var v = {}; $$('[data-pp]', z).forEach(function (i) { v[i.dataset.pp] = i.value; }); savePlan(lc, v, function () { st.planEdit = false; st.oopt = null; dashView(); }); };
+      $$('[data-pa]', z).forEach(function (b) { b.onclick = function () { var k = b.dataset.pa; if (k === 'last') { st.omode = 'last'; st.ord = {}; k = 'ord'; } else if (k === 'ord' && b.closest('.pn-grid')) { st.omode = 'smart'; st.sugg = true; } show(k); }; });
     }
 
     /* the pantry's own requests: the same PR / LPO forms (and numbering) as Procurement, shown and created here */
@@ -9693,6 +9954,7 @@ var Entry = (function () {
       st.k = k; $$('[data-pt]', el).forEach(function (a) { a.classList.toggle('on', a.dataset.pt === k); }); z._qf = null; z._fopt = null;
       if (k === 'inv') return invView();
       if (k === 'cnt') return cntView();
+      if (k === 'dash') return dashView();
       if (k === 'stk') return stkView();
       if (k === 'out') return outView();
       if (k === 'ord') return ordView();
@@ -9713,7 +9975,7 @@ var Entry = (function () {
     }
     $$('[data-pt]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); show(a.dataset.pt); }; });
     $$('[data-ploc]', el).forEach(function (b) { b.onclick = function () { st.loc = b.dataset.ploc; st.cnt = {}; st.out = {}; st.ord = {}; $$('[data-ploc]', el).forEach(function (x) { x.classList.toggle('on', x === b); }); show(st.k); }; });
-    if (isO && (st.k === 'out' || st.k === 'ord' || st.k === 'req')) st.k = 'stk';
+    if (isO && (st.k === 'out' || st.k === 'ord' || st.k === 'req' || st.k === 'dash')) st.k = 'stk';
     show(st.k);
   }
 
@@ -10759,7 +11021,7 @@ var Control = (function () {
       var gaps = cc.gaps.map(function (x) { return item(x); }).join('');
       if (st.tab === 'all' || st.tab === 'tasks') h += panel('gaps', I.clock, L('تذكير بالإدخال', 'Data-entry reminders'), cc.gaps.length, gaps || emptyOk(L('كل الإدخالات محدّثة', 'All entries are up to date')), { tone: '' });
     }
-    if (show('stock')) h += panel('stock', I.box, L('أصناف تحتاج إعادة طلب', 'Items to re-order'), cc.stock.length, cc.stock.length ? cc.stock.map(function (x) { return '<button type="button" class="cc-i lv-' + x.level + '" data-go=\'' + esc(JSON.stringify(x.go)) + '\'><span class="cc-bar"></span><span class="cc-t"><span>' + esc(x.item) + '</span><small>' + esc(UX.secLabel(x.sec)) + ' · ' + L('الرصيد ', 'Balance ') + C.fmtInt(x.close) + ' / ' + L('حد الطلب ', 'par ') + C.fmtInt(x.par) + ' ' + esc(x.unit) + '</small></span>' + lvl(x.level) + '</button>'; }).join('') : emptyOk(L('المخزون فوق حدود إعادة الطلب', 'Stock is above re-order levels')), { tone: 'ok' });
+    if (show('stock')) h += panel('stock', I.box, L('أصناف تحتاج إعادة طلب', 'Items to re-order'), cc.stock.length, cc.stock.length ? cc.stock.map(function (x) { return '<button type="button" class="cc-i lv-' + x.level + '" data-go=\'' + esc(JSON.stringify(x.go)) + '\'><span class="cc-bar"></span><span class="cc-t"><span>' + esc(x.item) + '</span><small>' + esc(UX.secLabel(x.sec)) + ' · ' + (x.close == null ? esc(String(I18N.get() === 'en' ? x.en : x.ar).split(' — ').slice(1).join(' — ')) : L('الرصيد ', 'Balance ') + C.fmtInt(x.close) + ' / ' + L('حد الطلب ', 'par ') + C.fmtInt(x.par) + ' ' + esc(x.unit)) + '</small></span>' + lvl(x.level) + '</button>'; }).join('') : emptyOk(L('المخزون فوق حدود إعادة الطلب', 'Stock is above re-order levels')), { tone: 'ok' });
     if (show('activity')) h += panel('activity', I.refresh, L('آخر النشاطات', 'Recent activity'), null, '<div data-act>' + activityHtml() + '</div>', { span: st.tab === 'activity' ? 3 : 1 });
     if (st.tab === 'all') {
       var bvRows = bv.rows.filter(function (r) { return r.budget != null || r.actual; });
@@ -12872,11 +13134,11 @@ var Protect = (function () {
     if (hv.length) out.push({ lv: hh ? 'high' : 'mid', ar: hv.length + ' ملاحظة في سلامة البيانات (تكرارات محتملة) — راجعها قبل التقارير', en: hv.length + ' data-integrity note(s) (possible duplicates) — review before reporting', health: 1 });
     if (!p.daily) out.push({ lv: 'high', ar: 'النسخ اليومي للشيت متوقف', en: 'The daily copy of the spreadsheet is off' });
     else if (p.sheet_at && age(p.sheet_at) > 2) out.push({ lv: 'high', ar: 'آخر نسخة للشيت ' + when(p.sheet_at), en: 'Last spreadsheet copy: ' + when(p.sheet_at) });
-    if (!p.weekly) out.push({ lv: 'high', ar: 'النسخ الأسبوعي للصور والعقود والفواتير غير مفعّل', en: 'The weekly copy of photos, contracts and invoices is off' });
+    if (!p.weekly) out.push({ lv: 'high', ar: 'النسخ التلقائي للصور والعقود والفواتير غير مفعّل', en: 'The weekly copy of photos, contracts and invoices is off' });
     else if (!p.files_at || age(p.files_at) > 8) out.push({ lv: 'mid', ar: 'الصور والعقود لم تُنسخ منذ أكثر من أسبوع', en: 'Photos and contracts not copied for over a week' });
     if (Number(p.files_pending) > 0) out.push({ lv: 'mid', ar: p.files_pending + ' ملف في انتظار النسخ (يكتمل تلقائيًا)', en: p.files_pending + ' file(s) waiting to be copied (completes automatically)' });
-    if (!p.email) out.push({ lv: 'mid', ar: 'لم يُحدَّد بريد استلام النسخة الأسبوعية', en: 'No e-mail set for the weekly copy' });
-    else if (p.weekly && p.mail_at && age(p.mail_at) > 8) out.push({ lv: 'mid', ar: 'آخر نسخة بالبريد ' + when(p.mail_at), en: 'Last e-mailed copy: ' + when(p.mail_at) });
+    if (!p.email) out.push({ lv: 'mid', ar: 'لم يُحدَّد بريد استلام النسخة الدورية', en: 'No e-mail set for the weekly copy' });
+    else if (p.weekly && p.mail_at && age(p.mail_at) > (p.every === 'DAILY' ? 2 : p.every === 'EVERY2' ? 3 : 8)) out.push({ lv: 'mid', ar: 'آخر نسخة بالبريد ' + when(p.mail_at), en: 'Last e-mailed copy: ' + when(p.mail_at) });
     if (Number(p.unlinked) > 0) out.push({ lv: 'low', ar: p.unlinked + ' وحدة/سيارة بدون مجلد ثابت', en: p.unlinked + ' unit(s)/car(s) without a fixed folder' });
     if (p.mail_err) out.push({ lv: 'mid', ar: 'البريد: ' + p.mail_err, en: 'E-mail: ' + p.mail_err });
     if (p.mailf_err) out.push({ lv: 'mid', ar: 'إرسال الملفات بالبريد: ' + p.mailf_err, en: 'E-mailing files: ' + p.mailf_err });
@@ -12920,8 +13182,9 @@ var Protect = (function () {
       tile(IC.link, L('مجلد لكل وحدة وسيارة', 'A folder per unit & car'), (p.units - p.unlinked) + ' / ' + p.units, L('كل مستند يُحفظ في مجلد صاحبه تلقائيًا', 'Every document goes to its own folder automatically'), !(Number(p.unlinked) > 0),
         Number(p.unlinked) > 0 ? '<button class="btn sm" data-pr-link>' + L('ربط الكل', 'Link all') + '</button>' : '') +
       '</div>' +
-      '<div class="pr-cfg"><div class="fld"><label>' + L('بريد استلام النسخة الأسبوعية', 'E-mail for the weekly copy') + '</label><input class="inp" type="email" dir="ltr" data-pr-email value="' + esc(p.email || '') + '" placeholder="name@saffly.com"><div class="hint">' + L('بريد الشركة (Outlook) — تبقى معك نسخة لو تعطّل حساب Google', 'Company e-mail (Outlook) — you keep a copy even if the Google account fails') + '</div></div>' +
-      '<div class="fld"><label>' + L('يوم النسخ الأسبوعي', 'Weekly copy day') + '</label><select class="inp" data-pr-day>' + DAYS.map(function (d) { return '<option value="' + d[0] + '"' + (p.day === d[0] ? ' selected' : '') + '>' + L(d[1], d[2]) + '</option>'; }).join('') + '</select><div class="hint">' + L('الساعة ' + ((p.hour + 1) % 24) + ':00 بتوقيت القاهرة', 'At ' + ((p.hour + 1) % 24) + ':00 Cairo time') + '</div></div>' +
+      '<div class="pr-cfg"><div class="fld"><label>' + L('بريد استلام النسخة الدورية', 'E-mail for the scheduled copy') + '</label><input class="inp" type="email" dir="ltr" data-pr-email value="' + esc(p.email || '') + '" placeholder="name@saffly.com"><div class="hint">' + L('بريد الشركة (Outlook) — تبقى معك نسخة لو تعطّل حساب Google', 'Company e-mail (Outlook) — you keep a copy even if the Google account fails') + '</div></div>' +
+      '<div class="fld"><label>' + L('التكرار التلقائي (الملفات + البريد)', 'Automatic run (files + e-mail)') + '</label><select class="inp" data-pr-every>' + [['DAILY', 'كل يوم', 'Every day'], ['EVERY2', 'كل 48 ساعة', 'Every 48 hours'], ['WEEKLY', 'مرة في الأسبوع', 'Once a week']].map(function (d) { return '<option value="' + d[0] + '"' + ((p.every || 'WEEKLY') === d[0] ? ' selected' : '') + '>' + L(d[1], d[2]) + '</option>'; }).join('') + '</select><div class="hint">' + L('بيشتغل لوحده على سيرفر Google — مش لازم السيستم يكون مفتوح. البريد بيبعت البيانات كاملة + الملفات الجديدة بس.', 'Runs on Google’s servers by itself — the system need not be open. The e-mail carries all data + only new files.') + '</div></div>' +
+      '<div class="fld"' + ((p.every || 'WEEKLY') === 'WEEKLY' ? '' : ' hidden') + ' data-pr-dayf><label>' + L('يوم النسخ الأسبوعي', 'Weekly copy day') + '</label><select class="inp" data-pr-day>' + DAYS.map(function (d) { return '<option value="' + d[0] + '"' + (p.day === d[0] ? ' selected' : '') + '>' + L(d[1], d[2]) + '</option>'; }).join('') + '</select><div class="hint">' + L('الساعة ' + ((p.hour + 1) % 24) + ':00 بتوقيت القاهرة', 'At ' + ((p.hour + 1) % 24) + ':00 Cairo time') + '</div></div>' +
       '<button class="btn pri" data-pr-save>' + L('حفظ', 'Save') + '</button><span class="grow"></span><button class="btn" data-bk-json>' + L('تنزيل كل البيانات (JSON)', 'Download all data (JSON)') + '</button></div>' +
       '<div class="infobox pr-note">' + L('<b>ماذا يحمي كل جزء؟</b> الشيت = كل الأرقام والسجلات · الملفات = العقود والصور والفواتير نفسها (لا يُحذف أي ملف من النسخة حتى لو حُذف الأصل) · البريد = البيانات والملفات خارج Google لو تعطّل الحساب. لا تُرسل كلمات المرور ولا الحسابات في أي نسخة.',
         '<b>What does each part protect?</b> Spreadsheet = every figure and record · Files = the contracts, photos and invoices themselves (a copy is never deleted, even if the original is) · E-mail = the data and the files outside Google, in case the account fails. Passwords and accounts are never included in any copy.') + '</div></div>';
@@ -12930,15 +13193,16 @@ var Protect = (function () {
     var after = function (st) { S.protect = st; main(z, st); if (window.Dash && Dash.refreshBanner) Dash.refreshBanner(); };
     $('[data-pr-on]', box).onchange = function () {
       var c = this, v = c.checked;
-      if (v && !$('[data-pr-email]', box).value.trim()) U.toast(L('فُعّلت الحماية — أضف بريد الاستلام لتصلك النسخة الأسبوعية', 'Protection on — add the e-mail to receive the weekly copy'), 'info');
+      if (v && !$('[data-pr-email]', box).value.trim()) U.toast(L('فُعّلت الحماية — أضف بريد الاستلام لتصلك النسخة الدورية', 'Protection on — add the e-mail to receive the weekly copy'), 'info');
       c.disabled = true;
       U.call('api_protectSet', { on: v }).then(function (st) { U.toast(v ? L('تم تشغيل الحماية التلقائية', 'Automatic protection on') : L('تم إيقاف الحماية التلقائية', 'Automatic protection off'), v ? 'ok' : 'info'); after(st); })
         .catch(function (e) { c.checked = !v; c.disabled = false; U.toast(U.errMsg(e), 1); });
     };
+    var ev = $('[data-pr-every]', box); if (ev) ev.onchange = function () { var f = $('[data-pr-dayf]', box); if (f) f.hidden = ev.value !== 'WEEKLY'; };
     $('[data-pr-save]', box).onclick = function () {
       var b = this; busy(b, true);
-      U.call('api_protectSet', { email: $('[data-pr-email]', box).value.trim(), day: $('[data-pr-day]', box).value }).then(function (st) {
-        S.settings.protect_email = st.email; S.settings.protect_day = st.day; U.toast(L('تم الحفظ', 'Saved')); after(st);
+      U.call('api_protectSet', { email: $('[data-pr-email]', box).value.trim(), day: $('[data-pr-day]', box).value, every: $('[data-pr-every]', box).value }).then(function (st) {
+        S.settings.protect_email = st.email; S.settings.protect_day = st.day; S.settings.protect_every = st.every; U.toast(st.weekly ? L('تم الحفظ — الجدول اتعدّل', 'Saved — schedule updated') : L('تم الحفظ — شغّل الحماية التلقائية علشان الجدول يشتغل', 'Saved — switch automatic protection on for the schedule to run')); after(st);
       }).catch(function (e) { busy(b, false); U.toast(U.errMsg(e), 1); });
     };
     $('[data-pr-sheet]', box).onclick = function () { var b = this; busy(b, true); U.call('api_backupNow').then(function (r) { U.toast(L('تم إنشاء نسخة الشيت: ', 'Spreadsheet copy created: ') + r.name); return U.call('api_protectInfo'); }).then(function (st) { after(st); listCopies(z); }).catch(function (e) { busy(b, false); U.toast(U.errMsg(e), 1); }); };
@@ -12975,9 +13239,21 @@ var Protect = (function () {
     ];
     steps.forEach(function (x) { x.st = x.fn ? 'wait' : 'skip'; x.msg = x.fn ? '' : x.skip; });
     var t0 = Date.now();
+    /* progress: each step weighs what it took last time (kept on this device); inside a step the bar moves with the time
+       spent against that estimate and never passes 95% of the step before the step really finishes */
+    var DK = 'saffly_bk_dur', est = [40, 90, 120, 3];
+    try { var sv = JSON.parse(localStorage.getItem(DK) || 'null'); if (sv && sv.length === est.length) est = sv.map(function (v, k) { return v > 0 ? v : est[k]; }); } catch (e) { }
+    var pct = function () {
+      var tot = 0, got = 0;
+      steps.forEach(function (x, k) { if (!x.fn) return; tot += est[k]; if (x.st === 'ok' || x.st === 'err') got += est[k]; else if (x.st === 'run') got += est[k] * Math.min(0.95, (Date.now() - x.t0) / 1000 / est[k]); });
+      return tot ? Math.min(100, Math.round(got / tot * 100)) : 0;
+    };
+    var left = function () { var s2 = 0; steps.forEach(function (x, k) { if (!x.fn) return; if (x.st === 'wait') s2 += est[k]; else if (x.st === 'run') s2 += Math.max(5, est[k] - (Date.now() - x.t0) / 1000); }); return Math.round(s2); };
+    var tick = null;
+    var bar = function (done) { var v = done ? 100 : pct(); return '<div class="pr-pct"><div class="pr-pct-h"><b>' + v + '%</b><span>' + (done ? L('اكتمل', 'Done') : L('تقريبًا — متبقي حوالي ', 'approx. — about ') + (left() >= 60 ? Math.ceil(left() / 60) + L(' دقيقة', ' min left') : left() + L(' ثانية', ' s left'))) + '</span></div><div class="pr-pct-b"><i style="width:' + v + '%"></i></div></div>'; };
     var draw = function (done) {
       var bad = steps.filter(function (x) { return x.st === 'err'; }).length;
-      el.innerHTML = '<div class="card pr-run' + (done ? (bad ? ' bad' : ' ok') : '') + '"><h3>' + (done ? (bad ? L('اكتملت النسخة مع ملاحظات', 'Backup finished with notes') : L('تمت النسخة الشاملة ✓', 'Full backup complete ✓')) : L('جارٍ النسخ الشامل… لا تغلق الصفحة', 'Full backup running… keep this page open')) + '</h3><ol>' +
+      el.innerHTML = '<div class="card pr-run' + (done ? (bad ? ' bad' : ' ok') : '') + '"><h3>' + (done ? (bad ? L('اكتملت النسخة مع ملاحظات', 'Backup finished with notes') : L('تمت النسخة الشاملة ✓', 'Full backup complete ✓')) : L('جارٍ النسخ الشامل… لا تغلق الصفحة', 'Full backup running… keep this page open')) + '</h3>' + bar(done) + '<ol>' +
         steps.map(function (x) { return '<li class="' + x.st + '"><i></i><div><b>' + L(x.ar, x.en) + '</b>' + (x.msg ? '<span>' + esc(x.msg) + '</span>' : x.st === 'run' ? '<span>' + L('جارٍ التنفيذ…', 'Working…') + '</span>' : '') + '</div></li>'; }).join('') + '</ol>' +
         (done ? '<div class="hint">' + L('المدة: ', 'Time: ') + Math.max(1, Math.round((Date.now() - t0) / 1000)) + L(' ثانية · الأماكن بالأسفل', ' s · locations below') + '</div>' : '') + '</div>';
     };
@@ -12987,10 +13263,13 @@ var Protect = (function () {
     var next = function () {
       while (i < steps.length && !steps[i].fn) i++;
       if (i >= steps.length) return finish();
-      var x = steps[i]; x.st = 'run'; draw(false);
-      x.fn().then(function (m) { x.st = 'ok'; x.msg = m || ''; }, function (e) { x.st = 'err'; x.msg = U.errMsg(e); }).then(function () { i++; next(); });
+      var x = steps[i], k = i; x.st = 'run'; x.t0 = Date.now(); draw(false);
+      if (!tick) tick = setInterval(function () { var b = el.querySelector('.pr-pct'); if (b && RUN) b.outerHTML = bar(false); }, 700);
+      x.fn().then(function (m) { x.st = 'ok'; x.msg = m || ''; }, function (e) { x.st = 'err'; x.msg = U.errMsg(e); }).then(function () { if (x.st === 'ok') x.secs = (Date.now() - x.t0) / 1000; i++; next(); });
     };
     var finish = function () {
+      if (tick) { clearInterval(tick); tick = null; }
+      try { localStorage.setItem(DK, JSON.stringify(est.map(function (v, k) { return steps[k] && steps[k].secs ? Math.round(steps[k].secs) : v; }))); } catch (e) { }
       RUN = false; draw(true);
       var bad = steps.some(function (x) { return x.st === 'err'; });
       U.toast(bad ? L('اكتملت النسخة مع ملاحظات — راجع الخطوات', 'Backup finished with notes — check the steps') : L('تمت النسخة الاحتياطية الشاملة', 'Full backup complete'), bad ? 'info' : 'ok');
@@ -14415,13 +14694,24 @@ var Overview = (function () {
       var cnt = moves.filter(function (x) { return x.move === 'جرد'; }).reduce(function (a, x) { return x.date > a ? x.date : a; }, '');
       var inStock = all.rows.filter(function (r) { return r.close > 0; }).length, below = all.rows.filter(function (r) { return r.below; }).length;
       return '<div class="card sov-st"><div class="sov-st-h"><h3>' + o[1] + '</h3><span class="grow"></span>' +
-        '<button class="btn sm" data-pango="' + o[0] + '|out">' + L('الصرف اليومي', 'Daily issues') + '</button><button class="btn sm" data-pango="' + o[0] + '|ord">' + L('طلب كميات', 'Order') + '</button><button class="btn sm pri" data-pango="' + o[0] + '|stk">' + L('فتح المخزن', 'Open store') + '</button></div>' +
+        '<button class="btn sm" data-pango="' + o[0] + '|out">' + L('الصرف اليومي', 'Daily issues') + '</button><button class="btn sm" data-pango="' + o[0] + '|ord">' + L('طلب كميات', 'Order') + '</button><button class="btn sm pri" data-pango="' + o[0] + '|dash">' + L('فتح المخزن', 'Open store') + '</button></div>' +
         (moves.length ? '<div class="sov-st-k"><div><span>' + L('قيمة الرصيد', 'Stock value') + '</span><b>' + money(all.totals.value) + '</b></div><div><span>' + L('أصناف لها رصيد', 'Items in stock') + '</span><b>' + inStock + '</b></div>' +
           '<div' + (below ? ' class="warn"' : '') + '><span>' + L('تحت حد الطلب', 'Below re-order') + '</span><b>' + below + '</b></div><div><span>' + L('منصرف الفترة', 'Issued this period') + '</span><b>' + money(per.totals.issV) + '</b></div>' +
           '<div><span>' + L('آخر جرد', 'Last count') + '</span><b>' + (cnt ? '<bdi dir="ltr">' + C.fmtDate(cnt) + '</bdi>' : '—') + '</b></div></div>'
           : '<div class="sov-st-e">' + L('لا يوجد رصيد مسجل لهذا المخزن بعد — ابدأ بجرد افتتاحي، ثم سجّل الاستلام والصرف اليومي.', 'No stock recorded for this store yet — start with an opening count, then record receipts and daily issues.') + ' <a href="#" data-pango="' + o[0] + '|cnt">' + L('الجرد الافتتاحي ←', 'Opening count →') + '</a></div>') + '</div>';
     });
     return '<div class="sov-stores">' + cards.join('') + '</div>';
+  }
+  /* housing: who is coming (new hires / visitors), whether a bed is reserved, and the free beds now */
+  function accArrivals(ctx) {
+    var open = ctx.T('acc_arrivals').filter(function (a) { return a.stage !== 'Arrived' && a.arrival_date; }).sort(function (a, b) { return a.arrival_date < b.arrival_date ? -1 : 1; });
+    var free = 0; try { free = C.sum(C.accModel(ctx, ctx.today).units.filter(function (o) { return o.unit.type !== 'Guest'; }), function (o) { return o.available; }); } catch (e) { }
+    var noUnit = open.filter(function (a) { return a.needs_housing !== false && !a.unit_id; });
+    var unitName = function (id) { var u = id && ctx.byId('acc_units', id); return u ? u.name : ''; };
+    return '<div class="card sov-st" style="margin:0 0 14px"><div class="sov-st-h"><h3>' + L('الوافدين الجدد والأسرّة الفاضية', 'New arrivals & free beds') + '</h3><span class="grow"></span><button class="btn sm pri" data-arrgo>＋ ' + L('إضافة وافد جديد', 'Add a new arrival') + '</button></div>' +
+      '<div class="sov-st-k"><div><span>' + L('أسرّة فاضية النهارده', 'Free beds today') + '</span><b>' + free + '</b></div><div><span>' + L('قادمين', 'Coming') + '</span><b>' + open.length + '</b></div><div' + (noUnit.length ? ' class="warn"' : '') + '><span>' + L('من غير وحدة محجوزة', 'No unit reserved') + '</span><b>' + noUnit.length + '</b></div></div>' +
+      (open.length ? '<div class="pn-al" style="margin-top:10px">' + open.slice(0, 6).map(function (a) { var d = C.diffDays(ctx.today, a.arrival_date); return '<div class="lv-' + (a.needs_housing !== false && !a.unit_id ? (d <= 7 ? 'high' : 'mid') : 'low') + '"><b>' + esc(a.full_name) + (a.title ? ' <small>· ' + esc(a.title) + '</small>' : '') + '</b><span>' + (d < 0 ? L('متأخر', 'overdue') : d === 0 ? L('يصل النهارده', 'today') : L('بعد ', 'in ') + d + L(' يوم', ' days')) + ' · ' + (a.needs_housing === false ? L('مش محتاج سكن', 'no housing') : a.unit_id ? esc(unitName(a.unit_id)) : L('لسه مالوش وحدة', 'no unit yet')) + '</span></div>'; }).join('') + '</div>'
+        : '<div class="sov-st-e" style="margin-top:8px">' + L('مفيش وافدين مسجلين. سجّل الموظف الجديد بتاريخ وصوله، والسيستم يقترح الشاليهات اللي فيها سرير فاضي يومها، ويحجزله، وينبهك قبلها بـ ', 'No arrivals recorded. Enter the new hire with his arrival date: the system suggests units with a free bed that day, reserves one, and reminds you ') + (C.num(ctx.set('arrival_alert_days', 14)) || 14) + L(' يوم في مركز التحكم.', ' days ahead in the Control Center.') + '</div>') + '</div>';
   }
   /* cleaning: who cleans where, and what we pay — the office company (fixed monthly) and the site company (by attendance) */
   function clnCompanies(ctx, rg) {
@@ -14485,6 +14775,7 @@ var Overview = (function () {
       (lt.length ? kp(L('أيام مسجلة في الفترة', 'Days recorded'), '<bdi dir="ltr">' + Object.keys(days).length + ' / ' + elapsed + '</bdi>', inP.length + L(' سطر', ' lines')) : '') + '</div>';
     if (sec === 'pan') h += panStores(ctx, rg);
     if (sec === 'cln') h += clnCompanies(ctx, rg);
+    if (sec === 'acc') h += accArrivals(ctx);
     var mx = Math.max.apply(null, trend.map(function (t) { return t.v; }).concat([1]));
     h += '<div class="sov-grid"><div class="card sov-c"><h3>' + L('آخر 6 فترات', 'Last 6 periods') + '</h3><div class="sov-tr">' + trend.map(function (t, i) {
       return '<div class="sov-b' + (i === trend.length - 1 ? ' cur' : '') + '"><em>' + (t.v ? Charts.fmt(t.v) : '') + '</em><i style="height:' + Math.max(2, Math.round(t.v / mx * 100)) + '%"></i><span>' + esc(t.l) + '</span></div>';
@@ -14494,6 +14785,7 @@ var Overview = (function () {
       (open.length ? '<div class="sov-open">' + open.slice(0, 6).map(function (t) { return '<div class="lv-' + (t.level || 'low') + '"' + (t.go ? ' data-ovt=\'' + esc(JSON.stringify(t.go)) + '\'' : '') + '>' + esc(en ? (t.en || t.ar) : (t.ar || t.en)) + '</div>'; }).join('') + (open.length > 6 ? '<a href="#" data-ovctl>' + L('كل البنود في مركز التحكم ←', 'All items in the Control Center →') + '</a>' : '') + '</div>' : '<div class="sov-none">✓ ' + L('لا توجد بنود مفتوحة', 'Nothing open') + '</div>') + '</div></div>';
     z.innerHTML = '<div class="sov">' + h + '</div>';
     U.$$('[data-ovgo]', z).forEach(function (bt) { bt.onclick = function () { go({ page: 'sec', sec: sec, tab: bt.dataset.ovgo, explicit: true }); }; });
+    var ag = z.querySelector('[data-arrgo]'); if (ag) ag.onclick = function () { go({ page: 'sec', sec: 'acc', tab: 'arrivals', explicit: true }); };
     U.$$('[data-clnrep]', z).forEach(function (bt) { bt.onclick = function () { App.openReport('cln', 'clnCompany', { svcCompany: bt.dataset.clnrep, fromMonth: ctx.today.slice(0, 4) + '-01-01', toMonth: C.monthStart(ctx.today) }); }; });
     U.$$('[data-pango]', z).forEach(function (bt) { bt.onclick = function (e) { e.preventDefault(); var p = bt.dataset.pango.split('|'); window.PAN_GO = { loc: p[0], k: p[1] }; go({ page: 'sec', sec: 'pan', tab: 'entry', explicit: true }); }; });
     U.$$('[data-ovt]', z).forEach(function (el) { el.onclick = function () { try { go(JSON.parse(el.dataset.ovt)); } catch (e) {} }; });
@@ -14869,7 +15161,7 @@ var App = (function () {
     bus: { logs: ['bus_log'], masters: ['bus_buses', 'bus_terms'] },
     meal: { logs: ['meal_log', 'meal_orders'], masters: ['meal_types', 'meal_prices', 'meal_locations'] },
     acc: { logs: ['acc_payments', 'acc_housing', 'acc_maintenance', 'acc_docs'], masters: ['acc_units', 'acc_contracts', 'acc_people'] },
-    pan: { logs: ['pan_moves'], masters: ['pan_items', 'pan_prices'] },
+    pan: { logs: ['pan_moves'], masters: ['pan_items', 'pan_prices', 'pan_plan'] },
     cln: { logs: ['cln_log'], masters: ['svc_contracts', 'cln_workers', 'cln_rates', 'cln_holidays'] },
     fw: { logs: ['fw_log'], masters: ['fw_items', 'fw_prices'] },
     car: { logs: ['fw_refuels', 'car_maint', 'car_purchases', 'car_docs', 'car_custody'], masters: ['fw_cars', 'car_drivers', 'car_service_plans'] },
@@ -15288,6 +15580,7 @@ var App = (function () {
       '<button class="btn" data-psetup aria-expanded="' + (P.psOpen ? 'true' : 'false') + '">📄 ' + L('إعداد الصفحة', 'Page setup') + (P.paper && P.paper !== 'auto' || P.orient && P.orient !== 'auto' ? ' <span class="nb">' + (P.paper && P.paper !== 'auto' ? P.paper : 'A4') + (P.orient === 'landscape' ? ' ↔' : P.orient === 'portrait' ? ' ↕' : '') + '</span>' : '') + '</button>' +
       (r.id === 'grnPrint' && P.grn ? (function () { var g = U.ctx().byId('proc_grn', P.grn) || {}; return g.signed_file ? '<a class="btn" target="_blank" href="' + esc(g.signed_file) + '">📎 ' + L('النسخة الموقّعة', 'Signed copy') + '</a>' : '<button class="btn warn" data-gsign2>⬆ ' + L('رفع النسخة الموقّعة', 'Upload signed copy') + '</button>'; })() : '') +
       (r.id === 'genOps' && window.OpsDeck ? '<button class="btn" data-rpptx>⬇ PowerPoint</button>' : '') +
+      '<button class="btn" data-rsig>✍ ' + L('التوقيعات', 'Signatures') + (P._sig && Object.keys(P._sig).length ? ' <span class="nb">' + Object.keys(P._sig).length + '</span>' : '') + '</button>' +
       '<button class="btn" data-rcust>✎ ' + L('العنوان والتوقيعات', 'Title & signatures') + '</button><button class="btn" data-rxl>' + L('Excel', 'Excel') + '</button><button class="btn dark" data-print>🖨 طباعة / PDF</button></div>';
     var seg = function (k, opts) { var v = P[k] || 'auto'; return '<div class="seg sm">' + opts.map(function (o) { return '<button type="button" data-ps="' + k + '" data-v="' + o[0] + '" class="' + (v === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>'; };
     var psRow = '<div class="ps-row"' + (P.psOpen ? '' : ' hidden') + '><span>' + L('المقاس', 'Paper') + '</span>' + seg('paper', [['auto', L('تلقائي', 'Auto')], ['A4', 'A4'], ['A3', 'A3']]) +
@@ -15351,7 +15644,7 @@ var App = (function () {
     $$('[data-rp]', z).forEach(function (el) {
       el.onchange = function () {
         var k = el.dataset.rp, v = el.type === 'checkbox' ? el.checked : el.value;
-        if (k === 'id') { st.id = v; reportsPage(z, sec); return; }
+        if (k === 'id') { st.id = v; delete P._sig; reportsPage(z, sec); return; }
         if (k === 'rq') { var q = (P._q || []).filter(function (o) { return o.v === v; })[0]; if (q) P.range = { from: q.a, to: q.b }; reportsPage(z, sec); return; }
         if (k === 'rfrom' || k === 'rto') { if (!v) return; P.range = k === 'rfrom' ? { from: v, to: P.range.to < v ? v : P.range.to } : { from: P.range.from > v ? v : P.range.from, to: v }; reportsPage(z, sec); return; }
         else if (k === 'mfrom') P.fromMonth = v + '-01'; else if (k === 'mto') P.toMonth = v + '-01';
@@ -15365,6 +15658,7 @@ var App = (function () {
       b.onclick = function () { var cy = ctx.cycle(sec), k = C.periodShift(C.periodKey(P.range.from, cy), +b.dataset.pstep), rg = C.periodRange(k, cy); P.range = { from: rg.from, to: rg.to }; reportsPage(z, sec); };
     });
     $('[data-rcust]', z).onclick = function () { customizeReport(r, P, draw); };
+    $('[data-rsig]', z).onclick = function () { reportSignatures(r, P, function () { reportsPage(z, sec); }); };
     var gs2 = $('[data-gsign2]', z); if (gs2) gs2.onclick = function () { Entry.uploadSigned(P.grn, function () { reportsPage(z, sec); }); };
     $('[data-psetup]', z).onclick = function () { P.psOpen = !P.psOpen; var rw = $('.ps-row', z); rw.hidden = !P.psOpen; this.setAttribute('aria-expanded', P.psOpen ? 'true' : 'false'); };
     $$('[data-ps]', z).forEach(function (b) { b.onclick = function () { P[b.dataset.ps] = b.dataset.v; reportsPage(z, sec); }; });
@@ -15422,6 +15716,14 @@ var App = (function () {
     // the report's key figures (coloured boxes) on top of the first sheet
     var kp = $$('.kband .k', root).slice(0, 12).map(function (k) { var v = txt($('.v', k) || k), l = txt($('.l', k) || k), n = /^\(?-?[\d,]+(\.\d+)?\)?$/.test(v) ? Number(v.replace(/[(),]/g, '')) * (/^\(/.test(v) ? -1 : 1) : null; return { l: l, v: n !== null && !isNaN(n) ? n : v }; });
     if (kp.length) sheets[0].kpis = kp;
+    // the signature block (with the pictures chosen under «Signatures») under the last table
+    var sgc = (last.signs || []).filter(function (c) { return !c.off && c.l; });
+    if (sgc.length) {
+      var ls = sheets[sheets.length - 1], n = Math.max(2, ls.columns.length), pos = function (i) { return Math.min(n - 1, Math.floor(i * n / sgc.length)); };
+      var rowOf = function (f) { var row = []; for (var i = 0; i < n; i++) row.push(''); sgc.forEach(function (c, i) { row[pos(i)] = f(c) || ''; }); return row; };
+      var imgs = []; sgc.forEach(function (c, i) { var d = c.sig ? Sign.data(c.sig) : ''; if (d) imgs.push({ col: pos(i), dataUrl: d, h: 50 }); });
+      ls.post = (ls.post || []).concat([{ cells: [], ht: 12 }, { cells: rowOf(function (c) { return c.l; }), style: 'bold' }, { cells: [], ht: imgs.length ? 42 : 26, images: imgs }, { cells: rowOf(function (c) { return c.n; }), style: 'bold' }, { cells: rowOf(function (c) { return c.w; }) }]);
+    }
     XLSX.download(window.__repPdfName ? window.__repPdfName() : U.fileName([title]), sheets, { rtl: !en && !/[a-z]{4}/i.test(title), title: title });
   }
   function firstAccMonth() { var d = U.rows('acc_contracts').map(function (c) { return c.statement_from || c.start; }).filter(Boolean).sort()[0]; return d ? C.monthStart(d) : C.monthStart(U.S().today); }
@@ -15703,6 +16005,40 @@ var App = (function () {
       if (shown === 'cache') { U.toast(L('لا يوجد اتصال — تُعرض آخر نسخة محفوظة على الجهاز', 'Offline — showing the last copy saved on this device'), 1); return; }
       document.body.innerHTML = '<div class="loading"><div style="max-width:520px;text-align:center"><h2 style="color:var(--navy)">تعذّر فتح المنظومة</h2><div class="errbox">' + esc(U.errMsg(e)) + '</div><button class="btn" onclick="App.logout()">خروج</button></div></div>';
     });
+  }
+
+  /* put signature pictures on a report before printing / sending: your own for anyone; somebody else's (e.g. the approver) only for the owner — logged */
+  function reportSignatures(r, P, redraw) {
+    var Lt = Reports.last(), S = U.S(), me = S.user || {}, full = !!(me.owner || me.full), staff = (S.staff || []).filter(function (p) { return p.sign_ts; });
+    var cols = (Lt.signs || []).map(function (c, i) { return Object.assign({ i: i }, c); }).filter(function (c) { return !c.off && c.l; });
+    var cur = P._sig || {}, mine = staff.filter(function (p) { return p.id === me.id; })[0];
+    if (!cols.length) { U.toast(L('التقرير ده مفيهوش خانات توقيع', 'This report has no signature columns'), 1); return; }
+    var opts = function (c) {
+      var o = [{ v: '', l: L('— بدون توقيع —', '— no signature —') }];
+      if (mine) o.push({ v: me.id, l: L('توقيعي — ', 'My signature — ') + (mine.name_en || mine.name) });
+      if (full) staff.filter(function (p) { return p.id !== me.id; }).forEach(function (p) { o.push({ v: p.id, l: (p.name_en || p.name) + (p.title_en ? ' — ' + p.title_en : '') }); });
+      return o.map(function (x) { return '<option value="' + esc(x.v) + '"' + ((cur[c.i] || '') === x.v ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('');
+    };
+    var body = (mine ? '' : '<div class="warnbox" style="margin-bottom:10px">' + L('مفيش توقيع مرفوع لحسابك — ارفعه من «ملفي الشخصي».', 'No signature on your account yet — upload it from “My profile”.') + '</div>') +
+      '<div class="infobox" style="margin-bottom:10px">' + L('اختار التوقيع اللي يظهر في كل خانة <b>للطباعة دي</b> بعد ما تراجع الأرقام. ', 'Choose the signature shown in each column <b>for this print</b>, after you have checked the figures. ') + (full ? L('تقدر تحط توقيع المعتمد (زي مديرك) — بيتسجل في سجل التعديلات مين حطه وعلى أنهي تقرير.', 'You can place the approver’s signature (e.g. your manager’s) — it is logged who placed it and on which report.') : L('تقدر تحط توقيعك انت بس.', 'You can place your own signature only.')) + '</div>' +
+      '<div class="tbl-wrap"><table class="t"><thead><tr><th>' + L('الخانة', 'Column') + '</th><th>' + L('الاسم في التقرير', 'Name on the report') + '</th><th>' + L('التوقيع', 'Signature') + '</th><th class="c">' + L('اسمه ومسماه', 'His name & title') + '</th></tr></thead><tbody>' +
+      cols.map(function (c) { return '<tr><td><b>' + esc(c.l) + '</b></td><td>' + esc(c.n || '—') + (c.w ? '<small class="sub2">' + esc(c.w) + '</small>' : '') + '</td><td><select class="inp" data-sgc="' + c.i + '">' + opts(c) + '</select></td><td class="c"><input type="checkbox" data-sgn="' + c.i + '" checked title="' + esc(L('اكتب اسم صاحب التوقيع ومسماه في الخانة', 'Write the signer’s name and title in the column')) + '"></td></tr>'; }).join('') +
+      '</tbody></table></div>';
+    var ov = U.modal(L('التوقيعات على التقرير', 'Signatures on the report'), body,
+      '<button class="btn" data-sgx>' + L('شيل كل التوقيعات', 'Remove all') + '</button><span class="grow"></span><button class="btn pri" data-sgok>' + L('تطبيق', 'Apply') + '</button>');
+    $('[data-sgx]', ov).onclick = function () { delete P._sig; U.close(ov); redraw(); };
+    $('[data-sgok]', ov).onclick = function () {
+      var map = {}, ids = [], ovs = (P._ov && P._ov.signs ? P._ov.signs : (Lt.signs || []).map(function (c) { return { l: c.l, n: c.n, w: c.w, off: c.off }; })).map(function (c) { return Object.assign({}, c); });
+      $$('[data-sgc]', ov).forEach(function (sel) {
+        var i = +sel.dataset.sgc, v = sel.value; if (!v) return;
+        map[i] = v; if (ids.indexOf(v) < 0) ids.push(v);
+        var p = staff.filter(function (x) { return x.id === v; })[0], nm = $('[data-sgn="' + i + '"]', ov);
+        if (p && nm && nm.checked && ovs[i]) { ovs[i].n = p.name_en || p.name; if (p.title_en) ovs[i].w = p.title_en; }
+      });
+      var apply = function () { if (ids.length) { P._sig = map; P._ov = Object.assign({}, P._ov || {}, { signs: ovs }); } else delete P._sig; U.close(ov); redraw(); };
+      if (!ids.length) { apply(); return; }
+      U.call('api_signUse', (r.name || r.id) + (P.range ? ' · ' + P.range.from + '→' + P.range.to : ''), ids).then(apply).catch(function (e) { U.toast(U.errMsg(e), 1); });
+    };
   }
 
   /* edit the report title, subtitle, signature columns and footer — this print only, this report, or all reports */
