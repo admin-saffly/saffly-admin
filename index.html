@@ -16045,15 +16045,26 @@ var App = (function () {
   function customizeReport(r, P, redraw) {
     var Lt = Reports.last(), S = U.S(), admin = S.user.role === 'Admin';
     var sg = (Lt.signs || []).slice(); sg.push({ l: '', n: '', w: '', off: true });
+    var me = S.user || {}, full = !!(me.owner || me.full), staff = (S.staff || []).filter(function (p) { return p.sign_ts; }), cur = P._sig || {}, ov = null;
+    var sigSel = function (i) {
+      var o = [{ v: '', l: L('— بدون —', '— none —') }];
+      staff.forEach(function (p) { if (p.id === me.id || full) o.push({ v: p.id, l: (p.id === me.id ? L('توقيعي — ', 'Mine — ') : '') + (p.name_en || p.name) }); });
+      return '<select class="inp" data-csig="' + i + '">' + o.map(function (x) { return '<option value="' + esc(x.v) + '"' + ((cur[i] || '') === x.v ? ' selected' : '') + '>' + esc(x.l) + '</option>'; }).join('') + '</select>';
+    };
+    var applySig = function (then) {
+      var map = {}, ids = []; $$('[data-csig]', ov).forEach(function (e) { if (e.value) { map[+e.dataset.csig] = e.value; if (ids.indexOf(e.value) < 0) ids.push(e.value); } });
+      if (!ids.length) { delete P._sig; then(); return; }
+      U.call('api_signUse', (r.name || r.id), ids).then(function () { P._sig = map; then(); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
+    };
     var inp = function (k, v, ph) { return '<input class="inp" dir="auto" data-ck="' + k + '" value="' + esc(v == null ? '' : v) + '" placeholder="' + esc(ph || '') + '">'; };
     var body = '<div class="fgrid" style="grid-template-columns:1fr 1fr"><div class="fld" style="grid-column:1/-1"><label>' + L('عنوان التقرير', 'Report title') + '</label>' + inp('title', Lt.title, Lt.baseTitle) + '</div>' +
       '<div class="fld" style="grid-column:1/-1"><label>' + L('السطر تحت العنوان', 'Line under the title') + '</label>' + inp('sub', Lt.sub, '') + '</div>' +
       '<div class="fld"><label>' + L('النص على يمين العنوان', 'Text beside the period') + '</label>' + inp('right', Lt.right, Lt.baseRight) + '</div>' +
       '<div class="fld"><label>' + L('سطر نهاية الصفحة', 'Footer line') + '</label>' + inp('footer', Lt.footer, Lt.baseFooter) + '</div></div>' +
-      '<h3 style="margin:18px 0 8px">' + L('خانات التوقيع', 'Signature columns') + '</h3><div class="tbl-wrap"><table class="t"><thead><tr><th class="c">' + L('إظهار', 'Show') + '</th><th>' + L('العنوان', 'Heading') + '</th><th>' + L('الاسم', 'Name') + '</th><th>' + L('المسمى الوظيفي', 'Job title') + '</th></tr></thead><tbody>' +
-      sg.map(function (c, i) { return '<tr><td class="c"><input type="checkbox" data-cs="' + i + '" data-f="on"' + (c.off ? '' : ' checked') + '></td><td><input class="inp" dir="auto" data-cs="' + i + '" data-f="l" value="' + esc(c.l || '') + '" placeholder="' + (i >= (Lt.signs || []).length ? esc(L('خانة إضافية (اختياري)', 'Extra column (optional)')) : '') + '"></td><td><input class="inp" dir="auto" data-cs="' + i + '" data-f="n" value="' + esc(c.n || '') + '"></td><td><input class="inp" dir="auto" data-cs="' + i + '" data-f="w" value="' + esc(c.w || '') + '"></td></tr>'; }).join('') +
+      '<h3 style="margin:18px 0 8px">' + L('خانات التوقيع', 'Signature columns') + '</h3><div class="tbl-wrap"><table class="t"><thead><tr><th class="c">' + L('إظهار', 'Show') + '</th><th>' + L('العنوان', 'Heading') + '</th><th>' + L('الاسم', 'Name') + '</th><th>' + L('المسمى الوظيفي', 'Job title') + '</th><th>' + L('التوقيع (للطباعة دي)', 'Signature (this print)') + '</th></tr></thead><tbody>' +
+      sg.map(function (c, i) { return '<tr><td class="c"><input type="checkbox" data-cs="' + i + '" data-f="on"' + (c.off ? '' : ' checked') + '></td><td><input class="inp" dir="auto" data-cs="' + i + '" data-f="l" value="' + esc(c.l || '') + '" placeholder="' + (i >= (Lt.signs || []).length ? esc(L('خانة إضافية (اختياري)', 'Extra column (optional)')) : '') + '"></td><td><input class="inp" dir="auto" data-cs="' + i + '" data-f="n" value="' + esc(c.n || '') + '"></td><td><input class="inp" dir="auto" data-cs="' + i + '" data-f="w" value="' + esc(c.w || '') + '"></td><td>' + (i < (Lt.signs || []).length ? sigSel(i) : '') + '</td></tr>'; }).join('') +
       '</tbody></table></div><p class="hint" style="margin-top:10px">' + L('«لهذه الطباعة» لا يحفظ شيئًا. «حفظ لهذا التقرير» يثبّت التعديل على هذا التقرير فقط. «حفظ كافتراضي» يغيّر خانات التوقيع وسطر النهاية في كل التقارير.', '“This print only” saves nothing. “Save for this report” keeps the change on this report only. “Save as default” changes the signature columns and footer on every report.') + '</p>';
-    var ov = U.modal(L('العنوان والتوقيعات — ', 'Title & signatures — ') + L(r.name, r.name), body,
+    ov = U.modal(L('العنوان والتوقيعات — ', 'Title & signatures — ') + L(r.name, r.name), body,
       '<button class="btn" data-cx="tmp">' + L('لهذه الطباعة فقط', 'This print only') + '</button>' + (admin ? '<button class="btn pri" data-cx="rep">' + L('حفظ لهذا التقرير', 'Save for this report') + '</button><button class="btn" data-cx="all">' + L('حفظ كافتراضي لكل التقارير', 'Save as default for all reports') + '</button><button class="btn danger" data-cx="reset">' + L('رجوع للأصل', 'Reset') + '</button>' : '') + '<button class="btn" data-close>' + L('رجوع', 'Back') + '</button>');
     function read() {
       var o = {}, v = function (k) { return $('[data-ck="' + k + '"]', ov).value.trim(); };
@@ -16067,11 +16078,11 @@ var App = (function () {
     }
     function allCustom() { try { return JSON.parse((S.settings || {}).rep_custom || '{}') || {}; } catch (e) { return {}; } }
     function saveSettings(map, msg) {
-      return U.call('api_saveSettings', map).then(function (res) { S.settings = res.settings; S.data.core_settings.forEach(function (x) { if (x.key in map) x.value = map[x.key]; }); U.rebuild(); U.close(ov); delete P._ov; redraw(); U.toast(msg); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
+      return new Promise(function (ok) { applySig(ok); }).then(function () { return U.call('api_saveSettings', map); }).then(function (res) { S.settings = res.settings; S.data.core_settings.forEach(function (x) { if (x.key in map) x.value = map[x.key]; }); U.rebuild(); U.close(ov); delete P._ov; redraw(); U.toast(msg); }).catch(function (e) { U.toast(U.errMsg(e), 1); });
     }
     $$('[data-cx]', ov).forEach(function (b) { b.onclick = function () {
       var k = b.dataset.cx, o = read(), all = allCustom();
-      if (k === 'tmp') { P._ov = o; U.close(ov); redraw(); return; }
+      if (k === 'tmp') { applySig(function () { P._ov = o; U.close(ov); redraw(); }); return; }
       if (k === 'rep') { all[r.id] = o; saveSettings({ rep_custom: JSON.stringify(all) }, L('تم الحفظ لهذا التقرير ✓', 'Saved for this report ✓')); return; }
       if (k === 'reset') { delete all[r.id]; saveSettings({ rep_custom: JSON.stringify(all) }, L('رجع التقرير للأصل ✓', 'Report reset ✓')); return; }
       if (k === 'all') {
