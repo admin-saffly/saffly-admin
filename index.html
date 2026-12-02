@@ -3486,6 +3486,14 @@ html[dir=rtl] .rp.grn .grn-tot{margin:8px auto 0 0}
 .rp .signs .sig-img img.on,.rp .grn-signs .sig-img img.on{display:block}
 .rp .signs .ln.s{margin-top:2px}
 .rp .grn-signs .sig-img{height:14mm;display:flex;align-items:flex-end;justify-content:center}
+/* iPhone / iPad printing: fit the page width Safari gives (it ignores @page size) — no cut-off edges */
+@media print{
+  html.ios,html.ios body{width:auto!important}
+  html.ios .rep-zone,html.ios .rep-scale,html.ios #main,html.ios .main,html.ios .layout{direction:ltr!important;width:auto!important;max-width:none!important;overflow:visible!important;transform:none!important;zoom:1!important}
+  html.ios .rp{width:auto!important;max-width:100%!important;min-height:0!important;height:auto!important;padding:4mm 3mm!important;zoom:1!important;box-sizing:border-box}
+  html.ios .rp table{width:100%!important;table-layout:auto}
+  html.ios .rp .signs{gap:8mm}
+}
 
 /* ============ Operations & Administration Report — 16:9 slides ============ */
 @page ops{size:13.333in 7.5in;margin:0}
@@ -15274,7 +15282,12 @@ var App = (function () {
   /* fit a report page that runs slightly longer than its sheet (up to 30%) onto one sheet; longer statements are left to continue */
   var MM = 96 / 25.4;
   var REPZ = (function () { try { return localStorage.getItem('saf_rep_zoom') || 'fit'; } catch (e) { return 'fit'; } })();
+  /* iPhone / iPad: Safari ignores the page size and margins we ask for and prints on its own A4 with margins,
+     so the report is laid out to the paper width there instead of fixed millimetres (see html.ios in reports.css) */
+  var IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (IOS) document.documentElement.classList.add('ios');
   function printFit(sc) {
+    if (IOS) return;
     $$('.rp', sc).forEach(function (pg) {
       pg.style.zoom = ''; pg.classList.remove('pf-fit');
       var cls = pg.className, land = /\bland\b|ps-a4l|ps-a3l/.test(cls), a3 = /ps-a3/.test(cls);
