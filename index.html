@@ -5339,11 +5339,13 @@ var Reports = (function () {
     var W = [ctx.set('prepared_by', ''), ctx.set('reviewed_by', ''), ctx.set('approved_by', '')];
     var cols = signCols(Lb.map(function (l, i) { return { l: l, n: N[i], w: W[i] }; }));
     if (!cols.length) return '';
-    return '<div class="signs avoid" style="grid-template-columns:repeat(' + cols.length + ',1fr)">' + cols.map(function (c) { return '<div><div>' + esc(c.l) + '</div>' + (c.sig ? '<div class="sig-img"><img data-sig="' + esc(c.sig) + '" alt=""></div>' : '') + '<div class="ln' + (c.sig ? ' s' : '') + '"></div>' + (c.n ? '<div class="nm">' + esc(c.n) + '</div>' : '') + '<div class="who">' + esc(c.w || '') + '</div></div>'; }).join('') + '</div>';
+    var anySig = cols.some(function (c) { return c.sig; }); // reserve the same signature space in every column so the lines stay level
+    return '<div class="signs avoid" style="grid-template-columns:repeat(' + cols.length + ',1fr)">' + cols.map(function (c) { return '<div><div>' + esc(c.l) + '</div>' + (anySig ? '<div class="sig-img">' + (c.sig ? '<img data-sig="' + esc(c.sig) + '" alt="">' : '') + '</div>' : '') + '<div class="ln' + (anySig ? ' s' : '') + '"></div>' + (c.n ? '<div class="nm">' + esc(c.n) + '</div>' : '') + '<div class="who">' + esc(c.w || '') + '</div></div>'; }).join('') + '</div>';
   }
   function boxSigns(base, cls) {
     var cols = signCols(base); if (!cols.length) return '';
-    return '<div class="grn-signs' + (cls ? ' ' + cls : '') + ' avoid">' + cols.map(function (c) { return '<div><span>' + esc(c.l) + '</span><b>' + esc(c.n || '') + '</b>' + (c.w ? '<small>' + esc(c.w) + '</small>' : '') + (c.sig ? '<div class="sig-img"><img data-sig="' + esc(c.sig) + '" alt=""></div>' : '<i></i>') + '</div>'; }).join('') + '</div>';
+    var anySig = cols.some(function (c) { return c.sig; });
+    return '<div class="grn-signs' + (cls ? ' ' + cls : '') + ' avoid">' + cols.map(function (c) { return '<div><span>' + esc(c.l) + '</span><b>' + esc(c.n || '') + '</b>' + (c.w ? '<small>' + esc(c.w) + '</small>' : '') + (anySig ? '<div class="sig-img">' + (c.sig ? '<img data-sig="' + esc(c.sig) + '" alt="">' : '') + '</div>' : '<i></i>') + '</div>'; }).join('') + '</div>';
   }
   function foot(ctx, extra) { var t = has(OV.footer) ? OV.footer : ctx.set('footer_text', 'SAFfly Admin & HR   •   Internal use'); LAST.footer = t; LAST.baseFooter = ctx.set('footer_text', 'SAFfly Admin & HR   •   Internal use'); return '<div class="foot">Generated ' + C.fmtDate(ctx.today) + '   •   ' + esc(t) + (extra ? '   •   ' + extra : '') + '</div>'; }
   function page(inner, cls) { return '<div class="rp' + (cls ? ' ' + cls : '') + '">' + inner + '</div>'; }
