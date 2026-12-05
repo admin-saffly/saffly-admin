@@ -15951,7 +15951,7 @@ var App = (function () {
   function arrBadge() { try { var n = U.rows('acc_arrivals').filter(function (a) { return a.stage !== 'Arrived'; }).length; return n ? ' <span class="nb">' + n + '</span>' : ''; } catch (e) { return ''; } }
   /* ---------------- section ---------------- */
   function section(m) {
-    var S = U.S(), sec = route.sec, ui = SEC_UI[sec], sname = U.secName(sec);
+    var S = U.S(), sec = route.sec, ui = SEC_UI[sec] || { logs: [], masters: [] }, sname = U.secName(sec);
     chip(sec);
     var tabs = [['entry', 'إدخال سريع'], ['log', 'السجلات'], ['master', 'البيانات الأساسية والأسعار'], ['adj', 'اعتمادات وتسويات وضرائب'], ['reports', 'التقارير']];
     if (sec === 'proc') tabs = [['entry', 'الفواتير والاستلام والمدفوعات'], ['log', 'السجلات'], ['adj', 'تسويات وضرائب'], ['reports', 'التقارير']];
