@@ -8957,7 +8957,7 @@ var U = (function () {
   /* ---------------- list view ---------------- */
   function listView(el, t, opts) {
     opts = opts || {};
-    var s = sch(t), st = el._lv = el._lv || { q: '', showCancel: false, period: opts.period === undefined ? null : opts.period, sort: null, f: {}, from: '', to: '', showF: false };
+    var s = sch(t), st = el._lv = el._lv || { q: '', showCancel: false, period: opts.period === undefined ? null : opts.period, sort: null, f: {}, from: '', to: '', showF: opts.period !== undefined && !!(opts.sec) };
     st.f = st.f || {};
     // opened from an alert / notification: show exactly the rows behind it (all periods), with a banner to clear it
     if (opts.focus && opts.focus.t === t && !opts.focus._used) {
@@ -16923,7 +16923,7 @@ var App = (function () {
     if (tab === 'arrivals' && sec === 'acc') { Arrivals.render(z, route); return; }
     if (tab === 'ops') OpsEditor.render(z);
     else if (tab === 'entry') { if (sec === 'proc' && route.sub) { z._pr = { tab: route.sub, isec: route.isec, po: route.po }; route.sub = null; route.isec = null; route.po = null; } if (sec === 'car') { Cars.render(z, route, go); } else if (sec === 'pc') { Petty.render(z, go); } else if (sec === 'emp') { People.render(z); } else Entry[sec](z); }
-    else if (tab === 'log') subTables(z, ui.logs, { sec: sec, period: U.ctx().currentPeriod(sec) });
+    else if (tab === 'log') subTables(z, ui.logs, { sec: sec, period: null }); // logs open on every record; the period and the filters narrow them
     else if (tab === 'master') subTables(z, ui.masters.concat(['core_suppliers']), { sec: sec });
     else if (tab === 'adj') subTables(z, (ui.approvals || []).concat(['core_settlements', 'core_taxes']), { sec: sec, secFilter: true });
     else if (tab === 'reports') reportsPage(z, sec);
