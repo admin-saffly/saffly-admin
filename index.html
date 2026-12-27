@@ -11230,11 +11230,29 @@ var Entry = (function () {
     var ctx = U.ctx(), V = U.rows('proc_invoices').filter(function (v) { return v.status !== 'Cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; }).map(function (v) { return C.invCalc(ctx, v); });
     z.innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>' + L('الفاتورة', 'Invoice') + '</th><th>' + L('التاريخ', 'Date') + '</th><th>' + L('المورد', 'Supplier') + '</th><th>' + L('القسم', 'Section') + '</th><th class="n">' + L('الصافي', 'Net') + '</th><th>' + L('المطابقة', 'Check') + '</th><th>GRN</th><th class="n">' + L('المدفوع', 'Paid') + '</th><th class="n">' + L('المتبقي', 'Due') + '</th><th>' + L('الحالة', 'Status') + '</th><th></th></tr></thead><tbody>' +
       (V.length ? V.map(function (c) { var v = c.inv, chk = c.paperDiff == null ? '—' : Math.abs(c.paperDiff) < 0.5 ? '<span class="pill ok">' + L('مطابق', 'Match') + '</span>' : '<span class="pill bad">' + M(c.paperDiff, 2) + '</span>';
-        return '<tr><td><b>' + esc(v.invoice_no) + '</b>' + (v.e_invoice_id ? '<div class="hint" dir="ltr">' + esc(v.e_invoice_id) + '</div>' : '') + '</td><td>' + C.fmtDate(v.date) + '</td><td>' + esc(v.supplier) + '</td><td>' + esc(U.secName(v.section)) + '</td><td class="n"><b>' + M(c.net, 2) + '</b></td><td>' + chk + '</td><td>' + (c.grn ? esc(c.grn.grn_no) : '—') + '</td><td class="n">' + M(c.paid, 2) + '</td><td class="n">' + M(c.due, 2) + '</td><td><span class="pill ' + (c.state === 'Paid' ? 'ok' : c.state === 'Unpaid' ? 'warn' : 'info') + '">' + c.state + '</span></td><td style="white-space:nowrap">' +
+        return '<tr><td><b>' + esc(v.invoice_no) + '</b>' + (v.e_invoice_id ? '<div class="hint" dir="ltr">' + esc(v.e_invoice_id) + '</div>' : '') + '</td><td>' + C.fmtDate(v.date) + '</td><td>' + esc(v.supplier) + '</td><td>' + esc(U.secName(v.section)) + '</td><td class="n"><b>' + M(c.net, 2) + '</b></td><td>' + chk + '</td><td>' + (c.grn ? esc(c.grn.grn_no) : !/^(fw|wtr)$/.test(v.section) && U.sch('proc_grn').canWrite ? '<button class="btn sm pri" data-vgrn="' + v.id + '">GRN +</button>' : '—') + '</td><td class="n">' + M(c.paid, 2) + '</td><td class="n">' + M(c.due, 2) + '</td><td><span class="pill ' + (c.state === 'Paid' ? 'ok' : c.state === 'Unpaid' ? 'warn' : 'info') + '">' + c.state + '</span></td><td style="white-space:nowrap">' +
           (v.file_url ? '<a class="btn sm" target="_blank" href="' + esc(v.file_url) + '">' + L('الملف', 'File') + '</a> ' : '') + ((v.section === 'fw' || v.section === 'wtr') && !c.deliveries.length ? '<button class="btn sm" data-vlink="' + v.id + '">' + L('ربط التوريدات', 'Link deliveries') + '</button> ' : '') + (c.due > 0.01 ? '<button class="btn sm pri" data-vpay="' + v.id + '">' + L('سداد', 'Pay') + '</button>' : '') + '</td></tr>'; }).join('') : '<tr><td colspan="11" class="empty">' + L('لا توجد فواتير مسجلة', 'No invoices recorded') + '</td></tr>') + '</tbody></table></div>';
     var el = z.closest('[data-pz]').parentNode;
+    $$('[data-vgrn]', z).forEach(function (b) { b.onclick = function () { grnFromInvoice(U.ctx().byId('proc_invoices', b.dataset.vgrn), function () { invRegister(z); }); }; });
     $$('[data-vlink]', z).forEach(function (b) { b.onclick = function () { linkDeliveries(U.ctx().byId('proc_invoices', b.dataset.vlink), function () { invRegister(z); }); }; });
     $$('[data-vpay]', z).forEach(function (b) { b.onclick = function () { var v = U.ctx().byId('proc_invoices', b.dataset.vpay), c = C.invCalc(U.ctx(), v), st = el._pr; st.tab = 'pay'; st.payPre = { supplier: v.supplier, section: v.section, invoice_id: v.id, amount: c.due, kind: 'سداد فاتورة', reference: 'Invoice ' + v.invoice_no }; procurement(el); }; });
+  }
+
+  /* an invoice already received (a tax invoice means the goods came): its GRN in one click — the items it put in the store,
+     the VAT as on the invoice, the receiver = the user; nothing is added to the store again */
+  function grnFromInvoice(v, done) {
+    if (!v) return;
+    var ctx = U.ctx(), c = C.invCalc(ctx, v), mt = v.section === 'ofs' ? 'ofs_moves' : 'pan_moves', it = v.section === 'ofs' ? 'ofs_items' : 'pan_items';
+    var mv = ctx.T(mt).filter(function (m) { return m.move === 'استلام' && m.invoice_no === v.invoice_no; });
+    var lines = mv.length ? mv.map(function (m, i) { var x = ctx.byId(it, m.item_id) || {}; return { line_no: i + 1, kind: 'سلعة', item_code: x.code || '', description: x.name || '', unit: x.unit || '', qty: C.num(m.qty), unit_price: C.num(m.price_override), vat_rate: 0, wht_rate: 0 }; })
+      : c.lines.map(function (l, i) { return { line_no: i + 1, kind: l.row.kind || 'سلعة', description: l.row.description, unit: l.row.unit || '', qty: C.num(l.row.qty), unit_price: C.num(l.row.unit_price), vat_rate: 0, wht_rate: 0 }; });
+    if (c.vat > 0.005) lines.push({ line_no: lines.length + 1, kind: 'سلعة', description: 'VAT 14% — as per e-invoice', unit: 'invoice', qty: 1, unit_price: c.vat, vat_rate: 0, wht_rate: 0 });
+    var ho = /head|office/i.test(v.location || '');
+    var h = { grn_no: nextGrnNo(), date: v.date, invoice_no: v.invoice_no, invoice_date: v.date, delivery_location: ho ? 'SAFfly Head Office – Cairo' : 'SAFfly Site – Ain Sokhna', received_by: meName(), section: v.section, supplier: v.supplier };
+    U.confirmBox(L('إصدار إذن استلام للفاتورة ', 'Issue a GRN for invoice ') + v.invoice_no + ' — ' + M(c.net, 2) + L(' ج — ', ' EGP — ') + (lines.length - (c.vat > 0.005 ? 1 : 0)) + L(' بند؟', ' lines?'), L('إصدار', 'Issue')).then(function (ok) {
+      if (!ok) return;
+      saveGrn(h, lines, [], [], function (res) { U.call('api_save', 'proc_invoices', { id: v.id, grn_id: res.grn.id }).then(function (r) { if (r.ok) { U.upsert('proc_invoices', r.row); U.rebuild(); } if (done) done(); }); }, 'fw_log');
+    });
   }
 
   /* ---- registers ---- */
