@@ -10334,7 +10334,7 @@ var Entry = (function () {
   function dieselList(z, st, toGrn) {
     var S = U.S(), ctx = U.ctx();
     var f = st.lf = st.lf || { from: '2000-01-01', to: '2100-12-31', loc: '' }; // all deliveries by default; the month or dates narrow it
-    var rows = U.rows('fw_log').filter(function (r) { return C.inRange(r.date, f.from, f.to) && (!f.loc || (r.location || 'Site') === f.loc); }).map(function (r) { return C.fwRow(ctx, r); }).sort(function (a, b) { return a.row.date < b.row.date ? -1 : 1; });
+    var rows = U.rows('fw_log').filter(function (r) { return C.inRange(r.date, f.from, f.to) && (!f.loc || (r.location || 'Site') === f.loc); }).map(function (r) { return C.fwRow(ctx, r); }).sort(function (a, b) { return a.row.date < b.row.date ? 1 : a.row.date > b.row.date ? -1 : 0; }); // newest first
     st.gsel = st.gsel || {};
     var months = []; U.rows('fw_log').forEach(function (r) { var m = String(r.date).slice(0, 7); if (m && months.indexOf(m) < 0) months.push(m); }); months.sort().reverse();
     var tot = { q: 0, g: 0, f: 0, v: 0, w: 0 }; rows.forEach(function (x) { tot.q += C.num(x.row.qty); tot.g += x.goods; tot.f += x.freight; tot.v += x.vat; tot.w += x.wht; });
@@ -10915,7 +10915,7 @@ var Entry = (function () {
     var locs = []; supRows.forEach(function (r) { var l = r.location || 'Site'; if (locs.indexOf(l) < 0) locs.push(l); });
     st.dloc = st.dloc && (st.dloc === 'all' || locs.indexOf(st.dloc) >= 0) ? st.dloc : (locs.length > 1 ? 'all' : (locs[0] || 'all'));
     // one GRN for the Port and one for the Site (or all together): the deliveries shown follow the location chosen
-    var rows = supRows.filter(function (r) { return st.dloc === 'all' || (r.location || 'Site') === st.dloc; }).map(function (r) { return rowFn(ctx, r); }).sort(function (a, b) { return a.row.date < b.row.date ? -1 : 1; });
+    var rows = supRows.filter(function (r) { return st.dloc === 'all' || (r.location || 'Site') === st.dloc; }).map(function (r) { return rowFn(ctx, r); }).sort(function (a, b) { return a.row.date < b.row.date ? 1 : a.row.date > b.row.date ? -1 : 0; }); // newest first
     st.dsel = st.dsel || {};
     Object.keys(st.dsel).forEach(function (k) { if (!rows.some(function (x) { return x.row.id === k; })) delete st.dsel[k]; });
     var LOCN = { Site: 'SAFfly Site – Ain Sokhna', Port: 'SAFfly Port – Ain Sokhna' };
