@@ -8985,6 +8985,17 @@ var U = (function () {
       return a;
     }
     function strip(h) { var d = document.createElement('div'); d.innerHTML = h; return d.textContent.trim(); }
+    /* a log with a quantity and a kind (meals: meal / sandwich; items…): the total of each kind for the rows shown */
+    function typeTotals(a) {
+      var qf = fieldOf(t, 'qty'), kf = ['type_id', 'item_id'].map(function (k) { return fieldOf(t, k); }).filter(function (f) { return f && f.t === 'ref'; })[0];
+      if (!s.log || !qf || !kf || !a.length) return '';
+      var by = {}, order = [];
+      a.forEach(function (r) { if (r.status === 'Cancelled') return; var k = r[kf.k] || ''; if (!(k in by)) { by[k] = 0; order.push(k); } by[k] += C.num(r.qty); });
+      if (!order.length) return '';
+      var all = C.sum(order, function (k) { return by[k]; });
+      order.sort(function (x, y) { return by[y] - by[x]; });
+      return '<div class="dz-kpis lv-tt"><div><span>' + L('الإجمالي', 'Total') + '</span><b>' + C.fmtInt(all) + '</b></div>' + (order.length > 1 ? order.map(function (k) { return '<div><span>' + esc(k ? valText(t, kf, k) : '—') + '</span><b>' + C.fmtInt(by[k]) + '</b></div>'; }).join('') : '') + '</div>';
+    }
     function exportXlsx() {
       var a = data(), en = window.I18N && I18N.get() === 'en', tr = function (x) { return en && window.I18N ? I18N.tr(x) : x; };
       var columns = cols.map(function (k) { var f = fieldOf(t, k); return { h: tr(f ? f.l : k), t: f && f.t === 'date' ? 'd' : isNumF(f) ? 'n' : 's' }; })
@@ -9016,6 +9027,7 @@ var U = (function () {
             vals.sort(function (x, y) { return String(valText(t, f, x)).localeCompare(String(valText(t, f, y)), 'ar'); });
             return '<div class="fld"><label>' + esc(f.l) + '</label><select class="inp" data-lv-ff="' + f.k + '"><option value="">الكل</option>' + vals.map(function (v) { return '<option value="' + esc(v) + '"' + (String(st.f[f.k]) === String(v) ? ' selected' : '') + '>' + esc(f.t === 'bool' ? (v === 'true' ? '✓' : '—') : valText(t, f, v)) + '</option>'; }).join('') + '</select></div>';
           }).join('') + (nF ? '<button class="btn sm lnk-btn" data-lv-clear>مسح الفلاتر</button>' : '') + '</div>' : '') +
+        typeTotals(a) +
         '<div class="tbl-wrap"><table class="t' + (cols.length + (opts.extra ? opts.extra.length : 0) >= 10 ? ' dense' : '') + '"><thead><tr>' + cols.map(function (k) { var f = fieldOf(t, k); var isN = f && (f.t === 'num' || f.t === 'int' || f.t === 'date'); var arrow = sk === k ? ' ↑' : sk === '-' + k ? ' ↓' : ''; return '<th data-sort="' + k + '" class="sortable' + (isN ? ' n' : '') + (arrow ? ' sorted' : '') + '">' + esc(f ? f.l : k) + '<span class="sa">' + arrow + '</span></th>'; }).join('') +
         (opts.extra ? opts.extra.map(function (x) { return '<th' + (x.n ? ' class="n"' : ' class="c"') + '>' + esc(x.h) + '</th>'; }).join('') : '') + '<th></th></tr></thead><tbody>' +
         (a.length ? (function () { var bandK = (s.log && cols.indexOf('date') >= 0 && (!sk || /^-?date$/.test(sk))) ? 'date' : '', lastD = null, band = 1; return a.slice(0, lim).map(function (r) {
