@@ -5999,15 +5999,22 @@ var Reports = (function () {
       { v: dq ? M(dPay / dq, 3) : '—', l: 'Effective EGP / litre', s: 'goods + freight + VAT − WHT' }, { v: I(r.pendingGrn), l: 'Deliveries without GRN' }]);
     if (dz.length) {
       var g = sumF(dz, function (x) { return x.goods; }), f = sumF(dz, function (x) { return x.freight; }), v = sumF(dz, function (x) { return x.vat; }), w = sumF(dz, function (x) { return x.wht; });
-      h += '<div class="cols avoid"><div><h4>Diesel cost build-up</h4><table class="taxbox"><tbody><tr><td>Diesel (goods) — ' + I(dq) + ' L</td><td class="n">' + M(g, 2) + '</td></tr><tr><td>Transport freight (Nolon)</td><td class="n">' + M(f, 2) + '</td></tr>' +
-        '<tr class="sub"><td>Gross amount</td><td class="n">' + M(g + f, 2) + '</td></tr><tr><td>VAT on freight</td><td class="n">' + M(v, 2) + '</td></tr><tr><td>Withholding tax on freight</td><td class="n">(' + M(w, 2) + ')</td></tr><tr class="tot"><td>Net payable</td><td class="n">' + M(g + f + v - w, 2) + '</td></tr></tbody></table></div>' +
+      // Site and Port kept apart: a column each in the build-up, and a separate delivery log for each place
+      var LS = (LOC ? [LOC] : ['Site', 'Port']).filter(function (l) { return dz.some(function (x) { return (x.row.location || 'Site') === l; }); });
+      var byL = function (l) { return dz.filter(function (x) { return (x.row.location || 'Site') === l; }); };
+      var bu = function (lab, fn, neg) { var c = function (v) { return neg ? '(' + M(v, 2) + ')' : M(v, 2); }; return '<tr><td>' + lab + '</td>' + (LS.length > 1 ? LS.map(function (l) { return '<td class="n">' + c(sumF(byL(l), fn)) + '</td>'; }).join('') : '') + '<td class="n">' + c(sumF(dz, fn)) + '</td></tr>'; };
+      h += '<div class="cols avoid"><div><h4>Diesel cost build-up</h4><table class="taxbox"><tbody>' + (LS.length > 1 ? '<tr class="sub"><td></td>' + LS.map(function (l) { return '<td class="n"><b>' + l + '</b></td>'; }).join('') + '<td class="n"><b>Total</b></td></tr>' : '') +
+        '<tr><td>Litres</td>' + (LS.length > 1 ? LS.map(function (l) { return '<td class="n">' + I(sumF(byL(l), function (x) { return x.row.qty; })) + '</td>'; }).join('') : '') + '<td class="n">' + I(dq) + '</td></tr>' + bu('Diesel (goods)', function (x) { return x.goods; }) + bu('Transport freight (Nolon)', function (x) { return x.freight; }) +
+        bu('Gross amount', function (x) { return x.goods + x.freight; }).replace('<tr>', '<tr class="sub">') + bu('VAT on freight', function (x) { return x.vat; }) + bu('Withholding tax on freight', function (x) { return x.wht; }, 1) +
+        bu('Net payable', function (x) { return x.payable; }).replace('<tr>', '<tr class="tot">') + '</tbody></table></div>' +
         '<div><h4>By location</h4>' + table([{ h: 'Location', f: function (x) { return x.l; } }, { h: 'Deliveries', f: function (x) { return x.n; }, cls: 'n' }, { h: 'Litres', f: function (x) { return I(x.q); }, cls: 'n' }, { h: 'Net (EGP)', f: function (x) { return M(x.v, 2); }, cls: 'n' }, { h: 'Share', f: function (x) { return dq ? Math.round(x.q / dq * 100) + '%' : ''; }, cls: 'n' }],
           [{ l: 'Site', q: site.q, v: site.v, n: site.n }, { l: 'Port', q: port.q, v: port.v, n: port.n }].filter(function (x) { return !LOC || x.l === LOC; }), [{ v: 'TOTAL' }, { v: dz.length, cls: 'n' }, { v: I(dq), cls: 'n' }, { v: M(dPay, 2), cls: 'n' }, { v: '' }]) + '</div></div>';
-      h += '<h4>Diesel delivery log</h4>' + table([{ h: 'Date', f: function (x) { return '<span class="wd">' + C.wd3(x.row.date) + '</span> ' + C.fmtDate(x.row.date); }, cls: 'c nw' }, { h: 'Location', f: function (x) { return esc(x.row.location || 'Site'); }, cls: 'c' }, { h: 'Litres', f: function (x) { return I(x.row.qty); }, cls: 'n' },
+      LS.forEach(function (l) { var dz = byL(l), dq = sumF(dz, function (x) { return x.row.qty; }), dPay = sumF(dz, function (x) { return x.payable; }), g = sumF(dz, function (x) { return x.goods; }), f = sumF(dz, function (x) { return x.freight; }), v = sumF(dz, function (x) { return x.vat; }), w = sumF(dz, function (x) { return x.wht; });
+      h += '<h4>' + (l === 'Port' ? 'Port deliveries' : 'Site deliveries') + ' — ' + dz.length + ' deliveries · ' + I(dq) + ' L</h4>' + table([{ h: 'Date', f: function (x) { return '<span class="wd">' + C.wd3(x.row.date) + '</span> ' + C.fmtDate(x.row.date); }, cls: 'c nw' }, { h: 'Location', f: function (x) { return esc(x.row.location || 'Site'); }, cls: 'c' }, { h: 'Litres', f: function (x) { return I(x.row.qty); }, cls: 'n' },
         { h: 'Price/L', f: function (x) { return M(x.price, 2); }, cls: 'n' }, { h: 'Nolon/L', f: function (x) { return M(x.freightRate, 2); }, cls: 'n' }, { h: 'Goods', f: function (x) { return M(x.goods, 2); }, cls: 'n' }, { h: 'Freight', f: function (x) { return M(x.freight, 2); }, cls: 'n' },
         { h: 'VAT', f: function (x) { return M(x.vat, 2); }, cls: 'n' }, { h: 'WHT', f: function (x) { return M(x.wht, 2); }, cls: 'n' }, { h: 'Net', f: function (x) { return '<b>' + M(x.payable, 2) + '</b>'; }, cls: 'n' },
         { h: 'Invoices', f: function (x) { return esc([x.row.invoice_no, x.row.freight_invoice_no].filter(Boolean).join(' & ')); }, cls: 'c' }, { h: 'GRN', f: function (x) { return x.grn ? esc(x.grn.grn_no) : '<span class="g">pending</span>'; }, cls: 'c' }], dz,
-        [{ v: 'TOTAL', span: 2 }, { v: I(dq), cls: 'n' }, { v: '', span: 2 }, { v: M(g, 2), cls: 'n' }, { v: M(f, 2), cls: 'n' }, { v: M(v, 2), cls: 'n' }, { v: M(w, 2), cls: 'n' }, { v: M(dPay, 2), cls: 'n' }, { v: '', span: 2 }], { cls: 'log tight', band: function (x) { return x.row.date; } });
+        [{ v: 'TOTAL ' + l.toUpperCase(), span: 2 }, { v: I(dq), cls: 'n' }, { v: '', span: 2 }, { v: M(g, 2), cls: 'n' }, { v: M(f, 2), cls: 'n' }, { v: M(v, 2), cls: 'n' }, { v: M(w, 2), cls: 'n' }, { v: M(dPay, 2), cls: 'n' }, { v: '', span: 2 }], { cls: 'log tight', band: function (x) { return x.row.date; } }); });
     }
     if (!r.rows.length) h += '<div class="infoline">No deliveries recorded in the period.</div>';
     return page(h + signs(ctx) + foot(ctx), 'land');
@@ -6143,7 +6150,7 @@ var Reports = (function () {
     var stamp = '<div class="doc-stamp ' + st + '"><b>' + (st === 'ok' ? 'APPROVED' : st === 'bad' ? 'REJECTED' : st === 'wait' ? 'PENDING' : 'DRAFT') + '</b><span>' + (st === 'ok' && r.appr_at ? C.fmtDate(String(r.appr_at).slice(0, 10)) : st === 'ok' ? 'Signed copy' : st === 'wait' ? 'Awaiting approval' : st === 'bad' ? 'Not approved' : 'Not approved') + '</span></div>';
     return brand + '<div class="doc-head">' + stamp + '<div class="doc-title"><i></i><h1>' + esc(o.title) + '</h1><i></i></div><div class="doc-meta"><span class="doc-no">' + esc(o.no) + '</span>' + (o.date ? '<span>' + esc(o.date) + '</span>' : '') + '</div>' + (o.sub ? '<div class="doc-sub">' + o.sub + '</div>' : '') + '</div>';
   }
-  function dstate(r) { var s = r.wf_state || 'Draft'; return s === 'Approved' ? 'Approved' + (r.appr_at ? ' · ' + C.fmtDate(String(r.appr_at).slice(0, 10)) : '') : s === 'Signed' ? 'Approved — signed copy' : s === 'Pending' ? 'Awaiting approval' : s === 'Rejected' ? 'Rejected' : 'Draft — not approved'; }
+  function dstate(r) { if (r && r.grn_no !== undefined && !r.po_no) return r.signed_file ? 'Signed copy on file' : 'Goods received'; var s = r.wf_state || 'Draft'; return s === 'Approved' ? 'Approved' + (r.appr_at ? ' · ' + C.fmtDate(String(r.appr_at).slice(0, 10)) : '') : s === 'Signed' ? 'Approved — signed copy' : s === 'Pending' ? 'Awaiting approval' : s === 'Rejected' ? 'Rejected' : 'Draft — not approved'; }
   function dfoot(ctx, t, r) { // formal: the company address, the document number and how it was approved — no internal labels
     var a = ctx.set('company_address', ''), s = r && r.wf_state, ap = r && r.appr_user && typeof Sign !== 'undefined' ? Sign.nameOf(Sign.person(r.appr_user)) : (r && r.appr_name) || '';
     var line = r ? wfNo(t, r) + (s === 'Approved' && r.appr_at ? '  ·  Approved electronically' + (ap ? ' by ' + ap : '') + ' on ' + C.fmtDate(String(r.appr_at).slice(0, 10)) + ' ' + String(r.appr_at).slice(11, 16) : s === 'Signed' ? '  ·  Approved — signed copy on file' : '') : '';
@@ -10236,7 +10243,8 @@ var Entry = (function () {
   function dieselItem() { return U.refSorted('fw_items').filter(function (it) { return it.kind === 'سولار'; })[0] || U.refSorted('fw_items')[0] || null; }
   function fuelWater(el) {
     var st = el._dz = el._dz || { k: 'new' };
-    var T = [['new', L('توريد جديد', 'New delivery')], ['list', L('التوريدات وأذون الاستلام', 'Deliveries & GRNs')], ['prices', L('السعر والنولون', 'Price & freight')]];
+    if (st.k === 'list') st.k = 'new'; // the deliveries and their GRNs live in «السجلات» (logs); quick entry is for entering only
+    var T = [['new', L('توريد جديد', 'New delivery')], ['prices', L('السعر والنولون', 'Price & freight')]];
     if (st.k === 'grn') T.push(['grn', L('إصدار إذن الاستلام', 'Issue GRN')]);
     el.innerHTML = '<div class="subtabs">' + T.map(function (t) { return '<a href="#" data-dzt="' + t[0] + '" class="' + (st.k === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div><div data-dzz></div>';
     $$('[data-dzt]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); st.k = a.dataset.dzt; fuelWater(el); }; });
@@ -10274,7 +10282,7 @@ var Entry = (function () {
       '<div class="fld"><label>' + L('نولون مختلف', 'Different freight / L') + '</label><input type="number" step="any" data-dz="freight_override" value="' + esc(r.freight_override || '') + '" placeholder="' + L('من قائمة الأسعار', 'from the price list') + '"></div>' +
       '<div class="fld wide"><label>' + L('ملاحظات', 'Notes') + '</label><input data-dz="notes" value="' + esc(r.notes || '') + '"></div></div></details>' +
       '<div class="dz-calc" data-dzc></div>' +
-      '<div class="dz-act">' + (can ? '<button class="btn pri lg" data-dzs>' + L('حفظ التوريد', 'Save delivery') + '</button>' : '') + '<span class="grow"></span><button class="btn" data-dzgo>' + L('التوريدات وأذون الاستلام', 'Deliveries & GRNs') + ' ←</button></div></div>';
+      '<div class="dz-act">' + (can ? '<button class="btn pri lg" data-dzs>' + L('حفظ التوريد', 'Save delivery') + '</button>' : '') + '<span class="grow"></span><button class="btn" data-dzgo>' + L('سجل التوريدات', 'Deliveries log') + ' ←</button></div></div>';
     function read() { $$('[data-dz]', z).forEach(function (x) { r[x.dataset.dz] = x.value; }); return r; }
     function calc() {
       read();
@@ -10295,7 +10303,7 @@ var Entry = (function () {
     bindInvFile(z, 'dzf', function () { return 'Diesel/' + String(r.date || S.today).slice(0, 7); }, function (url) { r.invoice_file = url; });
     z.addEventListener('input', calc); z.addEventListener('change', calc); calc();
     var qi = $('[data-dz="qty"]', z); if (qi && !r.qty) setTimeout(function () { qi.focus(); }, 30);
-    $('[data-dzgo]', z).onclick = function () { var p = z.closest('[data-dzz]').parentNode; st.k = 'list'; fuelWater(p); };
+    $('[data-dzgo]', z).onclick = function () { App.go({ page: 'sec', sec: 'fw', tab: 'log' }); };
     var sb = $('[data-dzs]', z); if (sb) sb.onclick = function () {
       read();
       var rec = { date: r.date, item_id: r.item_id, qty: r.qty, location: r.location, supplier: r.supplier, invoice_no: r.hasInv ? r.invoice_no || '' : '', freight_invoice_no: r.hasInv ? r.freight_invoice_no || '' : '', invoice_file: r.hasInv ? r.invoice_file || '' : '', price_override: r.price_override || '', freight_override: r.freight_override || '', notes: r.notes || '' };
@@ -10860,6 +10868,7 @@ var Entry = (function () {
       App.openReport('proc', 'grnPrint', { grn: res.grn.id });
     }).catch(function (e) { U.toast(U.errMsg(e), 1); });
   }
+  function meName() { var u = U.S().user || {}; return u.name_en || u.name || ''; } // the receiver signs the GRN
   function nextGrnNo() {
     var pre = U.ctx().set('grn_prefix', 'GRN-'), mx = 0;
     U.rows('proc_grn').forEach(function (r) { var m = /(\d+)\s*$/.exec(String(r.grn_no || '')); if (m && +m[1] > mx) mx = +m[1]; });
@@ -10903,7 +10912,7 @@ var Entry = (function () {
     var srcSeg = '<div class="seg-wrap"><span class="seg-l">' + L('نوع التوريد', 'Deliveries of') + '</span><div class="seg"><button type="button" data-src="fw" class="' + (isW ? '' : 'on') + '">' + L('السولار', 'Diesel') + '</button><button type="button" data-src="wtr" class="' + (isW ? 'on' : '') + '">' + L('المياه', 'Water') + '</button></div></div>';
     var bindSrc = function () { $$('[data-src]', z).forEach(function (b) { b.onclick = function () { st.src = b.dataset.src; st.dsel = {}; st.dsup = ''; st.dh = null; grnDiesel(z, st); }; }); };
     if (!rows.length) { z.innerHTML = srcSeg + '<div class="card"><h3>' + L('توريدات بانتظار إذن الاستلام', 'Deliveries awaiting a GRN') + '</h3><div class="empty">' + L('كل التوريدات صدر لها إذن استلام ✓', 'Every delivery already has a GRN ✓') + '</div></div>'; bindSrc(); return; }
-    var h = st.dh = st.dh || { grn_no: nextGrnNo(), date: S.today, invoice_date: S.today, delivery_location: LOCN[st.dloc] || 'SAFfly Site – Ain Sokhna', received_by: '' };
+    var h = st.dh = st.dh || { grn_no: nextGrnNo(), date: S.today, invoice_date: S.today, delivery_location: LOCN[st.dloc] || 'SAFfly Site – Ain Sokhna', received_by: meName() };
     if (h._loc !== st.dloc) { if (!h._locTyped) h.delivery_location = LOCN[st.dloc] || 'SAFfly Site & Port – Ain Sokhna'; h._loc = st.dloc; }
     var locSeg = locs.length > 1 ? '<div class="seg-wrap"><span class="seg-l">' + L('المكان', 'Location') + '</span><div class="seg">' + [['all', L('الكل', 'All')]].concat(locs.map(function (l) { return [l, l === 'Port' ? L('الميناء', 'Port') : l === 'Site' ? L('الموقع', 'Site') : l]; })).map(function (o) { return '<button type="button" data-dloc="' + o[0] + '" class="' + (st.dloc === o[0] ? 'on' : '') + '">' + o[1] + ' <small>(' + (o[0] === 'all' ? supRows.length : supRows.filter(function (r) { return (r.location || 'Site') === o[0]; }).length) + ')</small></button>'; }).join('') + '</div><span class="hint" style="margin:0">' + L('إذن للميناء وإذن للموقع، أو الكل معًا — واختر التوريدات المطلوبة فقط', 'One GRN for the Port and one for the Site, or all together — tick only the deliveries you want') + '</span></div>' : '';
     z.innerHTML = srcSeg + '<div class="card"><h3>' + L('١ — اختر التوريدات', '1 — Select the deliveries') + '</h3>' + locSeg + '<div class="day-head"><div class="fld" style="min-width:320px"><label>' + L('المورد', 'Supplier') + '</label><select class="inp" data-dsup>' +
@@ -10949,10 +10958,22 @@ var Entry = (function () {
     $('[data-dsave]', z).onclick = function () {
       var b = build(); if (!b.sel.length) { U.toast(L('اختر توريدًا واحدًا على الأقل', 'Select at least one delivery'), 1); return; }
       var hd = Object.assign({}, h, { section: isW ? 'wtr' : 'fw', supplier: st.dsup });
-      saveGrn(hd, b.lines, b.sel.map(function (x) { return x.row.id; }), [], function () { st.dsel = {}; st.dh = null; }, LT);
+      saveGrn(hd, b.lines, b.sel.map(function (x) { return x.row.id; }), [], function () { st.dsel = {}; st.dh = null; if (st.onDone) st.onDone(); }, LT);
     };
     preview();
   }
+
+  /* from the logs: «GRN +» on a delivery opens the GRN window with that delivery ticked (others of the same supplier can be added) */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-fwgrn]'); if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var r = U.ctx().byId('fw_log', b.dataset.fwgrn); if (!r) return;
+    if (!U.sch('proc_grn').canWrite) { U.toast(L('لا تملك صلاحية إصدار إذن استلام', 'You cannot issue GRNs'), 1); return; }
+    var ov = U.modal(L('إصدار إذن استلام (GRN)', 'Issue GRN') + ' — ' + C.fmtDate(r.date), '<div data-gmz></div>', '', { wide: 1 });
+    var st = { src: 'fw', dsup: r.supplier || '', dloc: r.location || 'Site', dsel: {} }; st.dsel[r.id] = 1;
+    st.onDone = function () { U.close(ov); if (App && App.go) U.rebuild(); };
+    grnDiesel(ov.querySelector('[data-gmz]'), st);
+  }, true);
 
   /* ---- B) against an LPO ---- */
   function grnPo(z, st) {
@@ -10961,7 +10982,7 @@ var Entry = (function () {
     if (!pos.length) { z.innerHTML = '<div class="card"><h3>' + L('أوامر شراء مفتوحة', 'Open purchase orders') + '</h3><div class="empty">' + L('لا توجد أوامر شراء مفتوحة.', 'No open purchase orders.') + '</div></div>'; return; }
     if (!st.po || !pos.some(function (c) { return c.po.id === st.po; })) { st.po = pos[0].po.id; st.ph = null; st.pq = null; }
     var c = pos.filter(function (x) { return x.po.id === st.po; })[0], po = c.po;
-    var h = st.ph = st.ph || { grn_no: nextGrnNo(), date: S.today, invoice_date: '', delivery_location: po.delivery_location || 'SAFfly Site – Ain Sokhna', received_by: '', pr_no: po.pr_no || '', remarks: '' };
+    var h = st.ph = st.ph || { grn_no: nextGrnNo(), date: S.today, invoice_date: '', delivery_location: po.delivery_location || 'SAFfly Site – Ain Sokhna', received_by: meName(), pr_no: po.pr_no || '', remarks: '' };
     var q = st.pq = st.pq || {}; c.lines.forEach(function (l) { if (q[l.row.id] == null) q[l.row.id] = l.remaining; });
     var SP = po.section === 'ofs' ? 'ofs' : 'pan';
     if (st.stock == null) st.stock = po.section === 'pan' || po.section === 'ofs';
@@ -11147,7 +11168,7 @@ var Entry = (function () {
   function grnRegister(z) {
     var ctx = U.ctx(), G = U.rows('proc_grn').filter(function (g) { return g.status !== 'Cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     z.innerHTML = '<div class="tbl-wrap"><table class="t"><thead><tr><th>GRN</th><th>' + L('التاريخ', 'Date') + '</th><th>' + L('المورد', 'Supplier') + '</th><th>' + L('القسم', 'Section') + '</th><th>' + L('الفاتورة', 'Invoice') + '</th><th>LPO</th><th class="n">' + L('الإجمالي', 'Gross') + '</th><th class="n">' + L('الصافي', 'Net') + '</th><th>' + L('النسخة الموقّعة', 'Signed copy') + '</th><th></th></tr></thead><tbody>' +
-      (G.length ? G.map(function (g) { var c = C.grnCalc(ctx, g); return '<tr><td><b>' + esc(g.grn_no) + '</b></td><td>' + C.fmtDate(g.date) + '</td><td>' + esc(g.supplier) + '</td><td>' + esc(U.secName(g.section)) + '</td><td>' + esc(g.invoice_no || '—') + '</td><td>' + esc(c.po ? c.po.po_no : '—') + '</td><td class="n">' + M(c.gross, 2) + '</td><td class="n"><b>' + M(c.net, 2) + '</b></td><td class="nowrap">' + Wf.chip(g) + ' ' + signedCell(g) + '</td><td class="nowrap"><button class="btn sm" data-wfpanel="proc_grn|' + g.id + '">' + L('الاعتماد', 'Approval') + '</button> <button class="btn sm" data-gp="' + g.id + '">' + L('طباعة', 'Print') + '</button></td></tr>'; }).join('') : '<tr><td colspan="10" class="empty">' + L('لا توجد أذون استلام', 'No GRNs yet') + '</td></tr>') + '</tbody></table></div>';
+      (G.length ? G.map(function (g) { var c = C.grnCalc(ctx, g); return '<tr><td><b>' + esc(g.grn_no) + '</b></td><td>' + C.fmtDate(g.date) + '</td><td>' + esc(g.supplier) + '</td><td>' + esc(U.secName(g.section)) + '</td><td>' + esc(g.invoice_no || '—') + '</td><td>' + esc(c.po ? c.po.po_no : '—') + '</td><td class="n">' + M(c.gross, 2) + '</td><td class="n"><b>' + M(c.net, 2) + '</b></td><td class="nowrap">' + signedCell(g) + '</td><td class="nowrap"><button class="btn sm" data-gp="' + g.id + '">' + L('طباعة', 'Print') + '</button></td></tr>'; }).join('') : '<tr><td colspan="10" class="empty">' + L('لا توجد أذون استلام', 'No GRNs yet') + '</td></tr>') + '</tbody></table></div>';
     $$('[data-gp]', z).forEach(function (b) { b.onclick = function () { App.openReport('proc', 'grnPrint', { grn: b.dataset.gp }); }; });
     bindSigned(z, function () { grnRegister(z); });
     Wf.bindBar(z, function () { grnRegister(z); });
@@ -15221,7 +15242,13 @@ var DocX = (function () {
       { l: t === 'proc_docs' && !/PR|شراء|Service|خدمة/.test(r.doc_type || '') ? 'Submitted By:' : 'Prepared By:', id: s !== 'Draft' && prep ? prep.id : '', name: prep ? Sign.nameOf(prep) : (fallbackPrep || ''), title: prep ? prep.title_en : '', loc: prep ? prep.location_en : '', when: s !== 'Draft' && r.prep_at ? r.prep_at : '' },
       { l: 'Approved By:', id: s === 'Approved' && appr ? appr.id : '', name: appr ? Sign.nameOf(appr) : (r.appr_name || ''), title: appr ? appr.title_en : (r.appr_title || ''), loc: appr ? appr.location_en : '', when: s === 'Approved' ? r.appr_at : '', right: true }
     ];
-    if (t === 'proc_grn') { // the receiver is usually the one who prepares the GRN: one block «Prepared & Received By»
+    if (t === 'proc_grn') { // no approval for a GRN: one block, the receiver's signature (the user named in «Received by», else whoever issued it)
+      var key = function (x) { return String(x || '').trim().toLowerCase().replace(/\s+/g, ' '); }, staff = (U.S() && U.S().staff) || [];
+      var who = r.received_by ? staff.filter(function (p) { return key(p.name) === key(r.received_by) || key(p.name_en) === key(r.received_by); })[0] : null;
+      who = who || prep || (r.created_by ? staff.filter(function (p) { return key(p.id) === key(r.created_by); })[0] : null);
+      return [{ l: 'Prepared & Received By:', id: who && who.sign_ts ? who.id : '', name: who ? Sign.nameOf(who) : (r.received_by || r.prepared_by || ''), title: who ? who.title_en : '', loc: who ? who.location_en : '', when: '' }];
+    }
+    if (t === 'proc_grn') {
       var nm = function (x) { return String(x || '').trim().toLowerCase().replace(/\s+/g, ' '); }, rb = nm(r.received_by), p0 = out[0];
       var same = !rb || rb === nm(p0.name) || (prep && (rb === nm(prep.name) || rb === nm(prep.name_en)));
       if (same) p0.l = 'Prepared & Received By:';
@@ -16682,7 +16709,7 @@ var App = (function () {
     meal_log: [{ h: 'المبلغ', n: 1, f: function (r) { return M(C.num(r.qty) * C.mealPrice(U.ctx(), r.type_id, r.date)); } }],
     cln_log: [{ h: 'ساعات', n: 1, f: function (r) { var h = C.clnHours(U.ctx(), r); return h === null ? '' : C.fmtHM(h); } }],
     fw_refuels: [{ h: 'فحص', f: function (r) { var o = C.fwRefuelsCalc(U.ctx()).filter(function (x) { return x.row.id === r.id; })[0]; return o ? '<span class="pill ' + (o.check === 'OK' ? 'ok' : 'warn') + '">' + esc(o.check) + '</span>' : ''; } }],
-    fw_log: [{ h: 'الصافي المستحق', n: 1, f: function (r) { return M(C.fwRow(U.ctx(), r).payable); } }, { h: 'GRN', f: function (r) { var g = r.grn_id && U.ctx().byId('proc_grn', r.grn_id); return g ? '<span class="pill ok">' + esc(g.grn_no) + '</span>' : '<span class="pill warn">' + L('بدون إذن', 'Pending') + '</span>'; } }, { h: 'الفاتورة', f: function (r) { var v = r.invoice_id && U.ctx().byId('proc_invoices', r.invoice_id); return v ? '<span class="pill ok">' + esc(v.invoice_no) + '</span>' : '<span class="pill warn">' + L('غير مفوتر', 'Not invoiced') + '</span>'; } }],
+    fw_log: [{ h: 'الصافي المستحق', n: 1, f: function (r) { return M(C.fwRow(U.ctx(), r).payable); } }, { h: 'GRN', f: function (r) { var g = r.grn_id && U.ctx().byId('proc_grn', r.grn_id); return g ? '<span class="pill ok">' + esc(g.grn_no) + '</span>' : r.status === 'Cancelled' ? '' : '<button type="button" class="pill warn" data-fwgrn="' + esc(r.id) + '" title="' + esc(L('إصدار إذن استلام لهذا التوريد', 'Issue a GRN for this delivery')) + '">GRN +</button>'; } }, { h: 'الفاتورة', f: function (r) { var v = r.invoice_id && U.ctx().byId('proc_invoices', r.invoice_id); return v ? '<span class="pill ok">' + esc(v.invoice_no) + '</span>' : '<span class="pill warn">' + L('غير مفوتر', 'Not invoiced') + '</span>'; } }],
     ofs_moves: [{ h: 'القيمة', n: 1, f: function (r) { return M(C.num(r.qty) * (C.isNum(r.price_override) ? C.num(r.price_override) : C.panPrice(U.ctx(), r.item_id, r.date, 'ofs'))); } }],
     wtr_log: [{ h: 'الصافي المستحق', n: 1, f: function (r) { return M(C.wtrRow(U.ctx(), r).payable); } }, { h: 'الفاتورة', f: function (r) { var v = r.invoice_id && U.ctx().byId('proc_invoices', r.invoice_id); return v ? '<span class="pill ok">' + esc(v.invoice_no) + '</span>' : '<span class="pill warn">' + L('غير مفوتر', 'Not invoiced') + '</span>'; } }],
     proc_invoices: [{ h: 'الصافي', n: 1, f: function (r) { return M(C.invCalc(U.ctx(), r).net, 2); } }, { h: 'الحالة', f: function (r) { var c = C.invCalc(U.ctx(), r); return '<span class="pill ' + (c.state === 'Paid' ? 'ok' : c.state === 'Unpaid' ? 'warn' : 'info') + '">' + c.state + '</span>'; } }],
