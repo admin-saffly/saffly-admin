@@ -9558,6 +9558,7 @@ var Combo = (function () {
   function label(sel, btn) {
     var o = sel.options[sel.selectedIndex];
     var t = o && o.value !== '' ? o.textContent : '', sub = o && o.value !== '' ? (o.getAttribute('data-sub') || '') : '';
+    if (o && o.value === '' && /^(الكل|كل الفترات|All|All periods|كل الشهور|All months)$/.test(String(o.textContent).trim())) t = String(o.textContent).trim(); // «All» is a real choice, not an empty box
     btn.innerHTML = '<span class="cb-v">' + (t ? '<b dir="auto">' + esc(t) + '</b>' + (sub ? '<small dir="auto">' + esc(sub) + '</small>' : '') : '<span class="cb-ph">' + esc(sel.getAttribute('data-ph') || L('اختر…', 'Choose…')) + '</span>') + '</span><span class="cb-ar" aria-hidden="true"></span>';
     btn.disabled = sel.disabled;
     btn.title = t + (sub ? ' · ' + sub : '');
