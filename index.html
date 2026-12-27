@@ -8073,10 +8073,19 @@ var Analytics = (function () {
       try { var wr = C.wtrReport(ctx, all); wr.rows.forEach(function (x) { add('wtr', x.row.date, x.amount, x.item ? String(x.item.name).split(' — ')[0] : 'Water', x.row.supplier, x.row.location || 'Site', 'wtr_log', x.row.id); }); } catch (e) { }
       ['pan', 'ofs'].forEach(function (P) {
         try {
+          // the cost is the invoice: its items and its VAT on the invoice date; receipts with no invoice count on their own date
+          var INV = {}; ctx.T('proc_invoices').forEach(function (v) { if (v.section === P && v.invoice_no) INV[v.invoice_no] = v; });
+          var price = function (m) { return C.isNum(m.price_override) && m.price_override !== '' ? num(m.price_override) : C.panPrice(ctx, m.item_id, m.date, P); };
+          var got = {};
           ctx.T(P + '_moves').forEach(function (m) {
             if (m.move !== 'استلام') return;
-            var it = ctx.byId(P + '_items', m.item_id), price = C.isNum(m.price_override) && m.price_override !== '' ? num(m.price_override) : C.panPrice(ctx, m.item_id, m.date, P);
-            add(P, m.date, num(m.qty) * price, it ? it.name : '', m.supplier, m.location, P + '_moves', m.id);
+            var it = ctx.byId(P + '_items', m.item_id), v = m.invoice_no && INV[m.invoice_no];
+            if (v) got[v.invoice_no] = (got[v.invoice_no] || 0) + num(m.qty) * price(m);
+            add(P, v ? v.date : m.date, num(m.qty) * price(m), it ? it.name : '', m.supplier || (v && v.supplier), v ? (v.location || m.location) : m.location, P + '_moves', m.id);
+          });
+          Object.keys(INV).forEach(function (no) {
+            var v = INV[no], c = C.invCalc(ctx, v), rest = Math.round((c.net - (got[no] || 0)) * 100) / 100; // the invoice total = its items + the rest (VAT, rounding)
+            if (Math.abs(rest) > 0.005) add(P, v.date, rest, got[no] ? 'VAT — invoice ' + no : 'Invoice ' + no, v.supplier, v.location || 'Site', 'proc_invoices', v.id);
           });
         } catch (e) { }
       });
