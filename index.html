@@ -10952,7 +10952,7 @@ var Entry = (function () {
     $('[data-psave]', z).onclick = function () {
       readHdr(z, h); var ls = lines(); if (!ls.length) { U.toast(L('أدخل الكميات المستلمة', 'Enter the received quantities'), 1); return; }
       var over = c.lines.filter(function (l) { return C.num(q[l.row.id]) > l.remaining + 1e-9; });
-      var pan = !st.stock ? [] : ls.filter(function (l) { return codes[l.item_code]; }).map(function (l) { return { date: h.date, item_id: codes[l.item_code].id, move: 'استلام', qty: l.qty, price_override: l.unit_price, supplier: po.supplier, invoice_no: h.invoice_no || '', location: 'Site', notes: po.po_no }; });
+      var pan = !st.stock ? [] : ls.filter(function (l) { return codes[l.item_code]; }).map(function (l) { return { date: h.date, item_id: codes[l.item_code].id, move: 'استلام', qty: l.qty, price_override: l.unit_price, supplier: po.supplier, invoice_no: h.invoice_no || '', location: /head ?office|office|tagamo|new cairo|التجمع|المكتب/i.test(h.delivery_location || po.delivery_location || '') ? 'Head office' : 'Site' }; }); // the store the order was delivered to
       (over.length ? U.confirmBox(L('كميات أكبر من المتبقي في أمر الشراء: ', 'Quantities above the remaining LPO quantity: ') + over.map(function (l) { return l.row.description; }).join('، ') + '\n\n' + L('هل تريد المتابعة؟', 'Continue?'), L('إصدار', 'Issue')) : Promise.resolve(true)).then(function (ok) {
         if (!ok) return;
         saveGrn(Object.assign({}, h, { section: po.section || 'pan', supplier: po.supplier, po_id: po.id }), ls, [], pan, function () { st.ph = null; st.pq = null; }, 'fw_log', SP + '_moves');
