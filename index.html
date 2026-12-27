@@ -12881,7 +12881,8 @@ var Homes = (function () {
     h += '<div class="car-tools"><div class="car-qa">' + (can ? '<button type="button" class="qa" data-hnew><span>' + IC.plus + '</span>' + L('وحدة جديدة', 'New unit') + '</button>' : '') +
       (S.schema.acc_housing.canWrite ? '<button type="button" class="qa" data-hadd="acc_housing"><span>' + IC.user + '</span>' + L('تسكين', 'Assign resident') + '</button>' : '') +
       (S.schema.acc_docs.canWrite ? '<button type="button" class="qa" data-hadd="acc_docs"><span>' + IC.up + '</span>' + L('رفع مستند', 'Upload a paper') + '</button>' : '') +
-      (S.schema.acc_maintenance.canWrite ? '<button type="button" class="qa" data-hadd="acc_maintenance"><span>' + IC.wrench + '</span>' + L('بلاغ صيانة', 'Maintenance') + '</button>' : '') + '</div>' +
+      (S.schema.acc_maintenance.canWrite ? '<button type="button" class="qa" data-hadd="acc_maintenance"><span>' + IC.wrench + '</span>' + L('بلاغ صيانة', 'Maintenance') + '</button>' : '') +
+       '<button type="button" class="qa" data-hcustall><span>' + IC.doc + '</span>' + L('إقرارات العهدة للكل', 'Custody forms — all') + '</button>' + '</div>' +
       '<div class="car-flt"><div class="srch">' + (UX.I.search || '') + '<input class="inp" data-hq placeholder="' + L('بحث: وحدة، ساكن، عقد…', 'Search: unit, resident, contract…') + '" value="' + esc(st.q) + '"></div>' +
       '<select class="inp hm-loc" data-hloc><option value="">' + L('كل الأماكن', 'All locations') + '</option>' + C.uniq(F.units.map(function (o) { return o.unit.location; })).filter(Boolean).map(function (l) { return '<option' + (st.loc === l ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' +
       '<div class="seg">' + [['all', L('الكل', 'All')], ['miss', L('بيانات ناقصة', 'With gaps')], ['free', L('فيها سرير', 'Beds free')], ['renew', L('تجديد', 'Renewal')], ['closed', L('مغلقة', 'Closed')]].map(function (f) { return '<button type="button" data-hf="' + f[0] + '" class="' + (st.flt === f[0] ? 'on' : '') + '">' + f[1] + '</button>'; }).join('') + '</div></div></div>';
@@ -13040,21 +13041,33 @@ var Homes = (function () {
   function custody(o, hids) {
     var ctx = U.ctx(), recs = hids.map(function (id) { return ctx.byId('acc_housing', id); }).filter(Boolean);
     if (!recs.length) return;
-    if (recs.length === 1) { custodyPrint(o, recs); return; }
+    if (recs.length === 1) { custodyPrint([{ o: o, recs: recs }]); return; }
     var ov = U.modal(L('إقرار استلام العهدة', 'Custody form'), '<div class="hint" style="margin-bottom:8px">' + L('تُطبع صفحة لكل ساكن يوقّع عليها.', 'One page is printed for each resident to sign.') + '</div>' +
       recs.map(function (h) { var p = ctx.byId('acc_people', h.person_id) || {}; return '<label class="chk" style="display:flex;gap:8px;align-items:center;padding:6px 0"><input type="checkbox" data-cuh="' + esc(h.id) + '" checked> ' + esc(personName(p)) + (p.company && p.company !== 'SAFfly' ? ' <span class="hm-co">' + esc(p.company) + '</span>' : '') + '</label>'; }).join(''),
       '<button class="btn pri" data-cuok>' + L('طباعة', 'Print') + '</button><button class="btn" data-close>' + L('رجوع', 'Back') + '</button>', { sm: 1 });
     $('[data-cuok]', ov).onclick = function () {
       var pick = $$('[data-cuh]', ov).filter(function (c) { return c.checked; }).map(function (c) { return c.dataset.cuh; });
       if (!pick.length) { U.toast(L('اختر ساكنًا واحدًا على الأقل', 'Choose at least one resident'), 1); return; }
-      U.close(ov); custodyPrint(o, recs.filter(function (h) { return pick.indexOf(h.id) >= 0; }));
+      U.close(ov); custodyPrint([{ o: o, recs: recs.filter(function (h) { return pick.indexOf(h.id) >= 0; }) }]);
     };
   }
-  function custodyPrint(o, recs) {
-    var ctx = U.ctx(), u = o.unit, td = today();
+  /* every resident of every unit now: one page each, in unit order */
+  function custodyAll() {
+    var ctx = U.ctx(), td = today(), groups = [];
+    C.accModel(ctx, td).units.forEach(function (o) {
+      if (o.unit.status === 'Cancelled') return;
+      var recs = o.history.filter(function (x) { return (!x.move_in || x.move_in <= td) && (!x.move_out || x.move_out > td); });
+      if (recs.length) groups.push({ o: o, recs: recs });
+    });
+    if (!groups.length) { U.toast(L('لا يوجد سكان الآن', 'No residents now'), 1); return; }
+    var n = C.sum(groups, function (g) { return g.recs.length; });
+    U.confirmBox(L('سيتم طباعة ' + n + ' إقرار (صفحة لكل ساكن) في ' + groups.length + ' وحدة.', n + ' forms will be printed (one page per resident) for ' + groups.length + ' units.'), L('طباعة', 'Print')).then(function (ok) { if (ok) custodyPrint(groups); });
+  }
+  function custodyPrint(groups) {
+    var ctx = U.ctx(), td = today();
     var TYPE = { Shared: ['مشتركة', 'Shared'], Single: ['فردية', 'Single'], Private: ['خاصة', 'Private'], Guest: ['ضيافة', 'Guest'] };
     var row = function (a, e, v) { return '<tr><th>' + L(a, e) + '</th><td>' + esc(v == null || v === '' ? '—' : v) + '</td></tr>'; };
-    var pages = recs.map(function (h) {
+    var pages = groups.map(function (gr) { var o = gr.o, u = o.unit; return gr.recs.map(function (h) {
       var p = ctx.byId('acc_people', h.person_id) || {};
       return '<div class="cu-page"><div class="pc-h"><span class="logo-b" role="img" aria-label="SAFfly"></span><div><b>' + L('إقرار استلام عهدة سكن', 'Housing Custody Acknowledgement') + '</b><span>' + L('التاريخ', 'Date') + ': ' + C.fmtDate(td) + '</span></div><span class="logo-gs"></span></div>' +
         '<div class="cu-two"><table class="pc-t cu-kv"><caption>' + L('بيانات الوحدة', 'Unit details') + '</caption>' +
@@ -13068,11 +13081,11 @@ var Homes = (function () {
           'I, the undersigned, acknowledge that I have received the housing unit described above with the listed contents in the stated condition. I undertake to take care of it, to use it for accommodation only, not to let anyone else stay in it without the management\'s approval, to report any fault or damage immediately, and to hand it back with its contents and keys in the same condition when I leave. I will bear the cost of any damage or loss caused by misuse.') + '</p>' +
         '<div class="pc-sign"><div>' + L('المستلم (الساكن)', 'Received by (resident)') + '<small>' + esc(personName(p)) + '</small><i></i><small>' + L('التوقيع والتاريخ', 'Signature & date') + '</small></div>' +
           '<div>' + L('سلّمه — فريق الشؤون الإدارية والموارد البشرية', 'Handed over by — Admin & HR team') + '<small>&nbsp;</small><i></i><small>' + L('التوقيع والتاريخ', 'Signature & date') + '</small></div></div></div>';
-    }).join('');
+    }).join(''); }).join('');
     var old = document.getElementById('pc-print'); if (old) old.remove();
     var d = document.createElement('div'); d.id = 'pc-print'; d.dir = document.documentElement.dir || 'rtl'; d.innerHTML = pages; document.body.appendChild(d);
     document.body.classList.add('print-cnt');
-    setTimeout(function () { U.printAs(U.fileName(['Custody form', u.name]), function () { window.print(); }); setTimeout(function () { document.body.classList.remove('print-cnt'); d.remove(); }, 400); }, 60);
+    setTimeout(function () { U.printAs(U.fileName(['Custody form', groups.length === 1 ? groups[0].o.unit.name : 'All units']), function () { window.print(); }); setTimeout(function () { document.body.classList.remove('print-cnt'); d.remove(); }, 400); }, 60);
   }
   function moveOut(u, ids, done) {
     var ctx = U.ctx(), recs = ids.map(function (id) { return ctx.byId('acc_housing', id); }).filter(Boolean); if (!recs.length) return;
@@ -13353,6 +13366,7 @@ var Homes = (function () {
     var nb = $('[data-hnew]', el); if (nb) nb.onclick = function () { newUnit(function (row) { st.view = 'unit'; st.unitId = row.id; st.tab = 'overview'; render(z); window.scrollTo(0, 0); }); };
     if (nb && window.ACC_NEW_UNIT) { window.ACC_NEW_UNIT = 0; setTimeout(function () { nb.click(); }, 50); } // from the «rent a new unit» alert
     $$('[data-dup]', el).forEach(function (b) { b.onclick = function () { form('acc_docs', null, { unit_id: unit.id, contract_key: unit.contract_key || '', doc_type: b.dataset.dup, doc_date: today() }, redo); }; });
+    var cab = $('[data-hcustall]', el); if (cab) cab.onclick = custodyAll;
     $$('[data-hadd]', el).forEach(function (b) {
       b.onclick = function () {
         var t = b.dataset.hadd, dflt = {};
