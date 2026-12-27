@@ -8901,6 +8901,7 @@ var U = (function () {
       (rec.id && can && !cancelled ? '<button class="btn sm danger" data-cancel>إلغاء السجل</button>' : '') +
       (rec.id && cancelled && can && S.user.role !== 'Entry' ? '<button class="btn sm" data-restore>استرجاع</button>' : '') +
       (rec.id && can && !cancelled && s.priceTable ? '<button class="btn sm" data-newver>تغيير بتاريخ جديد</button>' : '') +
+      (t === 'fw_log' && rec.id && !cancelled ? (rec.grn_id ? '<button class="btn sm" data-fwgrnp="' + esc(rec.grn_id) + '">' + L('طباعة إذن الاستلام', 'Print GRN') + '</button>' : sch('proc_grn') && sch('proc_grn').canWrite ? '<button class="btn sm pri" data-fwgrn="' + esc(rec.id) + '">' + L('إصدار إذن استلام GRN', 'Issue GRN') + '</button>' : '') : '') +
       '<button class="btn" data-close>قفل</button>';
     var ov = modal((isNew ? 'إضافة — ' : '') + s.title, body, foot);
     var mb = $('.mb', ov);
@@ -10249,10 +10250,11 @@ var Entry = (function () {
      taxes come from the price list. One GRN can cover one or many deliveries.
      ============================================================ */
   function dieselItem() { return U.refSorted('fw_items').filter(function (it) { return it.kind === 'سولار'; })[0] || U.refSorted('fw_items')[0] || null; }
-  function fuelWater(el) {
-    var st = el._dz = el._dz || { k: 'new' };
-    if (st.k === 'list') st.k = 'new'; // the deliveries and their GRNs live in «السجلات» (logs); quick entry is for entering only
-    var T = [['new', L('توريد جديد', 'New delivery')], ['prices', L('السعر والنولون', 'Price & freight')]];
+  function fuelWater(el, mode) {
+    mode = mode || el._dzMode || ''; el._dzMode = mode;
+    var st = el._dz = el._dz || { k: mode === 'grn' ? 'list' : 'new' };
+    var T = mode === 'grn' ? [['list', L('التوريدات وأذون الاستلام', 'Deliveries & GRNs')]] : [['new', L('توريد جديد', 'New delivery')], ['list', L('التوريدات وأذون الاستلام', 'Deliveries & GRNs')], ['prices', L('السعر والنولون', 'Price & freight')]];
+    if (mode === 'grn' && (st.k === 'new' || st.k === 'prices')) st.k = 'list';
     if (st.k === 'grn') T.push(['grn', L('إصدار إذن الاستلام', 'Issue GRN')]);
     el.innerHTML = '<div class="subtabs">' + T.map(function (t) { return '<a href="#" data-dzt="' + t[0] + '" class="' + (st.k === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div><div data-dzz></div>';
     $$('[data-dzt]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); st.k = a.dataset.dzt; fuelWater(el); }; });
@@ -10290,7 +10292,7 @@ var Entry = (function () {
       '<div class="fld"><label>' + L('نولون مختلف', 'Different freight / L') + '</label><input type="number" step="any" data-dz="freight_override" value="' + esc(r.freight_override || '') + '" placeholder="' + L('من قائمة الأسعار', 'from the price list') + '"></div>' +
       '<div class="fld wide"><label>' + L('ملاحظات', 'Notes') + '</label><input data-dz="notes" value="' + esc(r.notes || '') + '"></div></div></details>' +
       '<div class="dz-calc" data-dzc></div>' +
-      '<div class="dz-act">' + (can ? '<button class="btn pri lg" data-dzs>' + L('حفظ التوريد', 'Save delivery') + '</button>' : '') + '<span class="grow"></span><button class="btn" data-dzgo>' + L('سجل التوريدات', 'Deliveries log') + ' ←</button></div></div>';
+      '<div class="dz-act">' + (can ? '<button class="btn pri lg" data-dzs>' + L('حفظ التوريد', 'Save delivery') + '</button>' : '') + '<span class="grow"></span><button class="btn" data-dzgo>' + L('التوريدات وأذون الاستلام', 'Deliveries & GRNs') + ' ←</button></div></div>';
     function read() { $$('[data-dz]', z).forEach(function (x) { r[x.dataset.dz] = x.value; }); return r; }
     function calc() {
       read();
@@ -10311,7 +10313,7 @@ var Entry = (function () {
     bindInvFile(z, 'dzf', function () { return 'Diesel/' + String(r.date || S.today).slice(0, 7); }, function (url) { r.invoice_file = url; });
     z.addEventListener('input', calc); z.addEventListener('change', calc); calc();
     var qi = $('[data-dz="qty"]', z); if (qi && !r.qty) setTimeout(function () { qi.focus(); }, 30);
-    $('[data-dzgo]', z).onclick = function () { App.go({ page: 'sec', sec: 'fw', tab: 'log' }); };
+    $('[data-dzgo]', z).onclick = function () { var p = z.closest('[data-dzz]').parentNode; st.k = 'list'; fuelWater(p); };
     var sb = $('[data-dzs]', z); if (sb) sb.onclick = function () {
       read();
       var rec = { date: r.date, item_id: r.item_id, qty: r.qty, location: r.location, supplier: r.supplier, invoice_no: r.hasInv ? r.invoice_no || '' : '', freight_invoice_no: r.hasInv ? r.freight_invoice_no || '' : '', invoice_file: r.hasInv ? r.invoice_file || '' : '', price_override: r.price_override || '', freight_override: r.freight_override || '', notes: r.notes || '' };
@@ -10973,8 +10975,11 @@ var Entry = (function () {
 
   /* from the logs: «GRN +» on a delivery opens the GRN window with that delivery ticked (others of the same supplier can be added) */
   document.addEventListener('click', function (e) {
+    var pb = e.target.closest && e.target.closest('[data-fwgrnp]');
+    if (pb) { e.preventDefault(); e.stopPropagation(); U.close(); App.openReport('proc', 'grnPrint', { grn: pb.dataset.fwgrnp }); return; }
     var b = e.target.closest && e.target.closest('[data-fwgrn]'); if (!b) return;
     e.preventDefault(); e.stopPropagation();
+    if (b.closest('.modal')) U.close(); // from inside the delivery record: the GRN window takes its place
     var r = U.ctx().byId('fw_log', b.dataset.fwgrn); if (!r) return;
     if (!U.sch('proc_grn').canWrite) { U.toast(L('لا تملك صلاحية إصدار إذن استلام', 'You cannot issue GRNs'), 1); return; }
     var ov = U.modal(L('إصدار إذن استلام (GRN)', 'Issue GRN') + ' — ' + C.fmtDate(r.date), '<div data-gmz></div>', '', { wide: 1 });
@@ -16980,6 +16985,7 @@ var App = (function () {
     var tabs = [['entry', 'إدخال سريع'], ['log', 'السجلات'], ['master', 'البيانات الأساسية والأسعار'], ['adj', 'اعتمادات وتسويات وضرائب'], ['reports', 'التقارير']];
     if (sec === 'proc') tabs = [['entry', 'الفواتير والاستلام والمدفوعات'], ['log', 'السجلات'], ['adj', 'تسويات وضرائب'], ['reports', 'التقارير']];
     if (sec === 'bus') tabs.splice(2, 0, ['routes', L('خط السير', 'Route planner')]);
+    if (sec === 'fw' && U.sch('proc_grn')) tabs.splice(2, 0, ['grn', L('التوريدات وأذون الاستلام', 'Deliveries & GRNs')]);
     if (sec === 'meal' && window.MealOrders && U.sch('meal_orders')) tabs.unshift(['orders', L('طلب الوجبات', 'Meal order')]);
     if (sec === 'acc') { tabs.unshift(['arrivals', 'الوافدين الجدد' + arrBadge()]); tabs.unshift(['units', 'ملفات الوحدات']); if (U.sch('acc_cleaning')) tabs.splice(2, 0, ['clean', L('جدول النظافة', 'Cleaning schedule')]); }
     if (sec === 'car') tabs = [['entry', 'ملفات السيارات'], ['log', 'السجلات'], ['master', 'البيانات الأساسية'], ['reports', 'التقارير']];
@@ -16998,6 +17004,7 @@ var App = (function () {
     var z = $('#tabz', m);
     if (tab === 'overview' && hasOv) { Overview.render(z, sec, ui.logs, go); return; }
     if (tab === 'routes' && sec === 'bus') { Routes.render(z); return; }
+    if (tab === 'grn' && sec === 'fw') { Entry.fw(z, 'grn'); return; }
     if (tab === 'orders' && sec === 'meal') { MealOrders.render(z, route); return; }
     if (tab === 'units' && sec === 'acc') { Homes.render(z, route, go); return; }
     if (tab === 'clean' && sec === 'acc') { CleanPlan.render(z); return; }
