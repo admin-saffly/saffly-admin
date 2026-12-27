@@ -13054,7 +13054,7 @@ var Homes = (function () {
   /* every resident of every unit now: one page each, in unit order */
   function custodyAll() {
     var ctx = U.ctx(), td = today(), groups = [];
-    C.accModel(ctx, td).units.forEach(function (o) {
+    C.accFiles(ctx, td).units.forEach(function (o) {
       if (o.unit.status === 'Cancelled') return;
       var recs = o.history.filter(function (x) { return (!x.move_in || x.move_in <= td) && (!x.move_out || x.move_out > td); });
       if (recs.length) groups.push({ o: o, recs: recs });
