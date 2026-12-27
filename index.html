@@ -10256,7 +10256,7 @@ var Entry = (function () {
     var T = mode === 'grn' ? [['list', L('التوريدات وأذون الاستلام', 'Deliveries & GRNs')]] : [['new', L('توريد جديد', 'New delivery')], ['list', L('التوريدات وأذون الاستلام', 'Deliveries & GRNs')], ['prices', L('السعر والنولون', 'Price & freight')]];
     if (mode === 'grn' && (st.k === 'new' || st.k === 'prices')) st.k = 'list';
     if (st.k === 'grn') T.push(['grn', L('إصدار إذن الاستلام', 'Issue GRN')]);
-    el.innerHTML = '<div class="subtabs">' + T.map(function (t) { return '<a href="#" data-dzt="' + t[0] + '" class="' + (st.k === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div><div data-dzz></div>';
+    el.innerHTML = '<div class="subtabs"' + (T.length < 2 ? ' style="display:none"' : '') + '>' + T.map(function (t) { return '<a href="#" data-dzt="' + t[0] + '" class="' + (st.k === t[0] ? 'on' : '') + '">' + t[1] + '</a>'; }).join('') + '</div><div data-dzz></div>';
     $$('[data-dzt]', el).forEach(function (a) { a.onclick = function (e) { e.preventDefault(); st.k = a.dataset.dzt; fuelWater(el); }; });
     var z = $('[data-dzz]', el);
     if (!dieselItem()) { z.innerHTML = '<div class="card"><div class="empty">' + L('لا يوجد صنف سولار مسجل — أضفه من «البيانات الأساسية».', 'No diesel item — add one in “Master data”.') + '</div></div>'; return; }
