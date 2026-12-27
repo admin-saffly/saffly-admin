@@ -5256,8 +5256,11 @@ var Calc = (function () {
   function grnCalc(ctx, g) {
     var L = ctx.T('proc_grn_lines').filter(function (l) { return l.grn_id === g.id; }).sort(function (a, b) { return num(a.line_no) - num(b.line_no); })
       .map(function (l) { var amt = r2(num(l.qty) * num(l.unit_price)); return { row: l, amount: amt, vat: r2(amt * num(l.vat_rate) / 100), wht: r2(amt * num(l.wht_rate) / 100) }; });
-    var gross = r2(sum(L, function (x) { return x.amount; })), vat = r2(sum(L, function (x) { return x.vat; })), wht = r2(sum(L, function (x) { return x.wht; }));
-    var vatRates = uniq(L.filter(function (x) { return x.vat; }).map(function (x) { return num(x.row.vat_rate); })), whtRates = uniq(L.filter(function (x) { return x.wht; }).map(function (x) { return num(x.row.wht_rate); }));
+    // a tax line copied from an e-invoice («VAT 14% — as per e-invoice», unit «invoice») is the VAT, not a received item
+    var isTaxLine = function (x) { return x.row.unit === 'invoice' && /^VAT\b/i.test(String(x.row.description || '')); };
+    var TL = L.filter(isTaxLine); L = L.filter(function (x) { return !isTaxLine(x); });
+    var gross = r2(sum(L, function (x) { return x.amount; })), vat = r2(sum(L, function (x) { return x.vat; }) + sum(TL, function (x) { return x.amount; })), wht = r2(sum(L, function (x) { return x.wht; }));
+    var vatRates = uniq(L.filter(function (x) { return x.vat; }).map(function (x) { return num(x.row.vat_rate); }).concat(TL.map(function (x) { var m = /(\d+(?:\.\d+)?)\s*%/.exec(x.row.description); return m ? num(m[1]) : null; }).filter(function (v) { return v !== null; }))), whtRates = uniq(L.filter(function (x) { return x.wht; }).map(function (x) { return num(x.row.wht_rate); }));
     var vatOn = uniq(L.filter(function (x) { return x.vat; }).map(function (x) { return x.row.kind; })), whtOn = uniq(L.filter(function (x) { return x.wht; }).map(function (x) { return x.row.kind; }));
     var goodsQty = sum(L.filter(function (x) { return x.row.kind !== 'نقل (نولون)'; }), function (x) { return x.row.qty; });
     return { grn: g, lines: L, gross: gross, vat: vat, wht: wht, net: r2(gross + vat - wht), vatRates: vatRates, whtRates: whtRates, vatOn: vatOn, whtOn: whtOn, goodsQty: goodsQty,
