@@ -5222,6 +5222,16 @@ var Calc = (function () {
       counted: r2(sum(outs.filter(function (x) { return x.counted; }), function (x) { return x.amt; })), noDoc: outs.filter(function (x) { return !x.r.file_url && !x.r.invoice_id; }), bySec: bySec, byCat: byCat, balanceNow: r2(balNow), low: num(ctx.set('pc_low', 0)) };
   }
   function pcPeriodCost(ctx, rg) { return sum(ctx.T('pc_expenses').filter(function (r) { return r.date >= rg.from && r.date <= rg.to && pcCounted(ctx, r); }), function (r) { return r.amount; }); }
+  /* pantry / office supplies cost of a period: the invoices dated in it (items + VAT), plus receipts that have no invoice */
+  function storeCost(ctx, rg, P) {
+    var INV = {}, t = 0;
+    ctx.T('proc_invoices').forEach(function (v) { if (v.section === P && v.invoice_no) { INV[v.invoice_no] = 1; if (inRange(v.date, rg.from, rg.to)) t += invCalc(ctx, v).net; } });
+    ctx.T(P + '_moves').forEach(function (m) {
+      if (m.move !== 'استلام' || (m.invoice_no && INV[m.invoice_no]) || !inRange(m.date, rg.from, rg.to)) return;
+      t += num(m.qty) * (isNum(m.price_override) && m.price_override !== '' ? num(m.price_override) : panPrice(ctx, m.item_id, m.date, P));
+    });
+    return r2(t);
+  }
   function secTotal(ctx, sec, key) {
     try {
       var rg = periodRange(key, ctx.cycle(sec)), t;
@@ -5230,8 +5240,7 @@ var Calc = (function () {
       else if (sec === 'meal') t = mealReport(ctx, rg).totals.total;
       else if (sec === 'cln') t = clnReport(ctx, rg).total + clnFixedCost(ctx, key);
       else if (sec === 'acc') t = accPeriodCost(ctx, key);
-      else if (sec === 'pan') t = panReport(ctx, rg).totals.recV;
-      else if (sec === 'ofs') t = panReport(ctx, rg, null, 'ofs').totals.recV;
+      else if (sec === 'pan' || sec === 'ofs') t = storeCost(ctx, rg, sec);
       else if (sec === 'fw') t = fwFleetReport(ctx, rg).totals.amount + fwSupplyReport(ctx, rg).total;
       else if (sec === 'wtr') t = wtrReport(ctx, rg).total;
       else if (sec === 'pc') t = pcPeriodCost(ctx, rg);
