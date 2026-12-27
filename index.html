@@ -3887,6 +3887,11 @@ var Calc = (function () {
     var m = {}, ar = new RegExp('[' + AR_LETTER + ']');
     var put = function (a, e) { a = String(a || '').trim().replace(/\s+/g, ' '); e = String(e || '').trim(); if (a && e && ar.test(a) && !ar.test(e) && !m[a]) m[a] = e; };
     ctx.T('core_names_en').forEach(function (r) { put(r.ar, r.en); }); // the list first: what the owner wrote wins
+    var SYS = { 'إجازة أسبوعية': 'Weekly off', 'إجازة رسمية': 'Public holiday', 'إجازة معتمدة': 'Approved leave', 'حضور': 'Present', 'غياب': 'Absent', 'العدد غير مسجل': 'Count not recorded',
+      'أكثر من عدد السكان': 'More than residents', 'أقل من عدد السكان': 'Fewer than residents', 'لا توجد كروت': 'No cards', 'مطابق': 'Matches', 'الكل': 'All', 'مباشر': 'Direct', 'ظرفو': 'Zorfo' };
+    var LINK = {"من": "from", "إلى": "to", "الي": "to", "الى": "to", "الي.": "to.", "لاي": "to", "ل": "to", "وى": "and", "و": "and", "ومن": "and from", "ثم": "then", "في": "in", "مع": "with", "منها": "from there", "فقط": "only", "جنب": "near", "اتجاه": "direction", "بسبب": "because of", "تاني": "second", "والعودة": "and back", "والعوده": "and back", "اليوم": "today", "ليلاً": "at night", "م.": "Eng.", "م": "Eng.", "لم": "not", "يتم": "done", "حساب": "counted", "عدم": "no", "ارسال": "sending", "صورة": "photo", "نهاية": "end", "بداية": "start"}; // small joining words left between place names in free-text routes
+    Object.keys(LINK).forEach(function (k) { SYS[k] = LINK[k]; });
+    Object.keys(SYS).forEach(function (k) { put(k, SYS[k]); }); // the system's own words (statuses) shown inside reports
     ctx.T('acc_people').forEach(function (p) { var e = twoWords(p.name_en); put(p.display_name, e); put(p.full_name_ar, e); });
     ctx.T('car_drivers').forEach(function (d) { var e = twoWords(d.name_en); put(d.name, e); put(d.full_name, e); });
     ctx.T('cln_workers').forEach(function (w) { var e = twoWords(w.name_en); put(w.name_ar, e); put(w.name, e); });
