@@ -3905,6 +3905,9 @@ var Calc = (function () {
   function enName(ctx, s) { var o = enNameMap(ctx), k = String(s || '').trim().replace(/\s+/g, ' '); return o.map[k] || s; }
   function enText(ctx, html) {
     var o = enNameMap(ctx); if (!o.re || !html) return html;
+    // car plates (Arabic letters then the number): the letters as Latin letters — «ب أ 4987» → «B A 4987»
+    var PL = { 'أ': 'A', 'ا': 'A', 'ب': 'B', 'ت': 'T', 'ج': 'G', 'د': 'D', 'ر': 'R', 'ز': 'Z', 'س': 'S', 'ص': 'S', 'ط': 'T', 'ع': 'E', 'ف': 'F', 'ق': 'Q', 'ك': 'K', 'ل': 'L', 'م': 'M', 'ن': 'N', 'ه': 'H', 'و': 'W', 'ى': 'Y', 'ي': 'Y' };
+    html = String(html).replace(/((?:[\u0621-\u064A]\s){1,3})(\d{3,4})(?!\d)/g, function (all, l, n) { var t = l.trim().split(/\s+/); return t.every(function (c) { return PL[c]; }) ? t.map(function (c) { return PL[c]; }).join(' ') + ' ' + n : all; });
     return String(html).replace(o.re, function (all, pre, name) { return pre + (o.map[name.replace(/\s+/g, ' ')] || name); });
   }
 
