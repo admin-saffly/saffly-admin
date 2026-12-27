@@ -6554,7 +6554,7 @@ var Reports = (function () {
     var unitOf = function (id) { return id ? ctx.byId('acc_units', id) : null; };
     var nm = function (a) { var t = String(a.full_name || '').trim(); return /[\u0600-\u06FF]/.test(t) && isEn() ? C.enName(ctx, t) : two(t); };
     var need = A.filter(function (a) { return a.needs_housing !== false; }), booked = need.filter(function (a) { return a.unit_id; }), open = need.filter(function (a) { return !a.unit_id; });
-    var U2 = m.units.filter(function (o) { return o.unit.status !== 'Cancelled' && (inc || !o.excluded); });
+    var U2 = m.units.filter(function (o) { return o.unit.status !== 'Cancelled' && o.unit.type !== 'Guest' && o.unit.unit_status !== 'Closed' && (inc || !o.excluded); });
     var free = U2.filter(function (o) { return o.available > 0; }), freeBeds = C.sum(free, function (o) { return o.available; });
     var byCo = {}; free.forEach(function (o) { var k = o.unit.allocated_to || '—'; byCo[k] = (byCo[k] || 0) + o.available; });
     var h = hdr(ctx, isEn() ? { title: 'New Arrivals — Bookings & Available Beds', period: 'As of ' + C.fmtDMY(asOf), sub: 'Who is coming, where each one is booked, and the beds still free' }
