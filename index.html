@@ -5764,15 +5764,14 @@ var Reports = (function () {
     h += table([{ h: '#', f: function (d, i) { return i + 1; }, cls: 'c' }, { h: 'Date', f: function (d) { return C.fmtDate(d.date); }, cls: 'c' }, { h: 'Day', f: function (d) { return C.dayName(d.date); }, cls: 'c' },
       { h: 'Location', f: function (d) { return esc(d.location); }, cls: 'c' }, { h: 'Meals', f: function (d) { return I(d.meals); }, cls: 'n' }, { h: 'Light meals', f: function (d) { return I(d.sand); }, cls: 'n' },
       { h: 'Total', f: function (d) { return I(d.total); }, cls: 'n' }, { h: 'Receipt No.', f: function (d) { return esc(d.receipt); }, cls: 'c' }, { h: 'Meals EGP', f: function (d) { return M(d.mealsEgp); }, cls: 'n' },
-      { h: 'Sandw. EGP', f: function (d) { return M(d.sandEgp); }, cls: 'n' }, { h: 'Amount (EGP)', f: function (d) { return '<b>' + M(d.amount) + '</b>'; }, cls: 'n' },
-      { h: 'Status', f: function (d) { return d.receipt ? st('✔ Receipt') : '<span class="st mute">No receipt</span>'; }, cls: 'c' }],
+      { h: 'Sandw. EGP', f: function (d) { return M(d.sandEgp); }, cls: 'n' }, { h: 'Amount (EGP)', f: function (d) { return '<b>' + M(d.amount) + '</b>'; }, cls: 'n' }], // sent to the accounts: no internal status column
       r.daily.map(function (d) { d._cls = C.dayName(d.date) === 'Sat' ? 'sat' : ''; return d; }),
-      [{ v: '' }, { v: 'TOTAL — ' + T.days + ' days', span: 3 }, { v: I(T.meals), cls: 'n' }, { v: I(T.sand), cls: 'n' }, { v: I(T.meals + T.sand), cls: 'n' }, { v: (T.days - T.noReceipt) + ' receipts', cls: 'c' },
-        { v: M(C.sum(r.daily, function (d) { return d.mealsEgp; })), cls: 'n' }, { v: M(C.sum(r.daily, function (d) { return d.sandEgp; })), cls: 'n' }, { v: M(T.total), cls: 'n' }, { v: '' }]);
+      [{ v: '' }, { v: 'TOTAL — ' + T.days + ' days', span: 3 }, { v: I(T.meals), cls: 'n' }, { v: I(T.sand), cls: 'n' }, { v: I(T.meals + T.sand), cls: 'n' }, { v: '' },
+        { v: M(C.sum(r.daily, function (d) { return d.mealsEgp; })), cls: 'n' }, { v: M(C.sum(r.daily, function (d) { return d.sandEgp; })), cls: 'n' }, { v: M(T.total), cls: 'n' }]);
     h += '<div class="cols avoid" style="margin-top:8px"><div><h4>Summary by meal type</h4>' + table([{ h: 'Meal type', f: function (t) { return esc(t.type.name); } }, { h: 'Qty', f: function (t) { return I(t.qty); }, cls: 'n' },
       { h: 'Unit price', f: function (t) { return t.prices.map(function (x) { return M(x); }).join(' / '); }, cls: 'n' }, { h: 'Amount (EGP)', f: function (t) { return M(t.amount); }, cls: 'n' }], r.byType,
       [{ v: 'TOTAL' }, { v: I(T.items), cls: 'n' }, { v: '' }, { v: M(T.total), cls: 'n' }]) + taxBox(r.taxes, '', false, C.settlementsFor(ctx, 'meal', [C.periodKey(p.range.to, ctx.cycle('meal'))])) + '</div>' +
-      '<div><h4>Notes</h4><div class="notes"><div>•  Date = the day the meals are eaten.</div><div>•  Days without a receipt number: ' + T.noReceipt + '.</div>' +
+      '<div><h4>Notes</h4><div class="notes"><div>•  Date = the day the meals are eaten.</div>' +
       '<div>•  Amount = quantity × price list in force on that date.</div><div>•  Saturday rows are shaded.</div></div></div></div>';
     return page(h + signs(ctx) + foot(ctx));
   }
