@@ -11255,6 +11255,35 @@ var Entry = (function () {
     });
   }
 
+  /* the pantry's own invoices page: each invoice with its total, its items and its GRN (one click) */
+  function panInvList(z) {
+    var ctx = U.ctx(), st = z._pi = z._pi || { m: '', loc: '' };
+    var all = ctx.T('proc_invoices').filter(function (v) { return v.section === 'pan'; }), months = C.uniq(all.map(function (v) { return String(v.date).slice(0, 7); })).sort().reverse();
+    var V = all.filter(function (v) { return (!st.m || String(v.date).slice(0, 7) === st.m) && (!st.loc || (v.location || 'Site') === st.loc); }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })
+      .map(function (v) { var c = C.invCalc(ctx, v); c.items = ctx.T('pan_moves').filter(function (m) { return m.move === 'استلام' && m.invoice_no === v.invoice_no; }); return c; });
+    var LOC = function (l) { return l === 'Head office' ? L('المكتب', 'Head Office') : L('الموقع', 'Site'); }, tot = function (a) { return C.sum(a, function (c) { return c.net; }); };
+    var site = V.filter(function (c) { return (c.inv.location || 'Site') === 'Site'; }), ho = V.filter(function (c) { return (c.inv.location || 'Site') !== 'Site'; });
+    z.innerHTML = '<div class="card"><div class="rng-bar"><div class="fld"><label>' + L('الشهر', 'Month') + '</label><select data-pim><option value="">' + L('كل الشهور', 'All months') + '</option>' + months.map(function (m) { return '<option value="' + m + '"' + (st.m === m ? ' selected' : '') + '>' + monLbl(m) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="fld"><label>' + L('المكان', 'Place') + '</label><div class="seg">' + [['', L('الكل', 'All')], ['Site', LOC('Site')], ['Head office', LOC('Head office')]].map(function (o) { return '<button type="button" data-pil="' + o[0] + '" class="' + (st.loc === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div></div></div>' +
+      '<div class="dz-kpis"><div><span>' + L('الإجمالي', 'Total') + '</span><b>' + M(tot(V), 2) + '</b></div><div><span>' + LOC('Site') + '</span><b>' + M(tot(site), 2) + '</b></div><div><span>' + LOC('Head office') + '</span><b>' + M(tot(ho), 2) + '</b></div><div><span>' + L('الفواتير', 'Invoices') + '</span><b>' + V.length + '</b></div></div>' +
+      '<div class="tbl-wrap"><table class="t"><thead><tr><th>' + L('الفاتورة', 'Invoice') + '</th><th>' + L('التاريخ', 'Date') + '</th><th>' + L('المكان', 'Place') + '</th><th class="n">' + L('الأصناف', 'Items') + '</th><th class="n">' + L('الإجمالي شامل الضريبة', 'Total incl. VAT') + '</th><th>GRN</th></tr></thead><tbody>' +
+      (V.length ? V.map(function (c) { var v = c.inv; return '<tr><td><b>' + esc(v.invoice_no) + '</b></td><td dir="ltr">' + C.fmtDate(v.date) + '</td><td><span class="pill ' + ((v.location || 'Site') === 'Site' ? 'ok' : 'info') + '">' + LOC(v.location || 'Site') + '</span></td>' +
+        '<td class="n"><button type="button" class="btn sm ghost" data-pii="' + v.id + '">' + (c.items.length || '—') + ' ' + L('صنف', 'items') + '</button></td><td class="n"><b>' + M(c.net, 2) + '</b></td><td>' +
+        (c.grn ? '<button type="button" class="pill ok" data-pig="' + c.grn.id + '">🖨 ' + esc(c.grn.grn_no) + '</button>' : U.sch('proc_grn').canWrite ? '<button type="button" class="btn sm pri" data-vgrn="' + v.id + '">GRN +</button>' : '—') + '</td></tr>'; }).join('') : '<tr><td colspan="6" class="empty">' + L('لا توجد فواتير', 'No invoices') + '</td></tr>') +
+      '</tbody></table></div></div>';
+    var redo = function () { panInvList(z); };
+    $('[data-pim]', z).onchange = function () { st.m = this.value; redo(); };
+    $$('[data-pil]', z).forEach(function (b) { b.onclick = function () { st.loc = b.dataset.pil; redo(); }; });
+    $$('[data-vgrn]', z).forEach(function (b) { b.onclick = function () { grnFromInvoice(U.ctx().byId('proc_invoices', b.dataset.vgrn), redo); }; });
+    $$('[data-pig]', z).forEach(function (b) { b.onclick = function () { App.openReport('proc', 'grnPrint', { grn: b.dataset.pig }); }; });
+    $$('[data-pii]', z).forEach(function (b) { b.onclick = function () {
+      var c = V.filter(function (x) { return x.inv.id === b.dataset.pii; })[0], cx = U.ctx();
+      var rows = c.items.map(function (m) { var i = cx.byId('pan_items', m.item_id) || {}; return '<tr><td>' + esc(i.code || '') + '</td><td>' + esc(I18N.get() === 'en' ? (i.name || i.name_ar) : (i.name_ar || i.name)) + '</td><td class="n">' + C.fmtInt(m.qty) + '</td><td class="n">' + M(m.price_override, 2) + '</td><td class="n">' + M(C.num(m.qty) * C.num(m.price_override), 2) + '</td></tr>'; }).join('');
+      U.modal(L('فاتورة ', 'Invoice ') + c.inv.invoice_no + ' — ' + M(c.net, 2), '<div class="tbl-wrap"><table class="t"><thead><tr><th>' + L('الكود', 'Code') + '</th><th>' + L('الصنف', 'Item') + '</th><th class="n">' + L('الكمية', 'Qty') + '</th><th class="n">' + L('السعر', 'Price') + '</th><th class="n">' + L('القيمة', 'Value') + '</th></tr></thead><tbody>' + (rows || '<tr><td colspan="5" class="empty">' + L('لم تُسجَّل الأصناف', 'Items not entered') + '</td></tr>') +
+        '</tbody><tfoot><tr><td colspan="4">' + L('قبل الضريبة', 'Before VAT') + '</td><td class="n">' + M(c.gross, 2) + '</td></tr><tr><td colspan="4">' + L('الضريبة', 'VAT') + '</td><td class="n">' + M(c.vat, 2) + '</td></tr><tr><td colspan="4"><b>' + L('الإجمالي', 'Total') + '</b></td><td class="n"><b>' + M(c.net, 2) + '</b></td></tr></tfoot></table></div>', '<button class="btn" data-close>' + L('قفل', 'Close') + '</button>', { wide: 1 });
+    }; });
+  }
+
   /* ---- registers ---- */
   function grnRegister(z) {
     var ctx = U.ctx(), G = U.rows('proc_grn').filter(function (g) { return g.status !== 'Cancelled'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
@@ -11335,7 +11364,7 @@ var Entry = (function () {
   }
 
   function officeSupplies(el) { pantry(el, 'ofs'); }
-  return { uploadSigned: uploadSigned, mealDays: mealDays, ofs: officeSupplies, wtr: water, proc: procurement, veh: vehicles, bus: buses, meal: meals, cln: cleaners, fw: fuelWater, pan: pantry, acc: accommodation, gen: general, dieselPrices: dieselPrices };
+  return { uploadSigned: uploadSigned, mealDays: mealDays, ofs: officeSupplies, wtr: water, proc: procurement, veh: vehicles, bus: buses, meal: meals, cln: cleaners, fw: fuelWater, pan: pantry, acc: accommodation, gen: general, dieselPrices: dieselPrices, panInvList: panInvList };
 })();
 
 /* ============================================================
@@ -17064,6 +17093,7 @@ var App = (function () {
     if (sec === 'proc') tabs = [['entry', 'الفواتير والاستلام والمدفوعات'], ['log', 'السجلات'], ['adj', 'تسويات وضرائب'], ['reports', 'التقارير']];
     if (sec === 'bus') tabs.splice(2, 0, ['routes', L('خط السير', 'Route planner')]);
     if (sec === 'fw' && U.sch('proc_grn')) tabs.splice(2, 0, ['grn', L('التوريدات وأذون الاستلام', 'Deliveries & GRNs')]);
+    if (sec === 'pan' && U.sch('proc_grn')) tabs.splice(2, 0, ['pinv', L('الفواتير وأذون الاستلام', 'Invoices & GRNs')]);
     if (sec === 'meal' && window.MealOrders && U.sch('meal_orders')) tabs.unshift(['orders', L('طلب الوجبات', 'Meal order')]);
     if (sec === 'acc') { tabs.unshift(['arrivals', 'الوافدين الجدد' + arrBadge()]); tabs.unshift(['units', 'ملفات الوحدات']); if (U.sch('acc_cleaning')) tabs.splice(2, 0, ['clean', L('جدول النظافة', 'Cleaning schedule')]); }
     if (sec === 'car') tabs = [['entry', 'ملفات السيارات'], ['log', 'السجلات'], ['master', 'البيانات الأساسية'], ['reports', 'التقارير']];
@@ -17083,6 +17113,7 @@ var App = (function () {
     if (tab === 'overview' && hasOv) { Overview.render(z, sec, ui.logs, go); return; }
     if (tab === 'routes' && sec === 'bus') { Routes.render(z); return; }
     if (tab === 'grn' && sec === 'fw') { Entry.fw(z, 'grn'); return; }
+    if (tab === 'pinv' && sec === 'pan') { Entry.panInvList(z); return; }
     if (tab === 'orders' && sec === 'meal') { MealOrders.render(z, route); return; }
     if (tab === 'units' && sec === 'acc') { Homes.render(z, route, go); return; }
     if (tab === 'clean' && sec === 'acc') { CleanPlan.render(z); return; }
