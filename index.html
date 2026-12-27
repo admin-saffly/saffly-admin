@@ -8957,7 +8957,7 @@ var U = (function () {
   /* ---------------- list view ---------------- */
   function listView(el, t, opts) {
     opts = opts || {};
-    var s = sch(t), st = el._lv = el._lv || { q: '', showCancel: false, period: opts.period === undefined ? null : opts.period, sort: null, f: {}, from: '', to: '', showF: opts.period !== undefined && !!(opts.sec) };
+    var s = sch(t), st = el._lv = el._lv || { q: '', showCancel: false, period: opts.period === undefined ? null : opts.period, sort: null, f: {}, from: '', to: '', showF: opts.period !== undefined && !!(opts.sec) && window.innerWidth > 700 }; // phones keep the filters folded under «فلتر»
     st.f = st.f || {};
     // opened from an alert / notification: show exactly the rows behind it (all periods), with a banner to clear it
     if (opts.focus && opts.focus.t === t && !opts.focus._used) {
