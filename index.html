@@ -6431,6 +6431,38 @@ var Reports = (function () {
     return page(h + signs(ctx, true) + foot(ctx), 'ar');
   }
 
+  /* ---- names in reports follow the language: English → the person's English name (two parts), Arabic → the short Arabic name ---- */
+  function isEn() { return typeof I18N !== 'undefined' && I18N.get() === 'en'; }
+  function TL(ar, en) { return isEn() ? en : ar; }
+  function two(n) { return String(n || '').trim().split(/\s+/).slice(0, 2).join(' '); }
+  function pName(p) { if (!p) return ''; return isEn() ? (two(p.name_en) || p.display_name || '') : (p.display_name || two(p.full_name_ar) || two(p.name_en)); }
+  var VILLAGE = { 'Stella': ['ستيلا دي ماري', 'Stella Di Mare'], 'El Wady': ['الوادي', 'Elwadi'], 'Porto Sokhna': ['بورتو السخنة', 'Porto Sokhna'], 'El Ain Bay': ['العين باي', 'El Ain Bay'] };
+  function village(loc) { var v = VILLAGE[loc]; return v ? TL(v[0], v[1]) : (loc || ''); }
+
+  /* rent roll: each rented unit, its landlord, who lives in it and its monthly rent for the month the rent is calculated */
+  function accRentRoll(ctx, p) {
+    var calc = (p.fromMonth || C.monthStart(ctx.today)).slice(0, 7) + '-01', asOf = p.asOf || ctx.today;
+    var m = C.accModel(ctx, asOf), inc = !!p.includeExcluded;
+    var rows = m.units.filter(function (o) { return o.unit.status !== 'Cancelled' && o.unit.contract_key && (inc || !o.excluded); }).map(function (o) {
+      var u = o.unit, c = o.contract && o.contract.row || {};
+      var who = o.people.length ? o.people.map(function (x) { return pName(x) + ' (' + (x.company || u.allocated_to || '') + ')'; }).join(isEn() ? ', ' : '، ')
+        : TL('شاغرة حاليًا — مخصصة لـ ' + (u.allocated_to || '—'), 'Currently Vacant - Assigned for ' + (u.allocated_to || '—'));
+      return { loc: u.location, village: village(u.location), layout: u.layout || '', unitNo: u.unit_no || u.name, landlord: isEn() ? (c.lessor_en || c.lessor || '') : (c.lessor || c.lessor_en || ''), who: who, vacant: !o.people.length, rent: o.monthly, end: c.end || '' };
+    }).filter(function (r) { return !r.end || r.end >= calc; });
+    var ord = ['El Wady', 'Porto Sokhna', 'Stella', 'El Ain Bay'];
+    rows.sort(function (a, b) { var x = ord.indexOf(a.loc), y = ord.indexOf(b.loc); return (x < 0 ? 9 : x) - (y < 0 ? 9 : y) || String(a.unitNo).localeCompare(String(b.unitNo), undefined, { numeric: true }); });
+    var tot = C.sum(rows, function (r) { return r.rent; }), vac = rows.filter(function (r) { return r.vacant; });
+    var h = hdr(ctx, isEn() ? { title: 'Rented Units — Rent Statement', period: 'Rent calculation date: ' + C.fmtDMY(calc), sub: 'Residents as of ' + C.fmtDMY(asOf), right: 'All amounts in EGP' }
+      : { ar: 1, title: 'كشف الوحدات المؤجرة والإيجارات', period: 'تاريخ احتساب الإيجار: ' + C.fmtDMY(calc), sub: 'السكان حتى ' + C.fmtDMY(asOf), right: 'المبالغ بالجنيه المصري' });
+    h += kband([{ v: rows.length, l: TL('وحدات', 'Units') }, { v: rows.length - vac.length, l: TL('مسكونة', 'Occupied') }, { v: vac.length, l: TL('شاغرة', 'Vacant') }, { v: M(tot), l: TL('إجمالي الإيجار الشهري', 'Total monthly rent'), hl: 1 }]);
+    h += table([{ h: 'SR', f: function (r, i) { return i + 1; }, cls: 'c' }, { h: TL('القرية', 'Village name'), f: function (r) { return esc(r.village); } }, { h: TL('نوع الوحدة', 'Unit type'), f: function (r) { return esc(r.layout); }, cls: 'c' },
+      { h: TL('رقم الوحدة', 'Unit number'), f: function (r) { return '<b>' + esc(r.unitNo) + '</b>'; } }, { h: TL('اسم المالك', 'Landlord name'), f: function (r) { return '<span dir="auto">' + esc(r.landlord) + '</span>'; }, cls: 'wrap' },
+      { h: TL('الساكن', 'Accommodated by'), f: function (r) { return '<span dir="auto"' + (r.vacant ? ' class="g"' : '') + '>' + esc(r.who) + '</span>'; }, cls: 'wrap', w: '30%' },
+      { h: TL('الإيجار الشهري', 'Monthly Rent'), f: function (r) { return M(r.rent, 0); }, cls: 'n' }, { h: TL('تاريخ احتساب الإيجار', 'Rent Calculation date'), f: function () { return C.fmtDMY(calc); }, cls: 'c' }], rows,
+      [{ v: '' }, { v: TL('الإجمالي', 'TOTAL') + ' — ' + rows.length, span: 5 }, { v: M(tot, 0), cls: 'n' }, { v: '' }]);
+    return page(h + signs(ctx, !isEn()) + foot(ctx), (isEn() ? '' : 'ar ') + 'land');
+  }
+
   function accRegisterR(ctx, p) {
     var r = accRegisterData(ctx, p), T = r.totals;
     var h = hdr(ctx, { ar: 1, company: 'SAFfly', title: 'سجل الوحدات', period: 'حتى ' + C.fmtDMY(p.asOf), sub: 'بيانات العقود والسكن والتكلفة والكروت والمصروفات لكل وحدة', right: r.excludedNote || '' });
@@ -6458,7 +6490,7 @@ var Reports = (function () {
     h += table([{ h: '#', f: function (u, i) { return i + 1; }, cls: 'c' }, { h: 'Unit', f: function (u) { return '<b>' + esc(u.unit.name) + '</b>'; } }, { h: 'Location', f: function (u) { return esc(u.unit.location); }, cls: 'c' }, { h: 'Type', f: function (u) { return esc(u.unit.type); }, cls: 'c' },
       { h: 'Beds', f: function (u) { return u.unit.beds; }, cls: 'n' }, { h: 'Resid.', f: function (u) { return u.residents; }, cls: 'n' }, { h: 'Rsvd.', f: function (u) { return C.num(u.unit.reserved_beds); }, cls: 'n' }, { h: 'Avail.', f: function (u) { return u.available; }, cls: 'n' },
       { h: 'Status', f: function (u) { return st(u.state); }, cls: 'c' }, { h: 'Company', f: function (u) { return esc(u.unit.allocated_to); }, cls: 'c' },
-      { h: 'Residents', f: function (u) { return '<span dir="auto">' + esc(u.people.map(function (x) { return x.display_name; }).join('، ')) + '</span>' + (u.unit.report_note ? '  <span class="g">' + esc(u.unit.report_note) + '</span>' : ''); }, cls: 'wrap', w: '32%' }], o.units,
+      { h: 'Residents', f: function (u) { return '<span dir="auto">' + esc(u.people.map(function (x) { return pName(x); }).join(isEn() ? ', ' : '، ')) + '</span>' + (u.unit.report_note ? '  <span class="g">' + esc(u.unit.report_note) + '</span>' : ''); }, cls: 'wrap', w: '32%' }], o.units,
       [{ v: '' }, { v: 'TOTAL — ' + T.units + ' units', span: 3 }, { v: T.beds, cls: 'n' }, { v: T.residents, cls: 'n' }, { v: T.reserved, cls: 'n' }, { v: T.available, cls: 'n' }, { span: 3 }]);
     var N = o.notes;
     h += '<div class="cols3 avoid" style="margin-top:8px"><div><h4>Notes</h4><div class="notes"><div>•  Available beds (' + T.available + '): ' + list(N.available) + '.</div><div>•  Vacant units: ' + list(N.vacant) + '.</div>' +
@@ -6630,6 +6662,7 @@ var Reports = (function () {
       { id: 'accMonthly', name: 'كشف المستحقات الشهرية', p: ['months', 'accView', 'asOf'], fn: accMonthly },
       { id: 'accRent', name: 'كشف الإيجارات فقط', p: ['months', 'accView', 'rentShow', 'asOf'], fn: accRent },
       { id: 'accRegister', name: 'سجل الوحدات', p: ['asOf', 'inclEx'], fn: accRegisterR },
+      { id: 'accRentRoll', name: 'كشف الوحدات المؤجرة والإيجارات (Rent Statement)', p: ['months', 'asOf', 'inclEx'], fn: accRentRoll },
       { id: 'accOccupancy', name: 'Staff Accommodation Statement (الإشغال)', p: ['asOf', 'inclEx'], fn: accOccupancy },
       { id: 'accCost', name: 'Accommodation Cost Statement (التكلفة)', p: ['asOf', 'range', 'inclEx'], fn: accCost }],
     pc: [{ id: 'pcStatement', name: 'كشف العهدة النثرية (الفيزا) — للحسابات', p: ['range'], fn: pcStatement }],
