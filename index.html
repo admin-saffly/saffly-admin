@@ -16052,7 +16052,7 @@ var Arrivals = (function () {
     };
   }
   /* ---------- the HR new-hire e-mail (the table pasted as it is) → arrival record(s) ---------- */
-  var HEAD = [['code', /^(emp(loyee)?\s*)?code$/i], ['name', /^(full\s*)?name$/i], ['title', /^(job\s*)?title|position$/i], ['start', /^(start|joining)\s*date$/i], ['contact', /^contact|mobile|phone/i], ['report', /^report/i],
+  var HEAD = [['code', /^(emp(loyee)?\s*)?code$/i], ['name', /^(full\s*)?name$/i], ['title', /^(job\s*)?title|position$/i], ['dept', /^(department|dept\.?|section)$/i], ['start', /^(start|joining)\s*date$/i], ['contact', /^contact|mobile|phone/i], ['report', /^report/i],
     ['company', /^company$/i], ['location', /^location$/i], ['laptop', /^laptop$/i], ['email', /e-?mail$/i], ['card', /business\s*card/i], ['ppe', /^ppe$/i], ['transport', /^transport/i], ['housing', /^accommodation|^housing/i], ['comment', /^comments?$|^remarks?$|^notes?$/i]];
   function headKey(t) { t = String(t || '').trim(); for (var i = 0; i < HEAD.length; i++) if (HEAD[i][1].test(t)) return HEAD[i][0]; return null; }
   var MON = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, sept: 9, oct: 10, nov: 11, dec: 12 };
@@ -16075,26 +16075,44 @@ var Arrivals = (function () {
       for (var r = hi + 1; r < lines.length; r++) { var cells = lines[r].split('\t'); if (cells.length < 3 || !cells.join('').trim()) continue; var o = {}; keys.forEach(function (k, j) { if (k) o[k] = (cells[j] || '').trim(); }); if (o.name) recs.push(o); }
       return recs;
     }
-    // copied as text: one cell per line (empty cells are empty lines)
+    // copied as text: one cell per line (Outlook puts a blank line between cells, and an empty cell adds more blank lines)
     var c0 = -1; for (var j = 0; j < lines.length; j++) if (headKey(lines[j]) === 'code') { c0 = j; break; }
     if (c0 < 0) return recs;
-    var step = (lines[c0 + 1] || '').trim() === '' && headKey(lines[c0 + 2]) ? 2 : 1, hk = [], p = c0;
-    while (p < lines.length && headKey(lines[p])) { hk.push(headKey(lines[p])); p += step; }
+    var nb = function (x) { while (x < lines.length && !lines[x].trim()) x++; return x; };
+    // the header cells: known names, plus any unknown column name that sits between two known ones
+    var hk = [], hpos = [], q = c0;
+    while (q < lines.length) {
+      var t = lines[q].trim(), k = headKey(t), nx = nb(q + 1);
+      if (!k) { if (t.length <= 40 && !/\d/.test(t) && !yes(t) && nx < lines.length && headKey(lines[nx])) k = '_' + hk.length; else break; }
+      hk.push(k); hpos.push(q); q = nb(q + 1);
+    }
+    var gaps = {}; for (var g = 1; g < hpos.length; g++) gaps[hpos[g] - hpos[g - 1]] = (gaps[hpos[g] - hpos[g - 1]] || 0) + 1;
+    var hstep = +Object.keys(gaps).sort(function (x, y) { return gaps[y] - gaps[x]; })[0] || 1;
+    var readRow = function (p0, step) { var o = {}; hk.forEach(function (k, n) { o[k] = (lines[p0 + n * step] || '').trim(); }); return o; };
+    var score = function (o) { // how well a reading fits: a real date, Yes/No/blank in the Yes/No columns, digits in the phone
+      var sc = (isoDate(o.start) ? 3 : 0) + (o.contact && /\d{6}/.test(o.contact) ? 2 : 0) + (o.name && !headKey(o.name) && !/^(yes|no)$/i.test(o.name) ? 2 : 0);
+      ['laptop', 'email', 'card', 'ppe', 'transport', 'housing'].forEach(function (k) { if (k in o && (o[k] === '' || /^(yes|no|y|n|✓|✔|نعم|لا|-|—|n\/a)$/i.test(o[k]))) sc++; });
+      return sc;
+    };
+    var p = q;
     while (p < lines.length) {
-      while (p < lines.length && !lines[p].trim()) p++;
+      p = nb(p);
       if (p >= lines.length || /^(regards|best|thanks|thank you|br)\b/i.test(lines[p].trim())) break;
-      var o2 = {};
-      hk.forEach(function (k, n) { o2[k] = (lines[p + n * step] || '').trim(); });
-      p += hk.length * step;
-      if (!o2.name || /^(regards|best)/i.test(o2.name)) break;
-      recs.push(o2);
+      var best = null, bs = -1, bstep = hstep;
+      [hstep, 1, 2, 3].forEach(function (st) { var o = readRow(p, st), sc = score(o); if (sc > bs) { bs = sc; best = o; bstep = st; } });
+      if (!best.name || /^(regards|best)/i.test(best.name)) break;
+      Object.keys(best).forEach(function (k) { if (k.charAt(0) === '_' || /^(regards|best)/i.test(best[k])) delete best[k]; });
+      recs.push(best);
+      p += hk.length * bstep;
     }
     return recs;
   }
   function toArrival(o, ctx) {
     var code = String(o.code || '').trim(), pp = code ? U.rows('core_people').filter(function (x) { return String(x.code || '').toUpperCase() === code.toUpperCase(); })[0] : null;
     var home = yes(o.housing), site = /site|plant|port/i.test(o.location || '');
-    return { full_name: o.name || '', code: code, person_id: pp ? pp.id : '', title: o.title || '', company: o.company || 'SAFfly', mobile: o.contact ? mobileOf(o.contact) : '', reporting_line: o.report || '', work_location: o.location || '',
+    var dl = U.S().lists.departments || [], dep = o.dept ? (dl.filter(function (x) { return String(x).toLowerCase() === String(o.dept).trim().toLowerCase(); })[0] || '') : '';
+    if (/^(will be|tbd|tba|to be|n\/?a|-|—)/i.test(code)) code = '';
+    return { full_name: o.name || '', code: code, person_id: pp ? pp.id : '', title: o.title || '', department: dep, company: o.company || 'SAFfly', mobile: o.contact ? mobileOf(o.contact) : '', reporting_line: o.report || '', work_location: o.location || '',
       arrival_date: isoDate(o.start), stay_type: 'Permanent', needs_housing: home, needs_pickup: home, needs_bus: yes(o.transport) || (home && site), needs_meals: site || home,
       need_laptop: yes(o.laptop), need_email: yes(o.email), need_card: yes(o.card), need_ppe: yes(o.ppe), notes: o.comment || '' };
   }
@@ -16103,6 +16121,19 @@ var Arrivals = (function () {
       '<textarea class="inp" data-mtxt rows="9" dir="auto" style="width:100%;font-family:inherit" placeholder="Code&#10;Name&#10;Title&#10;Start Date…"></textarea><div data-mres style="margin-top:10px"></div>';
     var ov = U.modal(L('وافد جديد من إيميل التعيين', 'New hire from the HR e-mail'), body, '<button class="btn" data-close>' + L('إغلاق', 'Close') + '</button><span class="grow"></span><button class="btn pri" data-mread>' + L('قراءة البيانات', 'Read the data') + '</button>');
     setTimeout(function () { var t = $('[data-mtxt]', ov); if (t) t.focus(); }, 60);
+    // pasting from Outlook: take the real table (from the copied HTML) so empty cells never shift the columns
+    $('[data-mtxt]', ov).addEventListener('paste', function (e) {
+      var html = e.clipboardData && e.clipboardData.getData('text/html'); if (!html || !/<table/i.test(html)) return;
+      var doc = new DOMParser().parseFromString(html, 'text/html'), tsv = '';
+      Array.prototype.forEach.call(doc.querySelectorAll('table'), function (tb) {
+        if (tsv) return;
+        var rows = Array.prototype.map.call(tb.querySelectorAll('tr'), function (tr) { return Array.prototype.map.call(tr.children, function (td) { return String(td.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim(); }); });
+        var h = rows.findIndex(function (r) { return r.length > 2 && headKey(r[0]) === 'code'; });
+        if (h >= 0) tsv = rows.slice(h).filter(function (r) { return r.join('').trim(); }).map(function (r) { return r.join('\t'); }).join('\n');
+      });
+      if (!tsv) return;
+      e.preventDefault(); this.value = tsv; var rd = $('[data-mread]', ov); if (rd) setTimeout(function () { rd.click(); }, 30);
+    });
     $('[data-mread]', ov).onclick = function () {
       var ctx = U.ctx(), recs = parseHireMail($('[data-mtxt]', ov).value).map(function (o) { return toArrival(o, ctx); }), res = $('[data-mres]', ov);
       if (!recs.length) { res.innerHTML = '<div class="errbox">' + L('لم أجد جدول التعيين في النص — تأكد أنك نسخت الجدول بعناوينه (Code, Name, Title, Start Date…).', 'No new-hire table found — copy the table with its headings (Code, Name, Title, Start Date…).') + '</div>'; return; }
