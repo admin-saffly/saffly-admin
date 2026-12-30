@@ -6218,7 +6218,7 @@ var Reports = (function () {
     var whtLbl = c.whtRates.length ? 'Withholding Tax ' + c.whtRates.join('/') + '%' + (c.whtOn.length === 1 && c.whtOn[0] === 'نقل (نولون)' ? ' (on freight)' : '') : 'Withholding Tax';
     var place = C.grnPlace(ctx, g);
     var h = dhdr(ctx, g, { stamp: [place ? place.toUpperCase() : 'RECEIVED', ''], title: 'Goods Receipt Note', no: wfNo('proc_grn', g), date: 'Received ' + C.fmtDateLong(g.date), sub: esc(sp.company_name || g.supplier || '') + (g.delivery_location ? ' · ' + esc(g.delivery_location) : '') });
-    h += kband([{ v: place ? place.toUpperCase() : '—', l: 'Delivered to', hl: 1 }, { v: I(c.lines.length), l: 'Lines' }, { v: I(C.sum(c.lines, function (l) { return l.row.qty; })), l: 'Quantity received' }, { v: M(c.gross, 2), l: 'Gross (EGP)' }].concat(c.vat ? [{ v: M(c.vat, 2), l: vatLbl }] : []).concat(c.wht ? [{ v: '(' + M(c.wht, 2) + ')', l: whtLbl }] : []).concat([{ v: M(c.net, 2), l: 'Net total (EGP)' }]));
+    h += kband([{ v: I(c.lines.length), l: 'Lines' }, { v: I(C.sum(c.lines, function (l) { return l.row.qty; })), l: 'Quantity received' }, { v: M(c.gross, 2), l: 'Gross (EGP)' }].concat(c.vat ? [{ v: M(c.vat, 2), l: vatLbl }] : []).concat(c.wht ? [{ v: '(' + M(c.wht, 2) + ')', l: whtLbl }] : []).concat([{ v: M(c.net, 2), l: 'Net total (EGP)' }]));
     h += '<div class="cols avoid"><div><h4>Supplier</h4>' + dkv(supBox(sp, g.supplier).concat(sp.contract_ref ? [['Contract', sp.contract_ref]] : [])) + '</div><div><h4>Receipt details</h4>' +
       dkv([['Invoice No.', g.invoice_no], ['Invoice received', sfDate(g.invoice_date)], ['LPO No.', c.po ? c.po.po_no + (c.po.date ? '  ·  ' + sfDate(c.po.date) : '') : ''], ['Requisition No.', g.pr_no || (c.po ? c.po.pr_no : '')], ['Delivery location', g.delivery_location], ['Received by', g.received_by]]) + '</div></div>';
     h += '<h4>Items received</h4>' + table([{ h: 'S. No.', f: function (l) { return l.row.line_no; }, cls: 'c', w: '7%' }, { h: 'Description', f: function (l) { return esc(l.row.description); } }, { h: 'Units', f: function (l) { return esc(l.row.unit || ''); }, cls: 'c', w: '9%' },
@@ -15229,7 +15229,7 @@ var Wf = (function () {
   };
   function isGrn(r) { return !!r && r.grn_no !== undefined && !r.po_no; } // a GRN has no approval step: it is never a draft
   function me() { return U.S().user || {}; }
-  function state(r) { return (r && r.wf_state) || (isGrn(r) ? 'Received' : 'Draft'); }
+  function state(r) { if (isGrn(r) && (!r.wf_state || r.wf_state === 'Draft')) return 'Received'; return (r && r.wf_state) || 'Draft'; }
   function locked(r) { var s = state(r); return s === 'Pending' || s === 'Approved' || s === 'Signed'; }
   function kindName(t, r) {
     if (t === 'proc_po') return L('أمر شراء', 'LPO');
